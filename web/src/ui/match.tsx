@@ -7,8 +7,10 @@ import { atWarWith, aim, game, go, joinError, joinMatch, leaveMatch, online, pan
 import type { Preview } from "../types";
 import { type Pick, World } from "../world/world";
 import { Btn, Guard, Icon } from "./bits";
-import { CityPanel, closeCity, doNext, EndTurn, hovered, Leaders, Left, loadReach, Minimap, nextUnit, Odds, openCity, PauseBar, picking, reach, pickRoad, selectUnit, stackAt, TileCard, Top, unitOrder, UnitPanel, world } from "./hud";
+import { CityPanel, closeCity, cityStep, doNext, EndTurn, hovered, Leaders, Left, loadReach, Minimap, nextUnit, Odds, openCity, PauseBar, picking, reach, pickRoad, selectUnit, stackAt, TileCard, Top, unitOrder, UnitPanel, world } from "./hud";
 import { Advisor } from "./advisor";
+import { artMarkup, hasArt } from "./art";
+import { watchLand } from "./land";
 import { civStyle } from "./menu";
 import { Alerts, Moments, stage, watchMoments } from "./moments";
 import { Panels } from "./panels";
@@ -48,9 +50,20 @@ function onPick(p: Pick) {
   if (city) { openCity(city.id); return; }
   if (selCity.value !== null) closeCity(); else selectUnit(null);
 }
+/** The pointer says what a click would do: a blade over a target, a hand over what can be picked or walked to. */
+let blade = "";
+function point(tile: number) {
+  const g = game.value, el = document.querySelector<HTMLElement>(".map-gl");
+  if (!g || !el) return;
+  const id = selUnit.value, mine = id !== null && g.view.units[id]?.owner === g.seat, r = reach.value;
+  if (!blade && hasArt("sword")) blade = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 24 24">${artMarkup("sword")}</svg>`)}") 17 17, crosshair`;
+  el.style.cursor = picking.value ? (!picking.value.tiles || picking.value.tiles.includes(tile) ? "pointer" : "not-allowed") : mine && r?.targets.includes(tile) ? blade || "crosshair"
+    : (mine && r?.tiles.includes(tile)) || stackAt(g, tile).length || Object.values(g.view.cities).some((c) => c.tile === tile) ? "pointer" : "";
+}
 let hoverTimer = 0;
 function onHover(tile: number) {
   hovered.value = tile;
+  point(tile);
   const w = world.value, g = game.value, id = selUnit.value;
   if (aim.value) return;
   w?.setPath(null);
@@ -70,7 +83,7 @@ function onKey(e: KeyboardEvent) {
   if (e.key === "Enter" && (e.target as HTMLElement).tagName === "BUTTON") return;
   const u = selUnit.value !== null, keys: Record<string, () => void> = {
     Enter: () => (aim.value ? void unitOrder({ type: "attack", target: aim.value.tile }) : doNext()), n: () => nextUnit(), t: () => { panel.value = "tech"; }, c: () => { panel.value = "civic"; }, r: () => { panel.value = "diplomacy"; }, h: () => { const c = self.value?.capital, t = c ? game.value!.view.cities[c]?.tile : undefined; if (t !== undefined) world.value?.lookAt(t); },
-    g: () => { prefs.value = { ...prefs.value, grid: !prefs.value.grid }; }, "+": () => world.value?.zoom(0.8), "=": () => world.value?.zoom(0.8), "-": () => world.value?.zoom(1.25),
+    g: () => { prefs.value = { ...prefs.value, grid: !prefs.value.grid }; }, y: () => { prefs.value = { ...prefs.value, yields: !prefs.value.yields }; }, "[": () => cityStep(-1), "]": () => cityStep(1), "+": () => world.value?.zoom(0.8), "=": () => world.value?.zoom(0.8), "-": () => world.value?.zoom(1.25),
     Escape: () => { if (picking.value) { picking.value = null; void loadReach(); } else if (aim.value) { aim.value = null; world.value?.setPath(null); } else if (selCity.value !== null) closeCity(); else if (u) selectUnit(null); else panel.value = "menu"; },
     ...(u ? { f: () => void unitOrder({ type: "fortify" }), z: () => void unitOrder({ type: "sleep" }), x: () => void unitOrder({ type: "explore" }), b: () => void unitOrder({ type: "found" }), p: () => void unitOrder({ type: "pillage" }), ...(document.querySelector('[data-tip="road_to"]') ? { l: pickRoad } : {}), ...(automates() ? { a: () => void unitOrder({ type: "automate" }) } : {}) } : {}),
   };
@@ -97,7 +110,8 @@ export function Match() {
       if (selUnit.peek() !== null) { if (!s.view.units[selUnit.peek()!]) selectUnit(null); else if (aim.peek() === null) void loadReach(); }
     });
     const opts = effect(() => { const p = prefs.value; w.setLines(p.grid); w.showResources = p.resources; w.edgePan = p.edgePan; w.days = p.days; });
-    return () => { stop(); opts(); world.value = null; w.dispose(); };
+    const land = watchLand(w);
+    return () => { stop(); opts(); land(); world.value = null; w.dispose(); };
   }, [ready, q]);
   useEffect(() => (ready ? watchMoments() : undefined), [ready]);
   useEffect(() => { addEventListener("keydown", onKey); return () => removeEventListener("keydown", onKey); }, []);

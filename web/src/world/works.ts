@@ -366,7 +366,7 @@ export function furnish(b: Builder, id: string, res: string, r: Rand, g: Ground,
     }
     case "fishing_boats":
       // Boats lie along the edge of the ground they work: clear of the school, and between the rocks of the crabs.
-      for (const [q, d, s] of res === "crabs" ? [[1.3, 0.66, 1], [3.4, 0.66, 0.85], [5.15, 0.8, 0.75]] : [[0.5, 0.74, 1], [2.5, 0.74, 0.85], [4.4, 0.73, 0.75]]) { const x = Math.cos(q) * d, z = Math.sin(q) * d, a = Math.atan2(-Math.cos(q), -Math.sin(q)); b.at(x, -0.015, z, a, s, () => {
+      for (const [q, d, s] of res === "crabs" ? [[1.3, 0.8, 1], [3.4, 0.74, 0.85], [5.15, 0.8, 0.75]] : [[0.5, 0.74, 1], [2.5, 0.74, 0.85], [4.4, 0.73, 0.75]]) { const x = Math.cos(q) * d, z = Math.sin(q) * d, a = Math.atan2(-Math.cos(q), -Math.sin(q)); b.at(x, -0.015, z, a, s, () => {
         const hull = p.ruined ? 0x3a2d24 : [0xb04a34, 0x3f7a9a, 0x9b6b42][Math.floor(hash(p.seed, 9 + s * 10) * 3)];
         // Round bilge, raised stem, thwarts, mast with a brailed sail, net over the side.
         b.tube(hull, [[-0.17, 0.045, 0, 0.022, 0.03], [-0.13, 0.026, 0, 0.034, 0.056], [0, 0.018, 0, 0.038, 0.068], [0.12, 0.03, 0, 0.034, 0.042], [0.19, 0.07, 0, 0.018, 0.006]], { under: 0x5b3a26, seg: b.level ? 18 : 8, shape: (q) => (Math.cos(q) > 0.55 ? 0.62 : 1) });

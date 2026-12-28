@@ -382,6 +382,37 @@ impl Game {
         Ok(json!({"city": id, "options": options, "tiles": tiles, "yields": work, "pressure": pressure, "next_tile": self.next_border_tile(c)}))
     }
 
+    /// What a tile is worth to `p`, going by what they have seen of it: yields, the cost of entering
+    /// in hundredths of a move, and how much it helps a defender. Nothing for land they never saw.
+    pub fn land(&self, p: PlayerId, t: TileId) -> Option<([i64; 6], i32, i32)> {
+        let pl = self.s.player(p);
+        if t as usize >= self.s.grid.len() || !pl.explored.get(t) {
+            return None;
+        }
+        let mut k = self.tile_known(p, t).into_owned();
+        if !pl.visible.get(t) {
+            k.silt = 0;
+        }
+        let mut y = self.yields_of(p, t, &k).array();
+        // A wonder of nature nobody has told them about must not show in the numbers beside it.
+        if k.elev != Elevation::Mountain {
+            for w in self.s.grid.neighbors(t).filter(|&n| !pl.explored.get(n)).filter_map(|n| self.natural_wonder(n)) {
+                y.iter_mut().zip(w.aura.array()).for_each(|(a, b)| *a -= b);
+            }
+        }
+        let r = self.rs.rules();
+        let (m, c) = (&r.movement, &r.combat);
+        let cost = if self.is_rough_tile(&k) { m.rough_cost + self.season().rough_move_cost } else { 0 } + MOVE;
+        let mut defense = if k.elev == Elevation::Hill { c.hill_defense } else { 0 } + k.feature.map_or(0, |f| self.rs.feature(f).defense);
+        if !k.pillaged && k.owner.is_none_or(|o| !self.s.at_war(o, p)) {
+            defense += k.improvement.map_or(0, |i| self.rs.improvement(i).defense);
+            if self.span(Some(p), t) == crate::works::BULWARK {
+                defense += self.rs.src.projects.bulwark_defense;
+            }
+        }
+        Some((y, cost, defense))
+    }
+
     /// Diplomacy screen: treaties on offer, casus belli available, spare resources.
     pub fn diplomacy_details(&self, p: PlayerId, t: PlayerId) -> Res<Value> {
         crate::ensure!((t as usize) < self.s.players.len() && self.s.player(p).met.contains(&t), "you have not met them");

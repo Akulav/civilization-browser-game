@@ -36,7 +36,7 @@ site = "network"
 requires = ["unlocks_trade_routes", "unlocks_roads"]
 size = [5, 60]
 limit = 1
-cost = 420
+cost = 480
 per_tile = 24
 city_yields = { gold = 4 }
 empire = [{ stat = "trade_yield", pct = 12 }, { stat = "trade_capacity", add = 1 }]
@@ -49,8 +49,8 @@ desc = "Channels, sluices and terraces carry the river to every field around the
 site = "fields"
 requires = ["farm_irrigation", "builds_aqueducts"]
 size = [4, 7]
-limit = 2
-cost = 750
+limit = 1
+cost = 900
 per_tile = 50
 tile_yields = { food = 1 }
 city_yields = { food = 2 }
@@ -64,8 +64,8 @@ desc = "Earthworks, towers and a ditch on every side of the city. Enemies must s
 site = "ring"
 requires = ["builds_castles"]
 size = [3, 6]
-limit = 2
-cost = 1000
+limit = 1
+cost = 1200
 per_tile = 90
 walls = 150
 city = [{ stat = "city_strength", add = 12 }, { stat = "city_hp", add = 60 }, { stat = "loyalty", add = 3 }]
@@ -79,7 +79,7 @@ site = "peak"
 requires = ["builds_castles", "mine_machinery"]
 size = [1, 1]
 limit = 1
-cost = 1900
+cost = 2100
 city_yields = { culture = 6, influence = 2 }
 empire = [{ stat = "happiness", add = 1 }, { stat = "pressure", pct = 15 }]
 appeal = { culture = 2 }
@@ -92,7 +92,7 @@ site = "haven"
 requires = ["builds_shipyards"]
 size = [1, 1]
 limit = 1
-cost = 1700
+cost = 1950
 city_yields = { gold = 8, food = 3 }
 city = [{ stat = "unit_cost", pct = -15, when = ["domain:sea"] }]
 empire = [{ stat = "trade_capacity", add = 1 }, { stat = "trade_yield", pct = 10 }]
@@ -107,7 +107,7 @@ requires = ["builds_bridges", "builds_castles"]
 size = [1, 2]
 longer = [{ cap = "mine_deep", by = 1 }, { cap = "builds_stations", by = 1 }, { cap = "builds_power_plants", by = 2 }]
 limit = 2
-cost = 900
+cost = 1050
 per_tile = 650
 city_yields = { gold = 5, culture = 2 }
 empire = [{ stat = "trade_yield", pct = 8 }]

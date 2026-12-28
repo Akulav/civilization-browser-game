@@ -6,6 +6,7 @@ import { type Builder, mix } from "./kit.ts";
 import { chimney, facade, tower } from "./masonry.ts";
 import { LEAF, tint } from "./models.ts";
 import { stream } from "./noise.ts";
+import { SKIN } from "./skins.ts";
 
 type Rand = () => number;
 type Ground = (x: number, z: number) => number;
@@ -240,7 +241,15 @@ const spread = (pop: number) => Math.min(1, 0.25 + pop / 16);
 /** How far the built-up ground of a city reaches from its centre. */
 export const cityReach = (pop: number) => 0.47 + 0.32 * spread(pop);
 
+/** Mud towns are plastered, not planked, and the great roofs of the east are glazed tiles rather than straw. */
+const MUD = { [SKIN.planks]: "plaster", [SKIN.brick]: "plaster", [SKIN.thatch]: "plaster" } as const, GLAZED = { [SKIN.thatch]: "tile" } as const;
+const LOCAL: Record<string, Builder["local"]> = { adobe: MUD, cubes: MUD, sahel: MUD, imperial: GLAZED, pagoda: GLAZED };
+
 export function city(b: Builder, i: { c: CityV; style: string; roof: number; color: number; wonders: number }, g: Ground) {
+  b.local = LOCAL[OLD[i.style] ?? i.style] ?? null; town(b, i, g); b.local = null;
+}
+
+function town(b: Builder, i: { c: CityV; style: string; roof: number; color: number; wonders: number }, g: Ground) {
   if (i.style === "unknown") { b.at(0, g(0, 0) - 0.03, 0, 0.3, 1, () => fortress(b, i.c.stale || i.c.walls > 0, i.c.owner === i.c.founder ? null : i.color)); return; }
   const { c, color } = i, base0 = LOOKS[OLD[i.style] ?? i.style] ?? PLAIN, L = i.roof ? { ...base0, roof: i.roof } : base0, r = stream(c.founder * 977 + c.tile);
   const size = spread(c.pop), R = 0.42 + 0.32 * size, turn = (r() - 0.5) * 0.7, ct = Math.cos(turn), st = Math.sin(turn);

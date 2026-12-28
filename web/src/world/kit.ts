@@ -3,6 +3,7 @@
 // hundred (trees, grass, boulders) are only noted down here and drawn as instances.
 import * as THREE from "three";
 import { type Level, type Shape, shapes } from "./shapes.ts";
+import { isRound, SKIN, type Skin as Stuff, skinOf } from "./skins.ts";
 export type { Level, Shape };
 
 const cache = new Map<number, THREE.Color>();
@@ -18,7 +19,9 @@ export function mix(a: number, b: number, t: number) {
   return f(16) | f(8) | f(0);
 }
 
-export interface Put { x?: number; y?: number; z?: number; s?: number; sx?: number; sy?: number; sz?: number; ry?: number; rx?: number; rz?: number; ao?: number; sway?: number; glow?: number }
+export interface Put { x?: number; y?: number; z?: number; s?: number; sx?: number; sy?: number; sz?: number; ry?: number; rx?: number; rz?: number; ao?: number; sway?: number; glow?: number;
+  /** What it is made of, when shape and colour would guess wrong. */ of?: Stuff;
+  /** For slices of one long thing: how far along its x this slice sits, so that the picture runs on. */ along?: number }
 
 /** One station along a tube: centre, half height, half width, and its colour when that changes. */
 export type Ring = [x: number, y: number, z: number, up: number, side: number, color?: number];
@@ -35,6 +38,8 @@ export interface Skin {
   seg?: number;
   /** Cut the ends straight instead of rounding them: hems, boots, sleeves. */
   flat?: boolean;
+  /** What it is made of. */
+  of?: Stuff;
 }
 /** One point of a sheet: where, its linear colour, how much it glows and sways. */
 export type Dab = [x: number, y: number, z: number, color: readonly number[], glow?: number, sway?: number];
@@ -43,16 +48,20 @@ export interface Actor { x: number; z: number; kind: 0 | 1 | 2 }
 
 /** Growing typed storage: a city block runs to hundreds of thousands of vertices. */
 class Pool {
-  pos = new Float32Array(3 * 4096); nor = new Int8Array(4 * 4096); col = new Uint8Array(4 * 4096); aux = new Uint8Array(4 * 4096); pin = new Float32Array(3 * 4096); n = 0;
+  pos = new Float32Array(3 * 4096); nor = new Int8Array(4 * 4096); col = new Uint8Array(4 * 4096); aux = new Uint8Array(4 * 4096); pin = new Float32Array(3 * 4096); loc = new Int16Array(4 * 4096); n = 0;
   idx = new Uint32Array(3 * 8192); m = 0;
   room(v: number, i: number) {
     if ((this.n + v) * 3 > this.pos.length) {
-      const c = Math.max(this.n + v, (this.pos.length / 3) * 2), g = <A extends Float32Array | Int8Array | Uint8Array>(a: A, b: A) => { b.set(a as never); return b; };
-      this.pos = g(this.pos, new Float32Array(c * 3)); this.nor = g(this.nor, new Int8Array(c * 4)); this.col = g(this.col, new Uint8Array(c * 4)); this.aux = g(this.aux, new Uint8Array(c * 4)); this.pin = g(this.pin, new Float32Array(c * 3));
+      const c = Math.max(this.n + v, (this.pos.length / 3) * 2), g = <A extends Float32Array | Int8Array | Uint8Array | Int16Array>(a: A, b: A) => { b.set(a as never); return b; };
+      this.pos = g(this.pos, new Float32Array(c * 3)); this.nor = g(this.nor, new Int8Array(c * 4)); this.col = g(this.col, new Uint8Array(c * 4)); this.aux = g(this.aux, new Uint8Array(c * 4)); this.pin = g(this.pin, new Float32Array(c * 3)); this.loc = g(this.loc, new Int16Array(c * 4));
     }
     if (this.m + i > this.idx.length) { const b = new Uint32Array(Math.max(this.m + i, this.idx.length * 2)); b.set(this.idx); this.idx = b; }
   }
 }
+/** Places on a piece are stored as whole numbers, this many to one unit of the world. */
+const LOC = 4096;
+/** The same small shift for the same spot, so that neighbours do not show the same stones. */
+const noiseless = (x: number, z: number) => { const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return h - Math.floor(h); };
 /** Where copies of one model stand: x, y, z, yaw, scale, height scale, then a colour. */
 export const PLANT = 9;
 
@@ -73,6 +82,12 @@ export class Builder {
   style = 4;
   /** Passengers and deck cargo: no joints and no walking about. */
   still = false;
+  /** Figures and animals: cloth, leather and iron instead of walls and roofs. */
+  doll = false;
+  /** Everything put down from here on is made of this, whatever it looks like. */
+  of: Stuff | null = null;
+  /** What the people here build with instead: mud where others use timber, glazed tiles where others use straw. */
+  local: Partial<Record<number, Stuff>> | null = null;
   /** Says no to plants where something was built (in the frame the model is drawn in). */
   grows: ((x: number, z: number) => boolean) | null = null;
   // Current group frame.
@@ -144,7 +159,7 @@ export class Builder {
         pos[w] = p[0] + ux * cu + sx * cs; pos[w + 1] = p[1] + uy * cu + sy * cs; pos[w + 2] = p[2] + uz * cu + sz * cs; dir[i * W + s] = Math.cos(an);
       }
     }
-    const { sway = 0, glow = 0, ao = 0.8, mottle = 0 } = q, G = Math.min(255, Math.round(glow * 127));
+    const { sway = 0, glow = 0, ao = 0.8, mottle = 0 } = q, G = Math.min(255, Math.round(glow * 127)), stuff = q.of ?? this.of, made = stuff ? SKIN[stuff] : sway && !glow && !this.doll ? SKIN.linen : 0, K = LOC * o.k * this.unit;
     for (let i = 0; i < M; i++) for (let s = 0; s <= seg; s++) {
       const w = i * W + s, at = (ii: number, ss: number) => (Math.min(M - 1, Math.max(0, ii)) * W + ((ss + seg) % seg)) * 3, i0 = at(i - 1, s), i1 = at(i + 1, s), s0 = at(i, s - 1), s1 = at(i, s + 1);
       const ax = pos[i1] - pos[i0], ay = pos[i1 + 1] - pos[i0 + 1], az = pos[i1 + 2] - pos[i0 + 2], bx = pos[s1] - pos[s0], by = pos[s1 + 1] - pos[s0 + 1], bz = pos[s1 + 2] - pos[s0 + 2];
@@ -157,7 +172,7 @@ export class Builder {
       const d = dir[w], k = under ? Math.min(1, Math.max(0, (-d - 0.05) * 1.5)) : 0, spot = mottle ? 1 - mottle * 0.5 * (0.5 + 0.5 * Math.sin(i * 1.7 + s * 2.3) * Math.sin(i * 0.9 - s * 1.1 + 2)) : 1, e = (ao + (1 - ao) * (0.5 + 0.5 * d)) * spot * 255;
       b.col[v * 4] = Math.min(255, (p[5] + ((under?.r ?? 0) - p[5]) * k) * e + 0.5); b.col[v * 4 + 1] = Math.min(255, (p[6] + ((under?.g ?? 0) - p[6]) * k) * e + 0.5); b.col[v * 4 + 2] = Math.min(255, (p[7] + ((under?.b ?? 0) - p[7]) * k) * e + 0.5); b.col[v * 4 + 3] = 255;
       b.aux[v * 4] = Math.min(255, Math.max(0, (sway * i * 127) / M)); b.aux[v * 4 + 1] = G; b.aux[v * 4 + 2] = this.body; b.aux[v * 4 + 3] = this.part;
-      b.pin.set(this.pin, v * 3);
+      b.pin.set(this.pin, v * 3); b.loc[v * 4] = X * K; b.loc[v * 4 + 1] = Y * K; b.loc[v * 4 + 2] = Q * K; b.loc[v * 4 + 3] = made;
       if (i && s) { const c = v - W - 1; b.idx[b.m++] = c; b.idx[b.m++] = c + 1; b.idx[b.m++] = v; b.idx[b.m++] = c; b.idx[b.m++] = v; b.idx[b.m++] = v - 1; }
     }
     b.n += M * W;
@@ -196,13 +211,14 @@ export class Builder {
     if (q.loop) for (let i = 0; i < H; i++) for (let k = 0; k < 3; k++) { const a = i * W * 3 + k, e = a + nv * 3, s = N[a] + N[e]; N[a] = N[e] = s; }
     // Where a whole row meets in one point, everybody shares one normal.
     for (const i of [0, nu]) { const a = i * W * 3, e = a + Math.floor(nv / 2) * 3; if (Math.hypot(P[a] - P[e], P[a + 1] - P[e + 1], P[a + 2] - P[e + 2]) < 1e-5) for (let k = 0; k < 3; k++) { let s = 0; for (let j = 0; j < W; j++) s += N[a + j * 3 + k]; for (let j = 0; j < W; j++) N[a + j * 3 + k] = s; } }
-    const S = out < 0 ? -1 : 1;
+    const S = out < 0 ? -1 : 1, made = this.of ? SKIN[this.of] : 0, K = LOC * o.k * this.unit;
     if (S < 0) for (let i = from; i < b.m; i += 3) { const x = b.idx[i + 1]; b.idx[i + 1] = b.idx[i + 2]; b.idx[i + 2] = x; }
     for (let w = 0; w < W * H; w++) {
       const v = base + w, x = P[w * 3], y = P[w * 3 + 1], z = P[w * 3 + 2], nx = N[w * 3], ny = N[w * 3 + 1], nz = N[w * 3 + 2], l = (127 * S) / (Math.hypot(nx, ny, nz) || 1);
       b.pos[v * 3] = o.x + o.k * (x * o.c + z * o.s); b.pos[v * 3 + 1] = o.y + o.k * y; b.pos[v * 3 + 2] = o.z + o.k * (z * o.c - x * o.s);
       b.nor[v * 4] = (nx * o.c + nz * o.s) * l; b.nor[v * 4 + 1] = ny * l; b.nor[v * 4 + 2] = (nz * o.c - nx * o.s) * l;
       if (this.jointed) b.pin.set(this.pin, v * 3);
+      b.loc[v * 4] = x * K; b.loc[v * 4 + 1] = y * K; b.loc[v * 4 + 2] = z * K; b.loc[v * 4 + 3] = made;
     }
     b.n += W * H;
   }
@@ -224,7 +240,10 @@ export class Builder {
     const a00 = cz, a01 = -sZ * cx, a02 = sZ * sX, m10 = sZ, m11 = cz * cx, m12 = -cz * sX, a21 = sX, a22 = cx;
     const b00 = a00 * cy, b01 = a01 * cy + a21 * sY, b02 = a02 * cy + a22 * sY, b20 = -a00 * sY, b21 = a21 * cy - a01 * sY, b22 = a22 * cy - a02 * sY;
     const m00 = b00 * o.c + b20 * o.s, m01 = b01 * o.c + b21 * o.s, m02 = b02 * o.c + b22 * o.s, m20 = b20 * o.c - b00 * o.s, m21 = b21 * o.c - b01 * o.s, m22 = b22 * o.c - b02 * o.s;
-    const X = o.x + o.k * (x * o.c + z * o.s), Y = o.y + o.k * y, Z = o.z + o.k * (z * o.c - x * o.s), k = o.k, P = b.pos, N = b.nor, C = b.col, A = b.aux, g = Math.min(255, Math.round(glow * 127));
+    const X = o.x + o.k * (x * o.c + z * o.s), Y = o.y + o.k * y, Z = o.z + o.k * (z * o.c - x * o.s), k = o.k, P = b.pos, N = b.nor, C = b.col, A = b.aux, D = b.loc, g = Math.min(255, Math.round(glow * 127));
+    // What it is made of, and where on the piece each point lies. Grain and boards run along the longest side.
+    const K = o.k * this.unit, ex = sx * K, ey = sy * K, ez = sz * K, mid = ex + ey + ez - Math.max(ex, ey, ez) - Math.min(ex, ey, ez), stuff = q.of ?? this.of, usual = stuff ? SKIN[stuff] : skinOf(shape, color, mid, sway, glow, this.doll), swap = this.local && !stuff && mid > 0.035 ? this.local[usual] : undefined, made = swap ? SKIN[swap] : usual;
+    const turn = made !== SKIN.planks || ey >= ex && ey >= ez ? 0 : ex >= ez ? 1 : 2, round = isRound(shape) && made !== SKIN.crag && !turn ? 32 : 0, code = made + round, F = LOC * K, o1 = made && q.along === undefined ? Math.floor(noiseless(X, Z) * 4096) : 0, o0 = q.along === undefined ? 0 : ((q.along * K) % 6) * LOC;
     for (let i = 0; i < nv; i++) {
       const i3 = i * 3, ly = t.p[i3 + 1], px = t.p[i3] * sx, py = ly * sy, pz = t.p[i3 + 2] * sz, w = base + i, w3 = w * 3, w4 = w * 4;
       P[w3] = X + k * (m00 * px + m01 * py + m02 * pz); P[w3 + 1] = Y + k * (m10 * px + m11 * py + m12 * pz); P[w3 + 2] = Z + k * (m20 * px + m21 * py + m22 * pz);
@@ -234,6 +253,8 @@ export class Builder {
       const e = (ao + (1 - ao) * Math.min(1, Math.max(0, ly))) * (t.c ? t.c[i] : 1) * 255;
       C[w4] = Math.min(255, c.r * e + 0.5); C[w4 + 1] = Math.min(255, c.g * e + 0.5); C[w4 + 2] = Math.min(255, c.b * e + 0.5); C[w4 + 3] = 255;
       A[w4] = Math.min(255, Math.max(0, sway * ly * 127)); A[w4 + 1] = g; A[w4 + 2] = this.body; A[w4 + 3] = this.part;
+      if (made) { const q0 = px * F + o0, q1 = py * F, q2 = pz * F; if (turn === 1) { D[w4] = q1; D[w4 + 1] = q0 + o1; D[w4 + 2] = q2; } else if (turn === 2) { D[w4] = q0; D[w4 + 1] = q2 + o1; D[w4 + 2] = q1; } else { D[w4] = q0; D[w4 + 1] = q1 + o1; D[w4 + 2] = q2; } }
+      D[w4 + 3] = code;
       if (this.jointed) { b.pin[w3] = this.pin[0]; b.pin[w3 + 1] = this.pin[1]; b.pin[w3 + 2] = this.pin[2]; }
     }
     for (let i = 0; i < t.i.length; i++) b.idx[b.m + i] = base + t.i[i];
@@ -254,7 +275,7 @@ export class Builder {
       for (const s of [-1, 1]) {
         const n = b.n++, x = p[0] + (s * w * -dz) / l, z = p[2] + (s * w * dx) / l;
         b.pos.set([o.x + o.k * (x * o.c + z * o.s), o.y + o.k * p[1], o.z + o.k * (z * o.c - x * o.s)], n * 3);
-        b.nor.set([0, 127, 0, 0], n * 4); b.col.set([c.r * 255, c.g * 255, c.b * 255, 255], n * 4); b.aux.set([0, 0, 0, 0], n * 4);
+        b.nor.set([0, 127, 0, 0], n * 4); b.col.set([c.r * 255, c.g * 255, c.b * 255, 255], n * 4); b.aux.set([0, 0, 0, 0], n * 4); b.loc.set([0, 0, 0, 0], n * 4);
       }
       if (i) { const k = b.n - 2; b.idx.set([k - 2, k - 1, k, k - 1, k + 1, k], b.m); b.m += 6; }
     });
@@ -268,6 +289,7 @@ export class Builder {
     g.setAttribute("normal", new THREE.BufferAttribute(b.nor.slice(0, n * 4), 4, true));
     g.setAttribute("color", new THREE.BufferAttribute(b.col.slice(0, n * 4), 4, true));
     g.setAttribute("aux", new THREE.BufferAttribute(b.aux.slice(0, n * 4), 4, true));
+    g.setAttribute("loc", new THREE.BufferAttribute(b.loc.slice(0, n * 4), 4));
     if (this.jointed) g.setAttribute("pin", new THREE.BufferAttribute(b.pin.slice(0, n * 3), 3));
     g.userData = { actors: this.actors, style: this.style };
     g.setIndex(new THREE.BufferAttribute(b.idx.slice(0, b.m), 1));

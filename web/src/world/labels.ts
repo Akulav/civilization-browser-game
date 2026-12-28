@@ -54,6 +54,18 @@ export class Labels {
     if (!hasArt(n)) return this.icon(id, x, y, size, color);
     this.ctx.drawImage(stamp(n, size * this.dpr), x - size / 2, y - size / 2, size, size);
   }
+  /** A tile's yields: a sign and its number for each, two to a row, on a dark plate that any ground shows up against. */
+  worth(y: number[], x: number, yy: number, s: number) {
+    const c = this.ctx, l = y.map((v, i) => [i, v]).filter(([, v]) => v > 0); if (!l.length) return;
+    const per = l.length > 3 ? 2 : l.length, rows = Math.ceil(l.length / per), cw = s * 1.72, W = per * cw + s * 0.35, H = rows * s * 1.12 + s * 0.3;
+    c.save(); this.round(x - W / 2, yy - H / 2, W, H, s * 0.42); c.fillStyle = "rgba(14,22,22,.74)"; c.fill();
+    c.font = F(s * 0.98, 800); c.textAlign = "left"; c.textBaseline = "middle";
+    l.forEach(([i, v], k) => {
+      const r = Math.floor(k / per), X = x - (Math.min(per, l.length - r * per) * cw) / 2 + (k % per) * cw, Y = yy + (r - (rows - 1) / 2) * s * 1.12;
+      this.art(["food", "production", "gold", "science", "culture", "influence"][i], X + s * 0.52, Y, s, "#fff"); c.fillStyle = "#fff"; c.fillText(String(v), X + s * 1.06, Y + s * 0.05);
+    });
+    c.restore();
+  }
   private round(x: number, y: number, w: number, h: number, r: number) {
     this.ctx.beginPath();
     this.ctx.roundRect(x, y, w, h, r);

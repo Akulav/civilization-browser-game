@@ -27,32 +27,33 @@ GitHub no-reply address, never a private one. `tools/dev-account.json` and the d
 
 ## State on 2026-12-28
 
-All Rust suites (93 tests), `npm test` and the type check pass. The owner's 14-point list of 2026-12-27 has been
-worked through and looked at in pictures; **they have not judged the result yet.** New since then:
+All Rust suites, `npm test` and the type check pass. The owner has not judged any of this yet. Newest first:
 
-- 18 civilizations, 110 technologies against 22 civics, slower eras (era 1 near turn 80, 5 near turn 240 of 300).
-- `statecraft.rs`, `decisions.toml`: permanent laws, crises, promises. `climate.rs`, `environment.toml`: long
-  seasons, weather, disasters, eclipses and other signs. `diplomacy.toml`: 13 reasons for war, infamy, sanctions.
-- Rewritten sea, ground, light, sky, animals, soldiers and fights; trains, footprints, tank tracks, wakes.
-- 26 recorded music tracks and battle sounds over the coded sound (`audio/records.ts`).
-- Bot turns about three times faster (`memo.rs`, array path search), with identical results.
+- Interface: yields on the map (`ui/land.ts`, for the open city, a settler or a worker; Y shows all), our own quick tooltips for
+  every `title` (`ui/tips.tsx`), yields and shelter on the tile card, `[` and `]` step through cities, the browser tab says whose move it is.
+- Photographed materials on everything built (`skins.ts`, `wear()` in `shade.ts`), reflections in water, contact shadows, sharpening.
+- Mega projects: `works.rs`, `data/projects.toml`, `ui/mega.tsx`, `colossi.ts`. Nine kinds, each once per empire except bridge and tunnel (twice).
+- Runs on a host with cargo alone: the root package builds `target/release/tesserae`, `web/dist` is in git, the database goes to `DATA_DIR`.
+  The owner deploys `main` with their own AutoNode (github.com/Akulav/auto-node): it reads the program's name from the root `Cargo.toml`.
+- 18 civilizations, 110 technologies against 22 civics, slower eras, permanent laws, crises, long seasons, weather, casus belli, infamy.
 
 Open, or only partly known:
 
 - **Balance:** see the numbers under "Balance" below.
 - **Sound was measured, not heard.** `SWELL` in `web/src/audio/audio.ts` sets how loud the music is.
-- **Real devices:** phone width was checked in an emulated window, not on a phone. Late game at 2560x1440 on
-  ultra ran at 114 to 167 frames a second on the owner's PC, worst frame 10 ms.
+- **Real devices:** phone width was checked in an emulated window, not on a phone. Late game at 2560x1440 on ultra takes the owner's
+  card 7 to 10 ms a frame. Time it with `EXT_disjoint_timer_query_webgl2` and several draws per frame: the screen may be held at 30 Hz
+  and the card clocked down, which hides the true cost.
 - **Fortress:** bots ignoring it was read in the code, not watched.
 - Idea to offer later: raiders (barbarians).
 
 ## Balance
 
 `BALANCE=1 BALANCE_GAMES=108` with the `balance` probe (about 2.5 minutes). Even odds are 6 wins and a share of
-1.00 for each civ; chance alone moves the wins by about 2. Last run, 108 games, with the data as it is now: Hungary
-11, Venice 10, Rome and China 9, Inca 8, Egypt, Abbasids and Ottomans 7, Dacia, Norse, Mongolia and Greece 5, Japan,
-France and Poland 4, Mali and England 3, Armenia 2. Shares run from 0.90 (Mali) to 1.15 (Rome). Games end near turn
-305: 57 by score, 31 diplomatic, 10 science, 7 economic, 2 culture, 1 ideological, none by conquest.
+1.00 for each civ; chance alone moves the wins by about 2. Last run, 108 games, with the data as it is now: Inca 11, Rome 10,
+Venice 9, Abbasids, Hungary and Ottomans 8, Dacia 7, China, Japan and Mongolia 6, Armenia, England and Greece 5, Egypt and France 4, Mali 3,
+Poland 2, Norse 1. Shares run from 0.92 (Mali) to 1.13 (Inca) and 1.11 (Rome). Games end near turn 299: 44 by score, 38 diplomatic,
+12 economic, 9 science, 3 culture, 2 ideological, none by conquest. An empire finishes 6 mega projects in a game.
 
 ## Working notes
 
@@ -82,7 +83,8 @@ France and Poland 4, Mali and England 3, Armenia 2. Shares run from 0.90 (Mali) 
 - `Guard` in `ui/bits.tsx` keeps a fault in one panel from taking the whole screen down.
 - Rails run only along real lines between towns (`trains.ts` finds them, `works.ts` lays them); every tile has one
   curve, shared by `shade.ts`, the rails and the trains. `trail.ts` holds footprints, tracks and wakes.
-- `web/dist` is what the server hands out: `npm run build` in `web/`, then restart the server.
+- `web/dist` is what the server hands out: `npm run build` in `web/` (commit it with the change: hosts have no npm), then restart the server.
+- Never use a `flat` varying on the big meshes: on Windows it goes through an emulated geometry shader and doubled the time per frame.
 - Shader code sits in template strings: no backticks in its comments, and no `?:` on structs.
 - `Builder` picks simpler shapes for small parts (`web/src/world/kit.ts`). Without that, a close-up
   once reached 80 million triangles and went blank. 28 to 61 million is normal at ultra late in a game.

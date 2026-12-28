@@ -119,12 +119,12 @@ function strait(b: Builder, m: Mega, G: Ground) {
   const D = deckLine("strait", m.n, G), W = D.half + 0.022, k = built(m), wreck = m.look >= 8, done = whole(m), fine = b.level, a = D.a + 0.5, e = D.b - 0.5, len = e - a, mid = (a + e) / 2;
   // Both halves grow from the shores toward each other.
   const laid = (u: number) => (done ? true : wreck ? Math.abs(u - mid - 0.1 + Math.sin(u * 40) * 0.03) > 0.34 : Math.min(u - D.a, D.b - u) < k * k * (D.b - D.a) * 0.52);
-  const road = m.modern ? 0x55565a : 0xc3b28c, n = Math.round((D.b - D.a) * [14, 26, 44][fine]);
+  const road = m.modern ? 0x55565a : 0xa8987a, n = Math.round((D.b - D.a) * [14, 26, 44][fine]);
   const slab = (f: (u: number, y: number, w: number, tilt: number) => void) => { for (let i = 0; i < n; i++) { const u = D.a + ((i + 0.5) / n) * (D.b - D.a), w = (D.b - D.a) / n; if (laid(u)) f(u, D.y(u), w, Math.atan2(D.y(u + w) - D.y(u - w), 2 * w)); } };
   if (m.modern) {
     // Steel: a stiffened deck hung from two great portals.
     const posts = Math.max(2, Math.round((len - 0.6) / 2.2) + 1), P = m.n === 1 ? [a + len * 0.24, e - len * 0.24] : Array.from({ length: posts }, (_, i) => a + 0.42 + (i / (posts - 1)) * (len - 0.84)), up = m.n === 1 ? 0.62 : 0.86, red = RED;
-    slab((u, y, w, t) => { b.put("box", road, { x: u, y: y - 0.014, sx: w * 1.06, sy: 0.014, sz: W * 1.9, rz: t }); for (const s of [-1, 1]) { b.put("box", red, { x: u, y: y - 0.052, z: s * W, sx: w * 1.06, sy: 0.007, sz: 0.011, rz: t }); b.put("box", red, { x: u, y: y - 0.005, z: s * W, sx: w * 1.06, sy: 0.007, sz: 0.012, rz: t }); if (fine) b.put("box", 0xcfcfc8, { x: u, y: y + 0.028, z: s * (W + 0.002), sx: w * 1.06, sy: 0.003, sz: 0.004, rz: t }); } });
+    slab((u, y, w, t) => { b.put("box", road, { x: u, y: y - 0.014, sx: w * 1.06, sy: 0.014, sz: W * 1.9, rz: t, along: u, of: "concrete" }); for (const s of [-1, 1]) { b.put("box", red, { x: u, y: y - 0.052, z: s * W, sx: w * 1.06, sy: 0.007, sz: 0.011, rz: t }); b.put("box", red, { x: u, y: y - 0.005, z: s * W, sx: w * 1.06, sy: 0.007, sz: 0.012, rz: t }); if (fine) b.put("box", 0xcfcfc8, { x: u, y: y + 0.028, z: s * (W + 0.002), sx: w * 1.06, sy: 0.003, sz: 0.004, rz: t }); } });
     let q = 0; slab((u, y, w) => { q++; if (fine && q % 3 === 0) for (const s of [-1, 1]) { b.bone(red, [u - w * 1.5, y - 0.05, s * W], [u, y, s * W], 0.0032, {}, "cyl"); b.bone(red, [u, y, s * W], [u + w * 1.5, y - 0.05, s * W], 0.0032, {}, "cyl"); b.bone(0xcfcfc8, [u, y, s * W], [u, y + 0.03, s * W], 0.002, {}, "cyl"); } if (fine && q % 3 === 1) b.put("box", 0xf2ecd8, { x: u, y: y + 0.0005, sx: w * 1.1, sy: 0.0012, sz: 0.007, ao: 1 }); });
     P.forEach((u, i) => {
       const y = D.y(u), rise = wreck && i === 0 ? 0.35 : done || wreck ? 1 : Math.max(0, (k - 0.1) / 0.64), h = y + up * rise, base = Math.min(-0.3, G(u, 0));
@@ -154,9 +154,9 @@ function strait(b: Builder, m: Mega, G: Ground) {
     }
     slab((u, y, dw, t) => {
       const inside = u > a && u < e, f = inside ? ((u - a) % w) / w - 0.5 : 1, r = (w - pier) / 2, d = f * w, spring = Math.max(0.08, y - 0.07 - r * 1.05), low = !inside ? Math.max(-0.05, G(u, 0)) - 0.06 : Math.abs(d) < r ? spring + Math.sqrt(1 - (d / r) ** 2) * Math.min(r * 1.05, y - 0.07 - spring) : 0.05;
-      b.put("box", mix(STONE, STONE2, hash(Math.round(u * 90), 3) * 0.7), { x: u, y: low, sx: dw * 1.02, sy: Math.max(0.01, y - low - 0.004), sz: W * 2 - 0.012, ao: 0.78 });
-      b.put("box", road, { x: u, y: y - 0.006, sx: dw * 1.05, sy: 0.007, sz: W * 1.84, rz: t, ao: 1 });
-      for (const s of [-1, 1]) { b.put("box", mix(STONE, 0xffffff, 0.12), { x: u, y: y - 0.02, z: s * W, sx: dw * 1.05, sy: 0.014, sz: 0.034, rz: t }); b.put("box", mix(STONE, 0xffffff, 0.04 + hash(Math.round(u * 70), 9) * 0.1), { x: u, y: y - 0.008, z: s * W, sx: dw * 1.05, sy: 0.05, sz: 0.018, rz: t }); }
+      b.put("box", mix(STONE, STONE2, hash(Math.round(u * 90), 3) * 0.7), { x: u, y: low, sx: dw * 1.02, sy: Math.max(0.01, y - low - 0.004), sz: W * 2 - 0.012, ao: 0.78, along: u, of: "ashlar" });
+      b.put("box", road, { x: u, y: y - 0.006, sx: dw * 1.05, sy: 0.007, sz: W * 1.84, rz: t, ao: 1, along: u, of: "ashlar" });
+      for (const s of [-1, 1]) { b.put("box", mix(STONE, 0xffffff, 0.12), { x: u, y: y - 0.02, z: s * W, sx: dw * 1.05, sy: 0.014, sz: 0.034, rz: t, along: u }); b.put("box", mix(STONE, 0xffffff, 0.04 + hash(Math.round(u * 70), 9) * 0.1), { x: u, y: y - 0.008, z: s * W, sx: dw * 1.05, sy: 0.05, sz: 0.018, rz: t, along: u }); }
     });
     if (fine) for (let i = 0; i < spans; i++) { const c = a + (i + 0.5) * w, r = (w - pier) / 2; if (!laid(c - r * 0.9) || !laid(c + r * 0.9)) continue; const y = D.y(c), spring = Math.max(0.08, y - 0.07 - r * 1.05), rise = Math.min(r * 1.05, y - 0.07 - spring), N = 15; for (let q = 0; q < N; q++) { const t = Math.PI * ((q + 0.5) / N); for (const s of [-1, 1]) b.put("box", q === N >> 1 ? 0xf0e4c8 : mix(STONE, 0xf0e6cf, (q % 2) * 0.55), { x: c + Math.cos(t) * r, y: spring + Math.sin(t) * rise - 0.002, z: s * (W - 0.004), sx: (r * Math.PI) / N * 0.94, sy: 0.038, sz: 0.012, rz: t - Math.PI / 2, ao: 0.95 }); } }
     // Gate towers at both landings, and stone kings at the crown.
@@ -225,9 +225,9 @@ function ring(b: Builder, m: Mega, G: Ground) {
       const t = (i + 0.5) / n, x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, y = G(x, z), w = len / n; if (y < 0.02 || (wreck && Math.abs(t - 0.5) < 0.2 + hash(i, 4) * 0.08)) continue;
       b.at(x, y, z, yaw, 1, () => {
         const o = -side; // which way the enemy stands
-        b.put("box", 0x6d7c46, { y: -0.09, z: -o * 0.085, sx: w * 1.03, sy: 0.09 + tall * 0.62, sz: 0.13, ao: 0.8 });
-        for (let c = 0; c < 4; c++) b.put("box", mix(wall, DARK, hash(i, c, m.i) * 0.32), { y: -0.09 + ((tall + 0.09) * c) / 4, z: o * (0.028 - c * 0.007), sx: w * 1.01 - 0.0015, sy: (tall + 0.09) / 4 - 0.0015, sz: 0.09, ao: 0.92 });
-        if (done || wreck) { b.put("box", mix(top, 0xffffff, 0.15), { y: tall - 0.012, z: o * 0.012, sx: w * 1.02, sy: 0.014, sz: 0.125 }); if (i % 2 || !b.level) b.put("box", wall, { y: tall, z: o * 0.05, sx: w * (b.level ? 1.02 : 0.7), sy: 0.044, sz: 0.026 }); }
+        b.put("box", 0x6d7c46, { y: -0.09, z: -o * 0.085, sx: w * 1.03, sy: 0.09 + tall * 0.62, sz: 0.13, ao: 0.8, along: t * len, of: "thatch" });
+        for (let c = 0; c < 4; c++) b.put("box", mix(wall, DARK, 0.08 + hash(i >> 2, c, m.i) * 0.14), { y: -0.09 + ((tall + 0.09) * c) / 4, z: o * (0.028 - c * 0.007), sx: w * 1.01, sy: (tall + 0.09) / 4 - 0.0015, sz: 0.09, ao: 0.92, along: t * len, of: "ashlar" });
+        if (done || wreck) { b.put("box", mix(top, 0xffffff, 0.15), { y: tall - 0.012, z: o * 0.012, sx: w * 1.02, sy: 0.014, sz: 0.125, along: t * len }); if (i % 2 || !b.level) b.put("box", wall, { y: tall, z: o * 0.05, sx: w * (b.level ? 1.02 : 0.7), sy: 0.044, sz: 0.026 }); }
         if (done && b.level && i % 9 === 4) { b.put("cyl", 0x2c2b2e, { y: tall + 0.022, z: o * 0.05, sx: 0.022, sy: 0.085, sz: 0.022, rx: (o * Math.PI) / 2 }); b.put("box", 0x6b4a2c, { y: tall, z: 0, sx: 0.026, sy: 0.02, sz: 0.05 }); }
       });
     }
@@ -255,6 +255,7 @@ function peak(b: Builder, m: Mega, G: Ground) {
     b.put("box", mix(S2, 0x3a332c, 0.35), { y: 0.03, z: -0.19, sx: 0.78, sy: 1.05 * Math.min(1, k * 1.2), sz: 0.05 });
     if (k < 0.3) { b.put("rock", S2, { y: -0.02, sx: 0.55, sy: 0.6, sz: 0.4 }); scaffold(b, 0, 0.02, 0.16, 0.8, 0.55, 0.2); crane(b, 0.46, 0.02, 0.16, 0.8, 2.6, m.modern); return; }
     // The king himself, seated, hands on his knees.
+    b.of = "carved";
     b.put("box", S, { y: 0.03, z: -0.06, sx: 0.47, sy: 0.33, sz: 0.24 }); b.put("box", S2, { y: 0.03, z: 0.17, sx: 0.44, sy: 0.04, sz: 0.2 }); for (const s of [-1, 1]) b.put("box", S2, { x: s * 0.24, y: 0.03, z: 0.02, sx: 0.035, sy: 0.38, sz: 0.36 });
     const o = { ao: 0.72, flat: true } as const, skin = mix(S, 0xffffff, 0.1);
     for (const s of [-1, 1]) {
@@ -273,11 +274,12 @@ function peak(b: Builder, m: Mega, G: Ground) {
       if (!wreck) {
         b.tube(skin, [[0, 0.735, -0.05, 0.052, 0.055], [0, 0.79, -0.045, 0.078, 0.071], [0, 0.86, -0.05, 0.09, 0.08], [0, 0.93, -0.06, 0.07, 0.066]], { side: [1, 0, 0] });
         // Headdress, beard, features.
-        for (const s of [-1, 1]) { b.tube(S, [[s * 0.075, 0.93, -0.06, 0.05, 0.03], [s * 0.105, 0.83, -0.06, 0.05, 0.032], [s * 0.115, 0.72, -0.02, 0.035, 0.042], [s * 0.105, 0.62, 0.035, 0.014, 0.036]], { side: [1, 0, 0], flat: true }); b.put("ball", 0x2a2521, { x: s * 0.032, y: 0.855, z: 0.034, sx: 0.028, sy: 0.011, sz: 0.012 }); b.put("box", S2, { x: s * 0.032, y: 0.876, z: 0.03, sx: 0.038, sy: 0.007, sz: 0.012 }); }
+        for (const s of [-1, 1]) { b.tube(S, [[s * 0.075, 0.93, -0.06, 0.05, 0.03], [s * 0.105, 0.83, -0.06, 0.05, 0.032], [s * 0.115, 0.72, -0.02, 0.035, 0.042], [s * 0.105, 0.62, 0.035, 0.014, 0.036]], { side: [1, 0, 0], flat: true }); b.put("ball", 0x2a2521, { x: s * 0.032, y: 0.855, z: 0.034, sx: 0.028, sy: 0.011, sz: 0.012, of: "none" }); b.put("box", S2, { x: s * 0.032, y: 0.876, z: 0.03, sx: 0.038, sy: 0.007, sz: 0.012 }); }
         b.put("taper", skin, { y: 0.826, z: 0.035, sx: 0.022, sy: 0.042, sz: 0.032 }); b.put("box", S2, { y: 0.803, z: 0.029, sx: 0.038, sy: 0.007, sz: 0.012 }); b.put("taper", mix(gold, S, 0.35), { y: 0.67, z: 0.032, sx: 0.045, sy: 0.115, sz: 0.036 });
-        b.put("cyl", gold, { y: 0.925, z: -0.055, sx: 0.185, sy: 0.035, sz: 0.185, glow: 0.1 }); for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + 1.571; b.put("cone", gold, { x: Math.cos(a) * 0.082, y: 0.955, z: -0.055 + Math.sin(a) * 0.082, sx: 0.04, sy: 0.085 + (i ? 0 : 0.04), sz: 0.02, ry: -a + 1.571, glow: 0.1 }); } b.put("ball", 0xd8322c, { y: 0.942, z: 0.036, s: 0.026, glow: 0.4 });
+        b.of = "metal"; b.put("cyl", gold, { y: 0.925, z: -0.055, sx: 0.185, sy: 0.035, sz: 0.185, glow: 0.1 }); for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + 1.571; b.put("cone", gold, { x: Math.cos(a) * 0.082, y: 0.955, z: -0.055 + Math.sin(a) * 0.082, sx: 0.04, sy: 0.085 + (i ? 0 : 0.04), sz: 0.02, ry: -a + 1.571, glow: 0.1 }); } b.put("ball", 0xd8322c, { y: 0.942, z: 0.036, s: 0.026, glow: 0.4, of: "none" });
       } else rubble(b, 0.05, 0.05, 0.33, 0.2, 14, m.seed);
     }
+    b.of = null;
     if (done) for (const s of [-1, 1]) { b.put("flare", 0x4a3a2c, { x: s * 0.4, y: 0.03, z: 0.2, sx: 0.09, sy: 0.13, sz: 0.09 }); b.tube(0xffa03c, [[s * 0.4, 0.15, 0.2, 0.028, 0.028, 0xff5a1a], [s * 0.4, 0.2, 0.2, 0.02, 0.02], [s * 0.4, 0.26, 0.2, 0.003, 0.003, 0xffe08a]], { side: [1, 0, 0], glow: 1.3, sway: 1.4, ao: 1 }); }
     else if (!wreck) { scaffold(b, 0, 0.03, 0.12, 0.76, k > 0.7 ? 1.02 : 0.62, 0.34); crane(b, 0.5, 0.03, 0.12, 1.15, 2.7, m.modern); camp(b, () => 0.03, -0.3, 0.3, m.seed); }
   });
@@ -289,7 +291,7 @@ function haven(b: Builder, m: Mega, G: Ground) {
   b.at(0, 0, 0, -a, 1, () => {
     const c = Math.cos(a), s = Math.sin(a), F: Ground = (u, v) => G(u * c - v * s, v * c + u * s), arm = (from: number, to: number, share: number) => {
       const n = Math.round(Math.abs(to - from) / [0.12, 0.075, 0.05][b.level]);
-      for (let i = 0; i < n * share; i++) { const t = from + ((to - from) * (i + 0.5)) / n, R = 0.77, x = Math.cos(t) * R, z = Math.sin(t) * R; if (wreck && hash(i, 2) < 0.18) continue; b.put("box", mix(0xcabfa6, 0xa99d83, hash(i, 1)), { x, y: -0.4, z, sx: 0.12, sy: 0.485, sz: (R * Math.abs(to - from)) / n + 0.003, ry: -t }); b.put("box", 0xe3d9c0, { x: Math.cos(t) * (R + 0.047), y: 0.07, z: Math.sin(t) * (R + 0.047), sx: 0.026, sy: 0.055, sz: (R * Math.abs(to - from)) / n + 0.003, ry: -t }); if (b.level) for (const q of [0, 1]) b.put("rock", mix(0x7d776c, 0x59554e, hash(i, q)), { x: Math.cos(t) * (R + 0.11 + q * 0.05), y: -0.1 - q * 0.04, z: Math.sin(t) * (R + 0.11 + q * 0.05) + hash(i, q, 2) * 0.03, sx: 0.09, sy: 0.12, sz: 0.09, ry: i + q }); }
+      for (let i = 0; i < n * share; i++) { const t = from + ((to - from) * (i + 0.5)) / n, R = 0.77, x = Math.cos(t) * R, z = Math.sin(t) * R; if (wreck && hash(i, 2) < 0.18) continue; b.put("box", mix(0xcabfa6, 0xa99d83, 0.3 + hash(i >> 2, 1) * 0.3), { x, y: -0.4, z, sx: 0.12, sy: 0.485, sz: (R * Math.abs(to - from)) / n + 0.003, ry: -t, of: "ashlar", along: t * R }); b.put("box", 0xe3d9c0, { x: Math.cos(t) * (R + 0.047), y: 0.07, z: Math.sin(t) * (R + 0.047), sx: 0.026, sy: 0.055, sz: (R * Math.abs(to - from)) / n + 0.003, ry: -t, of: "ashlar", along: t * R }); if (b.level) for (const q of [0, 1]) b.put("rock", mix(0x7d776c, 0x59554e, hash(i, q)), { x: Math.cos(t) * (R + 0.11 + q * 0.05), y: -0.1 - q * 0.04, z: Math.sin(t) * (R + 0.11 + q * 0.05) + hash(i, q, 2) * 0.03, sx: 0.09, sy: 0.12, sz: 0.09, ry: i + q }); }
     };
     arm(2.25, -0.12, Math.min(1, k * 1.1)); arm(-2.25, -0.72, Math.min(1, k * 1.2));
     // Quays toward the town.
@@ -315,12 +317,12 @@ function fields(b: Builder, m: Mega, G: Ground) {
   const k = built(m), done = whole(m), d = Math.hypot(...m.to) || 1, a = Math.atan2(m.to[1] / d, m.to[0] / d);
   const run = (p: [number, number], q: [number, number], lift: number) => {
     const len = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(2, Math.round(len / [0.14, 0.09, 0.06][b.level])), yaw = -Math.atan2(q[1] - p[1], q[0] - p[0]);
-    for (let i = 0; i < n * Math.min(1, k * 1.1); i++) { const t = (i + 0.5) / n, x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, y = G(x, z), w = (len / n) * 1.02; if (y < 0.03) continue; b.at(x, y + lift, z, yaw, 1, () => { for (const s of [-1, 1]) b.put("box", mix(0xd9ccac, 0xb6a883, hash(i, s + 2, m.i)), { y: -0.05 - lift, z: s * 0.034, sx: w - 0.001, sy: 0.082 + lift, sz: 0.017 }); if (done) b.put("box", mix(0x3f93b8, 0x6fc3d8, hash(i, 6)), { y: 0.012, sx: w, sy: 0.006, sz: 0.054, ao: 1, glow: 0.1 }); if (lift > 0.05 && b.level && i % 2) b.put("box", 0xb6a883, { y: -lift - 0.05, sx: 0.03, sy: lift + 0.05, sz: 0.06 }); }); }
+    for (let i = 0; i < n * Math.min(1, k * 1.1); i++) { const t = (i + 0.5) / n, x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, y = G(x, z), w = (len / n) * 1.02; if (y < 0.03) continue; b.at(x, y + lift, z, yaw, 1, () => { for (const s of [-1, 1]) b.put("box", mix(0xd9ccac, 0xb6a883, hash(i, s + 2, m.i)), { y: -0.05 - lift, z: s * 0.034, sx: w - 0.001, sy: 0.082 + lift, sz: 0.017 }); if (done) b.put("box", mix(0x3f93b8, 0x6fc3d8, hash(i, 6)), { y: 0.012, sx: w, sy: 0.006, sz: 0.054, ao: 1, glow: 0.02 }); if (lift > 0.05 && b.level && i % 2) b.put("box", 0xb6a883, { y: -lift - 0.05, sx: 0.03, sy: lift + 0.05, sz: 0.06 }); }); }
   };
   const C = Math.cos(a), S = Math.sin(a), at = (u: number, v: number): [number, number] => [u * C - v * S, u * S + v * C];
   run(at(0.86, 0), at(0.13, 0), 0.03); for (const [u, v] of [[-0.42, 0.62], [-0.42, -0.62], [-0.8, 0]]) run(at(u * 0.17, v * 0.17), at(u, v), 0);
   const y = G(0, 0); b.put("cyl", 0xd9ccac, { y: y - 0.05, sx: 0.27, sy: 0.115, sz: 0.27 });
-  if (done) { b.put("cyl", 0x4fa9c8, { y: y + 0.06, sx: 0.225, sy: 0.007, sz: 0.225, ao: 1, glow: 0.12 }); b.put("flare", 0xe9dfc4, { y: y + 0.05, sx: 0.075, sy: 0.085, sz: 0.075 }); b.tube(0xd9f1f8, [[0, y + 0.12, 0, 0.012, 0.012], [0, y + 0.19, 0, 0.008, 0.008], [0, y + 0.215, 0, 0.016, 0.016], [0, y + 0.2, 0, 0.026, 0.026]], { side: [1, 0, 0], glow: 0.25, sway: 0.5, ao: 1 }); for (const [u, v] of [[0.2, 0.2], [0.2, -0.2], [-0.24, 0.05], [0.55, 0.12], [0.55, -0.12]]) { const [x, z] = at(u, v); b.plant("cypress", x, G(x, z) - 0.01, z, u * 9, 0.5, tint(FIR, 0x4f7f49)); } for (const [u, v] of [[-0.2, 0.29], [-0.2, -0.29], [0.42, 0]]) { const [x, z] = at(u, v), g = G(x, z); b.at(x, g, z, -a, 1, () => { for (const s of [-1, 1]) b.put("box", 0x7a5637, { z: s * 0.05, sx: 0.014, sy: 0.15, sz: 0.014 }); b.put("box", 0x7a5637, { y: 0.142, sx: 0.018, sy: 0.014, sz: 0.125 }); b.put("box", 0x5a6a62, { y: 0.075, sx: 0.008, sy: 0.055, sz: 0.066 }); }); } }
+  if (done) { b.put("cyl", 0x4fa9c8, { y: y + 0.06, sx: 0.225, sy: 0.007, sz: 0.225, ao: 1, glow: 0.03 }); b.put("flare", 0xe9dfc4, { y: y + 0.05, sx: 0.075, sy: 0.085, sz: 0.075 }); b.tube(0xd9f1f8, [[0, y + 0.12, 0, 0.012, 0.012], [0, y + 0.19, 0, 0.008, 0.008], [0, y + 0.215, 0, 0.016, 0.016], [0, y + 0.2, 0, 0.026, 0.026]], { side: [1, 0, 0], glow: 0.25, sway: 0.5, ao: 1 }); for (const [u, v] of [[0.2, 0.2], [0.2, -0.2], [-0.24, 0.05], [0.55, 0.12], [0.55, -0.12]]) { const [x, z] = at(u, v); b.plant("cypress", x, G(x, z) - 0.01, z, u * 9, 0.5, tint(FIR, 0x4f7f49)); } for (const [u, v] of [[-0.2, 0.29], [-0.2, -0.29], [0.42, 0]]) { const [x, z] = at(u, v), g = G(x, z); b.at(x, g, z, -a, 1, () => { for (const s of [-1, 1]) b.put("box", 0x7a5637, { z: s * 0.05, sx: 0.014, sy: 0.15, sz: 0.014 }); b.put("box", 0x7a5637, { y: 0.142, sx: 0.018, sy: 0.014, sz: 0.125 }); b.put("box", 0x5a6a62, { y: 0.075, sx: 0.008, sy: 0.055, sz: 0.066 }); }); } }
   else if (m.look < 8 && m.i % 2 === 0) { scaffold(b, 0, y, 0, 0.3, 0.2, 0.3); camp(b, G, 0.3, -0.3, m.seed + m.i); }
 }
 function sands(b: Builder, m: Mega, G: Ground) {
@@ -332,7 +334,7 @@ function sands(b: Builder, m: Mega, G: Ground) {
       const t = (i / n) * 6.283 + r * 0.37, x = m.to[0] + Math.cos(t) * R, z = m.to[1] + Math.sin(t) * R, q = Math.max(Math.abs(x) * 0.866 + Math.abs(z) * 0.5, Math.abs(z)); // the hexagon
       if (Math.abs(x) > 0.82 || Math.abs(x) * 0.5 + Math.abs(z) * 0.866 > 0.83 || (!done && hash(i, r, 5) > k) || (wreck && hash(i, r, 7) < 0.4)) continue; void q;
       const y = G(x, z), face = Math.atan2(m.to[0] - x, m.to[1] - z), tilt = -(0.5 + 0.55 / (0.6 + R)); if (y < 0.03) continue;
-      b.bone(0x8d9298, [x, y - 0.01, z], [x, y + 0.042, z], 0.004, {}, "cyl"); b.put("box", mix(0x86b4dc, 0xdceefa, hash(i, r)), { x, y: y + 0.042, z, sx: step * 0.8, sy: step * 0.52, sz: 0.004, ry: face, rx: tilt, ao: 1, glow: done ? 0.16 : 0 });
+      b.bone(0x8d9298, [x, y - 0.01, z], [x, y + 0.042, z], 0.004, {}, "cyl"); b.put("box", mix(0x86b4dc, 0xdceefa, hash(i, r)), { x, y: y + 0.042, z, sx: step * 0.8, sy: step * 0.52, sz: 0.004, ry: face, rx: tilt, ao: 1, glow: done ? 0.03 : 0 });
     }
   }
   if (heart) {

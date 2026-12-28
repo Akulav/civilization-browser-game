@@ -2,7 +2,8 @@
 // draws borders, the hex grid and highlights, so they drape perfectly over hills.
 import * as THREE from "three";
 import { foliageAtlas } from "./foliage.ts";
-import { groundTextures } from "./textures.ts";
+import { LOOK, SKIN, SKINS } from "./skins.ts";
+import { groundTextures, skinTextures } from "./textures.ts";
 import { SEA_COLOR, SEA_LIGHT, SEA_NORMAL, SEA_VERT, SURF, seaTextures } from "./water.ts";
 
 export const uniforms = {
@@ -264,14 +265,48 @@ const VERT_POS = `#include <project_vertex>
   #endif
   vW = (modelMatrix * wp).xyz; vN = normalize(mat3(modelMatrix) * wn); }`;
 
+/** Photographed materials on everything that is built. Weak machines go without. (The number of the material is the same at every corner of a piece. It must not be a `flat` varying: on Windows that sends every triangle through an emulated geometry shader and doubles the time per frame.) */
+let skinned = 0;
+const skinUniforms = { uSkinC: { value: null as THREE.Texture | null }, uSkinN: { value: null as THREE.Texture | null }, uLook: { value: SKINS.map((n) => new THREE.Vector4(...LOOK[n])) } };
+export function setSkins(size: number) { skinned = size; if (size) { const t = skinTextures(size); skinUniforms.uSkinC.value = t.color; skinUniforms.uSkinN.value = t.relief; } }
+const WEAR = /* glsl */ `precision highp sampler2DArray; uniform sampler2DArray uSkinC, uSkinN; uniform vec4 uLook[${SKINS.length}]; varying vec4 vLoc;
+float skinRough = -1., skinMetal = 0.; vec3 skinN = vec3(0.); vec2 skinDx = vec2(0.), skinDy = vec2(0.);
+/** Lays the picture of a material on a piece, by its own shape rather than by where it stands. */
+void wear(inout vec3 c, float outdoors){
+  int id = int(vLoc.w + .5); bool turned = id >= 32; if (turned) id -= 32; if (id == 0) return;
+  vec4 look = uLook[id - 1]; vec3 L = vLoc.xyz, lx = dFdx(L), ly = dFdy(L), n = cross(lx, ly); n = abs(n)/max(length(n), 1e-12); vec2 u, ux, uy; float S = look.x;
+  bool roofing = id >= ${SKIN.tile} && id <= ${SKIN.thatch};
+  if (turned && n.y < .92) { // round things: the picture is wrapped about them a whole number of times
+    float r = max(length(L.xz), 1e-4), R = max(1., floor(6.2831853*exp2(floor(log2(r)*2. + .5)*.5)/S + .5))*S/6.2831853, lift = roofing ? 1./max(.35, sqrt(1. - n.y*n.y)) : 1.;
+    u = vec2(atan(L.z, L.x)*R, L.y*lift); ux = vec2((L.x*lx.z - L.z*lx.x)/(r*r)*R, lx.y*lift); uy = vec2((L.x*ly.z - L.z*ly.x)/(r*r)*R, ly.y*lift);
+  } else if (roofing && n.y < .97) { float lift = 1./max(.3, sqrt(1. - n.y*n.y)); if (n.x > n.z) { u = vec2(L.z, L.y*lift); ux = vec2(lx.z, lx.y*lift); uy = vec2(ly.z, ly.y*lift); } else { u = vec2(L.x, L.y*lift); ux = vec2(lx.x, lx.y*lift); uy = vec2(ly.x, ly.y*lift); } }
+  else if (n.y > max(n.x, n.z)) { u = L.xz; ux = lx.xz; uy = ly.xz; } else if (n.x > n.z) { u = L.zy; ux = lx.zy; uy = ly.zy; } else { u = L.xy; ux = lx.xy; uy = ly.xy; }
+  skinDx = ux; skinDy = uy; skinRough = look.z; skinMetal = look.w;
+  vec2 f = vec2(1., -1.)/S; float wide = max(dot(ux, ux), dot(uy, uy))/(S*S); if (wide > .5) return; // smaller than a dot on the screen
+  float near = 1. - smoothstep(.05, .5, wide); vec3 at = vec3(u*f, float(id - 1)); vec3 p = textureGrad(uSkinC, at, ux*f, uy*f).rgb*2., q = textureGrad(uSkinN, at, ux*f, uy*f).xyz;
+  // A second look at a larger scale, so that long walls are stained and never repeat.
+  vec3 w = textureGrad(uSkinC, vec3(u.yx*f*.23 + .37, float(id - 1)), ux.yx*f*.23, uy.yx*f*.23).rgb*2.;
+  c *= mix(vec3(1.), p*mix(vec3(1.), w, .38)*mix(.80, 1.13, q.z), near); skinRough = clamp(look.z + (.5 - q.z)*.22 + (dot(p, vec3(.33)) - 1.)*-.10, .12, 1.); skinN = vec3((q.xy*2. - 1.)*look.y*near, 1.);
+  if (outdoors > .5) {
+    bool stone = id <= 2 || id == ${SKIN.carved} || id == ${SKIN.crag} || id == ${SKIN.brick} || id == ${SKIN.concrete};
+    if (stone) { // rain runs down walls, and moss finds the joints and ledges
+      float run = vn(vec2(vW.x*9. + vW.z*7., vW.y*1.3)), damp = vn(vW.xz*1.9 + vec2(vW.y*1.3, 7.)); c *= 1. - .20*smoothstep(.55, .85, run)*(1. - abs(vN.y));
+      float moss = smoothstep(.62, .84, damp + (.5 - q.z)*.34 + max(vN.y, 0.)*.10)*near*(1. - uSnow); c = mix(c, vec3(.075,.105,.030)*(.6 + .9*p.g), moss*.55); skinRough = mix(skinRough, 1., moss); }
+    float wet = skyAt(vW.xz).x; if (wet > .01) { c *= 1. - .30*wet*(1. - look.w); skinRough *= mix(1., .38, wet*(.55 + .45*clamp(vN.y, 0., 1.))); }
+  }
+}
+/** The relief, turned into the frame of whatever it lies on. */
+vec3 grain(vec3 n, vec3 eye){ if (skinN.z < .5) return n; vec3 q0 = dFdx(eye), q1 = dFdy(eye), a = cross(q1, n), b = cross(n, q0), T = a*skinDx.x + b*skinDy.x, B = a*skinDx.y + b*skinDy.y; float d = max(dot(T,T), dot(B,B)); if (d < 1e-20) return n; return normalize(n + (T*skinN.x + B*skinN.y)*inversesqrt(d)); }
+`;
+
 function weave(m: THREE.Material, key: string, edit: (s: { vertexShader: string; fragmentShader: string }) => void) {
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, uniforms);
+    Object.assign(s.uniforms, uniforms, skinUniforms);
     s.vertexShader = VERT_HEAD + s.vertexShader.replace("#include <project_vertex>", VERT_POS);
     s.fragmentShader = COMMON + s.fragmentShader;
     edit(s);
   };
-  m.customProgramCacheKey = () => key;
+  m.customProgramCacheKey = () => key + (skinned ? "+" : "");
 }
 
 export function groundMaterial(fine: boolean) {
@@ -314,7 +349,9 @@ export function groundMaterial(fine: boolean) {
         if (dry < .99) { g = paint(0, p, dx, dy, 1.7, X, Z); g.c *= tile;
           float wood = smoothstep(.42,.70, vn(p*1.15 + 21.)*.7 + n*.45); if (wood > .01) { Mat f = paint(7, p, dx, dy, 2.2, X, Z); f.c *= tile*vec3(.98,.92,.80); g = lay(g, f, wood); }
           // Tussocks: the turf stands in soft cushions.
-          float tus = vn(p*6.3)*.6 + vn(p*13.7)*.4; g.c *= .72 + .56*tus; g.h = mix(g.h, tus, .45); }
+          float tus = vn(p*6.3)*.6 + vn(p*13.7)*.4; g.c *= .72 + .56*tus;
+          // Wind rolls through the grass in long bright bands.
+          float gustAt = vn(p*vec2(.55,1.25) - uTime*vec2(.62,.20)*(1. + uGale)); g.c *= 1. + (smoothstep(.55,.80,gustAt)*.17 - smoothstep(.45,.20,gustAt)*.06)*(.6 + uGale)*(.6 + .8*tus)*(1. - uSnow); g.h = mix(g.h, tus, .45); }
         if (dry > .01) { Mat d = paint(1, p, dx, dy, 1.9, X, Z); float tus = vn(p*5.1 + 3.)*.6 + vn(p*11.3)*.4; d.c *= tile*(.78 + .44*tus); d.h = mix(d.h, tus, .35); if (dry < .99) g = lay(g, d, dry); else g = d; }
         float polar = smoothstep(.10,.34, vMat.w), sandy = max(vMat.y*(1. - polar), (1. - smoothstep(.06,.150, y + (n-.5)*.07))*(1. - polar));
         if (sandy > .01) {
@@ -509,7 +546,7 @@ export function leafMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, map: foliageAtlas(), alphaTest: 0.42, side: THREE.DoubleSide });
   m.alphaToCoverage = true; m.defines = { ...m.defines, RISE: 1 };
   weave(m, "leaf", (s) => {
-    dressing(s, true, "");
+    dressing(s, true, "", true);
     s.fragmentShader = s.fragmentShader
       // Small in the distance means blurred alpha: lift it by the mip level, or far woods would thin out.
       .replace("#include <map_fragment>", `vec4 tex = texture2D(map, vMapUv); { vec2 q = vMapUv*vec2(2048.,1024.); float lod = max(0., .5*log2(max(dot(dFdx(q),dFdx(q)), dot(dFdy(q),dFdy(q))))); tex.a *= 1. + .28*lod; } diffuseColor *= vec4(tex.rgb*1.18, min(1., tex.a));`)
@@ -662,7 +699,18 @@ export function critterMaterial(kind: "beast" | "bird"): { mat: THREE.MeshStanda
   weave(m, `critter${kind}`, (s) => { dressing(s, true, body); s.vertexShader = s.vertexShader.replace("uniform float uTime, uGale;\n", `uniform float uTime, uGale;\n${head}\n`); });
   return { mat: m, depth: shadowOf(`critter${kind}`, head, "", body, {}) };
 }
-function dressing(s: { vertexShader: string; fragmentShader: string }, fog: boolean, motion: string) {
+function dressing(s: { vertexShader: string; fragmentShader: string }, fog: boolean, motion: string, bare = false) {
+  if (skinned && !bare) {
+    s.vertexShader = "attribute vec4 loc; varying vec4 vLoc;\n" + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      vLoc = vec4(loc.xyz/4096., loc.w);
+  #ifdef USE_INSTANCING
+      vLoc.xyz *= length(instanceMatrix[1].xyz);
+  #endif`);
+    s.fragmentShader = s.fragmentShader.replace(COMMON, COMMON + WEAR).replace("#include <color_fragment>", `#include <color_fragment>\n wear(diffuseColor.rgb, ${fog && !motion ? "1." : "0."});`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n if (skinRough > 0.) roughnessFactor = skinRough;")
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n metalnessFactor = max(metalnessFactor, skinMetal);")
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = grain(normal, -vViewPosition);");
+  }
   s.vertexShader = "attribute vec4 aux; varying float vGlow; uniform float uSnow; uniform float uTime, uGale;\n" + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
       vGlow = aux.y*2.; float sway = aux.x*2.;
   #ifdef USE_INSTANCING

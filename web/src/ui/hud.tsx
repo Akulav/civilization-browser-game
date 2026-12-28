@@ -10,6 +10,7 @@ import { onDark } from "../world/colors";
 import { World } from "../world/world";
 import { Bar, Btn, Flag, Icon, num, signed, Tabs, type YieldId, YIELDS, YNAME, YieldMap, YieldRow } from "./bits";
 import { advice, Star } from "./advisor";
+import { lands, want } from "./land";
 import { alerts, newsTone, seeAlert } from "./moments";
 import { freshWorks } from "./mega";
 import { aside, crisisDef, later, openQuestions, standingOf } from "./statecraft";
@@ -37,16 +38,30 @@ export const eraName = (g: Live, e: number) => g.rs.src.techs.era[Math.min(e, g.
 export function openDiplomacy(p: number) { rival.value = p; panel.value = "diplomacy"; }
 
 // ---------- top bar ----------
+/** A stock that runs to its new value instead of jumping, green on the way up and red on the way down. */
+function Tally({ v }: { v: number }) {
+  const [shown, set] = useState(v), was = useRef(v), [way, turn] = useState("");
+  useEffect(() => {
+    const a = was.current, t0 = performance.now(); was.current = v;
+    if (a === v) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { set(v); return; }
+    turn(v > a ? "up" : "down"); let id = 0;
+    const step = () => { const k = Math.min(1, (performance.now() - t0) / 700), e = 1 - (1 - k) ** 3; set(k < 1 ? Math.round((a + (v - a) * e) / 100) * 100 : v); if (k < 1) id = requestAnimationFrame(step); else turn(""); };
+    id = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(id); set(v); turn(""); };
+  }, [v]);
+  return <span class={`tally ${way}`}>{num(shown)}</span>;
+}
 export function Top() {
   const g = game.value!, me = g.view.players[g.seat], inc = me.income ?? [];
   const season = g.rs.src.environment.season.find((s) => s.id === g.view.season);
   const omen = g.view.omen ? g.rs.src.environment.omen?.find((o) => o.id === g.view.omen![0]) : undefined;
-  const stat = (id: YieldId, main: string, sub: string, open: string) => <button type="button" class="stat" data-tip={id === "gold" ? "gold" : undefined} title={sub[0] === "+" || sub[0] === "−" ? `${YNAME[id]}: ${main}, ${sub} each turn` : `${YNAME[id]}: ${main} each turn`} onClick={() => { play("click"); panel.value = open; }}><span class={`y y-${id}`}><Icon id={id} size={18} />{main}</span><small class="num">{sub}</small></button>;
+  const stat = (id: YieldId, main: string, sub: string, open: string, stock?: number) => <button type="button" class="stat" data-tip={id === "gold" ? "gold" : undefined} title={sub[0] === "+" || sub[0] === "−" ? `${YNAME[id]}: ${main}, ${sub} each turn` : `${YNAME[id]}: ${main} each turn`} onClick={() => { play("click"); panel.value = open; }}><span class={`y y-${id}`}><Icon id={id} size={18} />{stock === undefined ? main : <Tally v={stock} />}</span><small class="num">{sub}</small></button>;
   return <div class="top solid motif">
-    {stat("gold", num(me.gold ?? 0), signed((inc[2] ?? 0) - (me.upkeep ?? 0)), "economy")}
+    {stat("gold", num(me.gold ?? 0), signed((inc[2] ?? 0) - (me.upkeep ?? 0)), "economy", me.gold ?? 0)}
     {stat("science", signed(inc[3] ?? 0), "Science", "tech")}
     {stat("culture", signed(inc[4] ?? 0), "Culture", "civic")}
-    {stat("influence", num(me.influence ?? 0), signed(inc[5] ?? 0), "diplomacy")}
+    {stat("influence", num(me.influence ?? 0), signed(inc[5] ?? 0), "diplomacy", me.influence ?? 0)}
     <Goods g={g} list={me.resources ?? []} />{omen && <span class={`omen ${omen.id}`} title={`${omen.desc}\n${(omen.modifiers ?? []).map(modText).join(", ")}`}><Icon id={omen.id} size={18} /><span><b>{omen.name}</b><small>{Math.max(1, g.view.omen![1] - g.view.turn)} more</small></span></span>}
     <span class={`season ${g.view.season}`} title={`${season?.name ?? ""}, ${g.view.season_left} turns left`}><Icon id={g.view.season} size={20} /><span><b>{season?.name}</b><small>{g.view.season_left} {g.view.season_left === 1 ? "turn" : "turns"} left</small></span></span>
     <button type="button" class="stat" onClick={() => { panel.value = "victory"; }}><b class="num">Turn {g.view.turn}</b><small>{eraName(g, me.era)}</small></button>
@@ -181,12 +196,12 @@ export function UnitPanel() {
       {builds && roads && d.charges === 0 && <Btn small icon="road" title="Pick a tile and this worker paves the whole way there (L)" data-tip="road_to" onClick={pickRoad}>Road to…</Btn>}
       {d.class === "trader" && <Btn small kind="main" icon="trade" data-tip="trade" onClick={() => { panel.value = "routes"; }}>Start a trade route</Btn>}
       {(has("setup") || d.class === "siege") && !u.setup && act("target", "Set up", { type: "setup" })}
-      {combat && act("shield", "Fortify", { type: "fortify" }, "F")}{!combat && act("sleep", "Sleep", { type: "sleep" }, "Z")}
-      {(d.class === "recon" || combat) && act("compass", "Explore", { type: "explore" }, "X")}
+      {combat && u.order?.t !== "fortify" && act("shield", "Fortify", { type: "fortify" }, "F")}{!combat && u.order?.t !== "sleep" && act("sleep", "Sleep", { type: "sleep" }, "Z")}
+      {(d.class === "recon" || combat) && u.order?.t !== "explore" && act("compass", "Explore", { type: "explore" }, "X")}
       {combat && (tile[4] >= 0 || tile[6] === 1) && tile[8] >= 0 && tile[8] !== g.seat && act("flame", "Pillage", { type: "pillage" }, "P", "danger")}
       {near.length > 0 && combat && u.formation < 2 && act("people", u.formation ? "Form army" : "Form corps", { type: "merge", with: near[0].id })}
       {u.upgrade && act("arrow", `Upgrade to ${b.units.get(u.upgrade.to)?.name} for ${u.upgrade.cost} Gold`, { type: "upgrade" })}
-      {u.order && act("play", u.order.t === "automate" ? "Take back control" : "Wake", { type: "wake" }, "", u.order.t === "automate" ? "main" : "plain")}
+      {u.order && act("play", ({ automate: "Take back control", explore: "Take back control", fortify: "Break camp", goto: "Stop here", road: "Stop here" } as Record<string, string>)[u.order.t] ?? "Wake", { type: "wake" }, "", u.order.t === "automate" ? "main" : "plain")}
       <Btn small kind="ghost" icon="next" title="Next unit (N)" onClick={() => nextUnit(u.id)}>Next</Btn>
       <Disband id={u.id} name={d.name} />
     </div>}
@@ -221,8 +236,20 @@ export function TileCard() {
   if (!row) return null;
   const T = g.rs.src.terrain, k = book(g.rs), units = Object.values(g.view.units).filter((u) => u.tile === t), city = Object.values(g.view.cities).find((c) => c.tile === t);
   const parts = [T.terrain[row[0]].name + (row[1] === 1 ? " hills" : row[1] === 2 ? " mountain" : ""), row[2] >= 0 && T.feature[row[2]].name, row[3] >= 0 && T.resource[row[3]].name, row[4] >= 0 && T.improvement[row[4]].name + (row[5] & PILLAGED ? " (pillaged)" : ""), row[6] ? (row[6] === 2 ? "Ruined road" : "Road") : false, row[7] ? "River" : false, row[5] & SITE ? "Unexplored ruins" : false].filter(Boolean);
+  const span = ["", "Bridge", "Tunnel", "Canal", "Bastions"][row[10] ?? 0], dry = !T.terrain[row[0]].water;
+  if (span) parts.push(span);
   return <div class="tilecard solid"><b>{city ? `${city.name}, ` : ""}</b>{parts.join(", ")}{row[8] >= 0 && <span style={{ color: "var(--mute)" }}>, {row[8] === g.seat ? "yours" : pname(g, row[8])}</span>}{!(row[5] & VISIBLE) && <span class="mute">, out of sight</span>}
+    {!city && <Land t={t} wall={row[1] === 2 && !span} dry={dry} />}
     {units.map((u) => <div key={u.id} class="small"><i class="dot" style={{ background: colorOf(u.owner), display: "inline-block", marginRight: ".4rem" }} />{k.units.get(u.kind)?.name}, {u.hp} HP{u.owner !== g.seat && `, ${pname(g, u.owner)}`}</div>)}</div>;
+}
+
+/** What the tile gives, what it costs to enter and how well it shelters. */
+function Land({ t, wall, dry }: { t: number; wall: boolean; dry: boolean }) {
+  const n = game.value!.n, l = lands.value.get(t);
+  useEffect(() => want([t]), [t, n]);
+  if (wall) return <div class="land mute">Nobody can cross or work this</div>;
+  if (!l) return <div class="land mute">&nbsp;</div>;
+  return <div class="land">{l.y.some((v) => v) ? <YieldRow y={l.y.map((v) => v * 100)} plus={false} /> : <span class="mute">Yields nothing</span>}{dry && l.cost > 100 && <span><Icon id="arrow" size={13} color="var(--mute)" />{num(l.cost)} moves to enter</span>}{l.shelter !== 0 && <span class={l.shelter > 0 ? "" : "bad"}><Icon id="shield" size={15} />{l.shelter > 0 ? "+" : "−"}{Math.abs(l.shelter)} in defence</span>}</div>;
 }
 
 // ---------- end turn ----------
@@ -322,6 +349,12 @@ export function openCity(id: number) {
   world.value?.select({ city: id });
   world.value?.lookAt(c.tile);
 }
+/** The next or previous of your cities, in the order they were founded. */
+export function cityStep(by: 1 | -1) {
+  const g = game.value; if (!g) return;
+  const l = Object.values(g.view.cities).filter((c) => c.owner === g.seat).sort((a, b) => a.id - b.id), i = l.findIndex((c) => c.id === selCity.value);
+  if (l.length) openCity(l[i < 0 ? 0 : (i + by + l.length) % l.length].id);
+}
 export function closeCity() { selCity.value = null; picking.value = null; world.value?.select({}); world.value?.setMarks({}); play("close"); }
 export function CityPanel() {
   const g = game.value!, id = selCity.value!, c = g.view.cities[id], [info, setInfo] = useState<CityInfo | null>(null), [tab, setTab] = useState<"build" | "city">("build"), [buy, setBuy] = useState(false), [sure, ask] = useState(false);
@@ -344,7 +377,7 @@ export function CityPanel() {
   const pick = advice.value?.builds[id];
   const cheapest = info?.tiles.length ? Math.min(...info.tiles.map((t) => t[1])) : null;
   return <section class="city solid hit" aria-label={c.name}>
-    <header class="motif"><Icon id={c.capital ? "star" : "city"} size={22} /><h2 class="grow">{c.name}</h2><Btn kind="ghost" icon="close" aria-label="Close city" sound={null} onClick={closeCity} /></header>
+    <header class="motif"><Icon id={c.capital ? "star" : "city"} size={22} /><h2 class="grow">{c.name}</h2>{Object.values(g.view.cities).filter((x) => x.owner === g.seat).length > 1 && <><Btn kind="ghost" small icon="back" title="Previous city ([)" aria-label="Previous city" sound={null} onClick={() => cityStep(-1)} /><Btn kind="ghost" small icon="next" title="Next city (])" aria-label="Next city" sound={null} onClick={() => cityStep(1)} /></>}<Btn kind="ghost" icon="close" aria-label="Close city" sound={null} onClick={closeCity} /></header>
     <div class="city-body">
       <YieldRow y={y} />
       <div class="small"><div class="row"><span>{c.pop} {c.pop === 1 ? "citizen" : "citizens"}</span><Bar pct={(100 * (c.food ?? 0)) / Math.max(1, c.growth_need ?? 1)} color="var(--food)" /><span class="num">{(c.surplus ?? 0) > 0 ? `grows in ${Math.max(1, Math.ceil(((c.growth_need ?? 0) - (c.food ?? 0)) / c.surplus!))}` : (c.surplus ?? 0) < 0 ? <span class="bad">starving</span> : "steady"}</span></div>

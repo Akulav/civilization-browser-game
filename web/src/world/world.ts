@@ -18,7 +18,7 @@ import { FINE, Models } from "./models.ts";
 import { type Badge, type Hit, Labels, css, inkOn, flagImage } from "./labels.ts";
 import { hash } from "./noise.ts";
 import { cityReach, tileProps } from "./props.ts";
-import { groundMaterial, leafMaterial, marginMaterial, MARK, propMaterial, uniforms, waterMaterial } from "./shade.ts";
+import { groundMaterial, leafMaterial, marginMaterial, MARK, propMaterial, setSkins, uniforms, waterMaterial } from "./shade.ts";
 import { type Fig, Stage } from "./stage.ts";
 import { Storms } from "./storm.ts";
 import { Wild } from "./wild.ts";
@@ -129,6 +129,10 @@ export class World {
   private clock = 0;
   private scale = 1;
   private slow = 0;
+  /** How slow it was before the last drop in resolution, the time since, and whether dropping was no use. */
+  private before = 0;
+  private judged = 0;
+  private settled = false;
   private dead = false;
   private hoverTile = -1;
   private pathLine: { steps: number[]; turns: number; hostile: boolean } | null = null;
@@ -176,6 +180,7 @@ export class World {
     this.shore = new Shore(g.W, g.H, Math.min(10, Math.sqrt(1.6e6 / (g.W * g.H))) * (quality === "low" ? 0.6 : 1));
     uniforms.uShore.value = this.shore.tex;
     this.figures = new Figures(rs);
+    setSkins(this.q.fine ? (quality === "medium" ? 512 : 1024) : 0);
     this.mats = { land: groundMaterial(this.q.fine), water: waterMaterial(), prop: propMaterial({ fog: true }), leaf: leafMaterial() };
     this.scene.add(this.parts.points);
     this.wild = new Wild({ scene: this.scene, grid: g, terrain: this.terrain, rs, shadow: this.q.shadow > 0, view: () => this.view, near: this.near, seen: (t) => this.seen(t), puff: (id, x, z, o) => this.puff(id, x, z, o), tread: (id, x, z, yaw, s) => this.tread(id, x, z, yaw, s) });
@@ -567,6 +572,7 @@ export class World {
       else if (e.kind === "disaster") { this.ring(e.tile, 0xff5a3c, now, 1.5 + (e.data?.radius ?? 1)); this.sound("disaster", e.tile, 1); this.jolt(e.tile, 0.8); const wet = /flood|storm|tsunami|hurricane/.test(e.data?.disaster ?? ""), rad = e.data?.radius ?? 1; for (let i = 0; i < 10; i++) if (e.tile !== undefined && this.seen(e.tile)) this.puff(wet ? "splash" : i % 2 ? "smoke" : "debris", g.x(e.tile) + Math.cos(i * 2.4) * rad * 1.2 * Math.random(), g.z(e.tile) + Math.sin(i * 2.4) * rad * 1.2 * Math.random(), { delay: i * 0.14, k: 1.5 }); }
       else if (e.kind === "promoted" || e.kind === "upgraded" || e.kind === "site") { this.ring(e.tile, 0xffe28a, now, 0.9); this.puffTile("gold", e.tile, { y: 0.4, k: 0.8, n: 26 }); this.sound("sparkle", e.tile, 0.7); }
       else if (e.kind === "pillage") { this.ring(e.tile, 0xff8a3c, now, 0.8); this.sound("boom", e.tile, 0.5); this.puffTile("blast", e.tile, { k: 0.8 }); for (let i = 0; i < 4; i++) this.puffTile("smoke", e.tile, { delay: 0.15 + i * 0.3 }); }
+      else if (e.kind.startsWith("mega_") && e.kind !== "mega_offer") this.heave(e, now);
       else if (e.kind === "improved" || e.kind === "road") {
         this.puffTile("dust", e.tile, { k: 1.2, n: 10 }); this.stage.toil(e.tile, now);
         const what = e.kind === "road" ? (e.data?.bridge ? "Bridge built" : "Road built") : e.text.replace(/\.$/, "");
@@ -574,6 +580,21 @@ export class World {
       }
     }
     this.stage.sync(events, snap, now, (u) => this.rank(u));
+  }
+  /** A mega project moves: earth and water fly along the whole of it, and the last stone is a feast. */
+  private heave(e: GameEvent, now: number) {
+    const g = this.grid, w = Object.values(this.view.works ?? []).find((x) => x.kind === e.data?.work && x.tiles.includes(e.tile ?? -1)), tiles = (w?.tiles ?? [e.tile]).filter((t): t is number => t !== null && t !== undefined);
+    const done = e.kind === "mega_done", bad = e.kind === "mega_accident" || e.kind === "mega_drop" || e.kind === "mega_halt", gap = done ? 0.32 : 0.2;
+    tiles.forEach((t, i) => {
+      if (!this.seen(t)) return;
+      const at = i * gap, wet = this.rs.src.terrain.terrain[this.view.tiles[t]?.[0] ?? 0]?.water;
+      for (let k = 0; k < (done ? 7 : 5); k++) { const a = k * 2.4 + i, r = 0.25 + (k % 3) * 0.22; this.puff(bad ? "smoke" : wet ? "splash" : k % 2 ? "debris" : "dust", g.x(t) + Math.cos(a) * r, g.z(t) + Math.sin(a) * r, { delay: at + k * 0.09, k: done ? 1.6 : 1.25 }); }
+      if (done) { this.ring(t, 0xffd86a, now + at + 0.25, 1.3); for (let k = 0; k < 3; k++) this.puffTile("gold", t, { y: 0.5 + k * 0.25, delay: at + 0.35 + k * 0.35, k: 1.25 }); }
+      else if (e.kind === "mega_accident") this.puffTile("blast", t, { delay: at, k: 0.8 });
+    });
+    this.sound(bad ? "boom" : "build", e.tile, done ? 1 : 0.8); this.jolt(e.tile, done ? 0.7 : 0.35);
+    if (done && e.tile !== undefined && this.seen(e.tile)) this.celebrate(e.tile);
+    else if (!bad && e.actor === this.view.pov && e.tile !== undefined) this.floats.push({ text: e.kind === "mega_start" ? "Ground is broken" : "The work rises", color: "#ffe9a8", tile: e.tile, t0: now + 0.3, dx: 0, big: false });
   }
   private rank(u: UnitV) {
     const c = this.rs.src.units.class.find((x) => x.id === this.figures.def(u.kind)?.class);
@@ -609,6 +630,8 @@ export class World {
     put(m.far, MARK.far); put(m.reach, MARK.reach); put(m.worked, MARK.worked); put(m.buy, MARK.buy); put(m.attack, MARK.attack);
     this.mark.needsUpdate = true;
   }
+  /** What tiles yield, drawn over the land while somebody is choosing among them. */
+  yields: Map<number, number[]> | null = null;
   setPath(steps: number[] | null, turns = 1, hostile = false) { this.pathLine = steps && steps.length ? { steps, turns, hostile } : null; }
   select(s: { unit?: number | null; city?: number | null }) {
     this.selected = { unit: s.unit ?? null, city: s.city ?? null };
@@ -738,11 +761,15 @@ export class World {
     if (this.post) { this.post.mood(this.snow.now, this.war ? 1 : 0); this.post.render(); } else this.renderer.render(this.scene, this.cam);
     this.drawLabels(w, h);
   }
-  /** Quietly lowers the render resolution when the machine cannot keep up. */
+  /**
+   * Quietly lowers the render resolution when the machine cannot keep up. When that makes nothing faster, the screen
+   * itself is slow (30 Hz, a remote desktop, power saving), and the sharp picture comes back for good.
+   */
   private adapt(dt: number) {
-    if (this.clock < 3 || document.hidden) return;
-    this.slow = this.slow * 0.97 + dt * 0.03;
-    if (this.slow > 0.034 && this.scale > 0.55) { this.scale -= 0.1; this.slow = 0.018; }
+    if (this.clock < 3 || document.hidden || this.settled) return;
+    this.slow = this.slow * 0.97 + dt * 0.03; this.judged += dt;
+    if (this.before && this.judged > 4) { if (this.slow > this.before * 0.93) { this.scale += 0.1; this.settled = true; } this.before = 0; }
+    if (!this.before && this.slow > 0.034 && this.scale > 0.55) { this.before = this.slow; this.judged = 0; this.scale -= 0.1; }
   }
   private moveCamera(dt: number, w: number, h: number) {
     const s = this.to.d * 0.85 * dt, k = this.held, { x, y, inside } = this.pointer, e = this.edgePan && inside;
@@ -918,6 +945,14 @@ export class World {
           res ? L.pin(res.icon, res.kind, p.x, p.y, res.kind === "bonus" ? r * 0.7 : r * 0.9) : L.pin("relic", "site", p.x, p.y, r);
           L.ctx.globalAlpha = 1;
         }
+    }
+    if (this.yields && d < 34) {
+      const s = d < 13 ? 17 : d < 22 ? 14 : 11, towns = new Set(Object.values(v.cities).map((c) => c.tile));
+      for (const [t, y] of this.yields) {
+        if (towns.has(t)) continue;
+        const p = this.project(g.x(t), T.rest(g.x(t), g.z(t)), g.z(t) + 0.12, w, h);
+        if (p && onScreen(p)) L.worth(y, p.x, p.y, s);
+      }
     }
     if (this.pathLine) {
       const pts = this.pathLine.steps.map((t) => tilePt(t, 0.1));

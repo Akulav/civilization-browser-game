@@ -71,22 +71,29 @@ The target is two people and three bots on four cores and 8 GB. `memo.rs` keeps 
 
 `stronghold.rs` and `[stronghold]` in `data/rules.toml`. On some maps an ancient city stands on its own island, held by a player of kind `Ancient` that takes no turns. It ignores neutrals and answers only those who declare war on it. Nobody meets it by contact: a player finds it by seeing the city itself, and until then the view reports that seat as an ordinary unmet city-state, so its existence does not leak. Whoever takes it gets a prize and an engine that cannot be built. When a table insists on one, map generation tries further seeds until it finds room.
 
+## Mega projects
+
+`works.rs` and `data/projects.toml`. Each turn the game looks over the land a player has seen for places that suit a kind of work (a strait, a range, an isthmus, the ring round a city and so on) and offers it once the capabilities are there. The ruler sets how much of all production goes into it and may change that at any turn. A work rises in thirds. Bridges, tunnels, canals and bastions change how tiles are crossed (`span` on a tile); path searches and combat ask `span`, never the kind of work. An offer is made only from what the player knows, and other players see a work only where they see its tiles. On the map, `colossi.ts` builds the models.
+
 ## Drawing the world
 
 Models, icons and animation are made in code. The ground photographs, the sky and the recordings in `web/public` are borrowed and listed in `CREDITS.md`.
 
 - **Shapes and models.** `shapes.ts` holds templates at three levels of detail, `kit.ts` bakes them into one buffer per map chunk, and `models.ts` holds things repeated by the hundred, drawn as instances. The camera distance and the quality level pick the detail, and small parts fall back to simpler shapes.
 - **Ground.** `textures.ts` loads and mixes the ground materials when the map opens. `shade.ts` blends them by height and slope and adds snow, roads, borders and highlights. `water.ts` draws waves, foam and the sea bed.
-- **Light and weather.** `fx.ts` holds the chain after drawing (light shafts, glow, haze, colour). `daylight.ts` turns day into night, `storm.ts` and `ui/sky.tsx` hold weather and the rare events.
+- **Materials.** `skins.ts` gives every built piece one of fifteen photographed materials by its shape, size and colour; `kit.ts` stores the piece's own coordinates and the material's number in each corner, and `wear()` in `shade.ts` lays the picture and its relief on it, adds rain streaks and moss, and makes it wet. The number must stay an ordinary varying: as a `flat` one it doubled the time per frame on Windows.
+- **Light and weather.** `fx.ts` holds the chain after drawing (shade in corners, fine contact shadows, reflections in the water, light shafts, glow, haze, colour, sharpening). `daylight.ts` turns day into night, `storm.ts` and `ui/sky.tsx` hold weather and the rare events.
 - **Movement.** `stage.ts` steers every soldier separately, and the graphics card only bends the joints. `trail.ts` stamps footprints, hoofprints, tank tracks and wakes into a texture that follows the camera.
 - **Railways.** `trains.ts` finds real lines between towns; `works.ts` lays rails along those only, and the trains use the same curves.
 - **Cities.** `cities.ts` has seventeen styles. A civilization names one in its file.
 - **The atlas.** Unknown land is parchment with drawings (`atlas.ts`) chosen by position alone, so they never hint at what is there. New land burns the page away, starting nearest to the units that saw it.
-- **Quality.** Four presets in `world.ts`. If frames stay slow, the resolution drops in steps.
+- **Quality.** Four presets in `world.ts`. If frames stay slow, the resolution drops in steps, and comes back when that did not help.
 
 ## What is stored
 
 SQLite, defined in [`crates/server/schema.sql`](../crates/server/schema.sql) and migrated at startup from `db.rs`.
+
+The file is `CIV_DB` if set, else `civ.db` in the host's `DATA_DIR`, else `civ.db` in the current folder (`db::place`).
 
 | Table | Holds |
 |---|---|
@@ -116,7 +123,7 @@ One WebSocket at `/ws`, JSON messages tagged with `t`. The first must be `auth`,
 | `auth {token}` | First message |
 | `join {match, stream?, n?}` | Enter, or resume after message `n` |
 | `cmd {match, key, command}` | An order. The same `key` twice is applied once |
-| `query {match, id, q}` | `reach`, `path`, `preview`, `city`, `diplomacy`, `missions`, `routes` |
+| `query {match, id, q}` | `reach`, `path`, `preview`, `city`, `diplomacy`, `missions`, `routes`, `land`, `advice` |
 | `pause`, `resume`, `chat`, `leave`, `ping` | |
 
 | Server sends | |

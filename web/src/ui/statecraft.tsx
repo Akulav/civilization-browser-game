@@ -77,5 +77,5 @@ export function Laws() {
 export function Reputation({ g, id }: { g: Live; id: number }) {
   const p = g.view.players[id], n = p.infamy ?? 0, s = standingOf(g, n), next = [...(g.rs.src.diplomacy.standing ?? [])].sort((a, b) => a.at - b.at).find((x) => x.at > n);
   if (!g.rs.src.diplomacy.standing?.length || p.kind !== "major") return null;
-  return <div class={`repute${s ? " " + s.id : ""}`}><Icon id={s ? "flame" : "dove"} size={22} /><div class="grow"><b>{s?.name ?? "In good standing"}</b><div class="small">{s?.desc ?? "No court holds anything serious against them."}</div></div><div class="gauge"><Bar pct={(100 * n) / (next?.at ?? Math.max(1, n))} color={n >= 60 ? "var(--bad)" : n >= 25 ? "var(--gold)" : "var(--good)"} /><small class="num">Infamy {n}{next && `, ${next.name.toLowerCase()} at ${next.at}`}</small></div></div>;
+  return <div class={`repute${s ? " " + s.id : ""}`}><Icon id={s ? "flame" : "dove"} size={22} /><div class="grow"><b>{s?.name ?? "In good standing"}</b><div class="small">{s?.desc ?? `No court holds anything serious against ${id === g.seat ? "you" : "them"}.`}</div></div><div class="gauge"><Bar pct={(100 * n) / (next?.at ?? Math.max(1, n))} color={n >= 60 ? "var(--bad)" : n >= 25 ? "var(--gold)" : "var(--good)"} /><small class="num">Infamy {n}{next && `, ${next.name.toLowerCase()} at ${next.at}`}</small></div></div>;
 }

@@ -53,6 +53,8 @@ pub enum Query {
     Path { unit: UnitId, to: u32 },
     Preview { unit: UnitId, target: u32 },
     City { city: CityId },
+    /// Yields, cost of entering and shelter of some tiles the player has seen.
+    Land { tiles: Vec<u32> },
     Diplomacy { target: PlayerId },
     Missions { spy: u32 },
     Routes { unit: UnitId },
@@ -867,6 +869,7 @@ pub fn answer(g: &Game, p: PlayerId, q: Query) -> Result<Value, String> {
         }
         Query::Preview { unit, target } => serde_json::to_value(g.preview_attack(p, unit, target)?).unwrap(),
         Query::City { city } => g.city_details(p, city)?,
+        Query::Land { tiles } => json!(tiles.iter().take(1500).filter_map(|&t| g.land(p, t).map(|(y, c, d)| (t, y, c, d))).collect::<Vec<_>>()),
         Query::Advice => serde_json::to_value(ai_bots::advise(g, p)).unwrap(),
         Query::Diplomacy { target } => g.diplomacy_details(p, target)?,
         Query::Missions { spy } => {

@@ -103,6 +103,8 @@ fn hidden_changes_never_show() {
             }
             assert_eq!(ask(&g, p, Query::Preview { unit: u.id, target: explored[0] }), ask(&h, p, Query::Preview { unit: u.id, target: explored[0] }));
         }
+        let all: Vec<u32> = (0..g.s.grid.len() as u32).collect();
+        assert_eq!(ask(&g, p, Query::Land { tiles: all.clone() }), ask(&h, p, Query::Land { tiles: all }), "land for player {p}");
         assert_eq!(ask(&g, p, Query::Advice), ask(&h, p, Query::Advice), "advice for player {p}");
         // Naming things we should not know must sound the same whether or not they exist.
         let secret_unit = g.s.units.values().find(|u| !g.unit_visible_to(p, u)).map_or(1, |u| u.id);

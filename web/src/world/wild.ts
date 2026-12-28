@@ -74,7 +74,7 @@ export class Wild {
     const key = `${kind}${level}`; let m = this.mesh.get(key);
     if (!m) {
       let g = this.geo.get(key);
-      if (!g) { const q = new Builder(level); FAUNA[kind](q); g = q.build(); g.setAttribute("pose", new THREE.InstancedBufferAttribute(new Float32Array(4 * 160), 4).setUsage(THREE.DynamicDrawUsage)); this.geo.set(key, g); }
+      if (!g) { const q = new Builder(level); q.doll = true; FAUNA[kind](q); g = q.build(); g.setAttribute("pose", new THREE.InstancedBufferAttribute(new Float32Array(4 * 160), 4).setUsage(THREE.DynamicDrawUsage)); this.geo.set(key, g); }
       const k = feather ? this.bird : this.beast; m = new THREE.InstancedMesh(g, k.mat, 160); m.customDepthMaterial = k.depth; m.castShadow = m.receiveShadow = this.e.shadow; m.frustumCulled = false; m.count = 0; this.mesh.set(key, m); this.e.scene.add(m);
     }
     const i = this.n.get(key) ?? 0; if (i >= 160) return;

@@ -384,9 +384,11 @@ function cart(b: Builder, color: number, load: "cloth" | "crates") {
   for (const x of [-0.12, 0.12]) for (const s of [-1, 1]) wheel(b, x - 0.08, s * 0.11, 0.07);
   b.put("box", WOOD, { x: -0.08, y: 0.08, sx: 0.38, sy: 0.07, sz: 0.19 });
   if (load === "cloth") {
-    // Canvas stretched over hoops, bundles showing at the open ends.
-    const n = b.level ? 11 : 6, len = b.level ? 7 : 1;
-    for (let q = 0; q < len; q++) for (let k = 0; k < n; k++) { const a = (k / (n - 1)) * Math.PI, sag = len > 1 && q % 2 ? 0.965 : 1, x = -0.08 + (len > 1 ? (q / (len - 1) - 0.5) * 0.31 : 0); b.put("slab", len > 1 && q === 3 ? color : mix(0xeadfc6, 0x9a8a6c, (k % 3) * 0.08), { x, y: 0.15 + Math.sin(a) * 0.145 * sag - 0.02, z: Math.cos(a) * 0.112 * sag, sx: len > 1 ? 0.06 : 0.36, sy: 0.062, sz: 0.012, rx: Math.PI / 2 - a, ao: 0.9 }); }
+    // Canvas stretched over hoops: it sags between them and hangs straight down to the bed. A band of the owner's colour, dark mouths at both ends.
+    const over = (a: number) => { const c = Math.cos(a); return c < 0 ? Math.min(1, 0.035 / (0.145 * -c + 0.001)) : 1; }, hoops = b.level ? 5 : 2, canvas: Ring[] = [], sheet = 0xeadfc6;
+    for (let q = 0; q <= (hoops - 1) * 2; q++) { const f = q / ((hoops - 1) * 2), s = q % 2 ? 0.955 : 1, lean = 1 + 0.07 * Math.abs(f - 0.5) * 2; canvas.push([-0.255 + f * 0.35, 0.13, 0, 0.145 * s * lean, 0.112 * s * lean, b.level && Math.abs(f - 0.5) < 0.07 ? color : mix(sheet, 0x9a8a6c, q % 2 ? 0.2 : 0.04)]); }
+    b.tube(sheet, canvas, { flat: true, shape: over, of: "linen", ao: 0.9 });
+    for (const [x, s] of [[-0.262, -1], [0.102, 1]]) b.tube(0x2c2118, [[x, 0.13, 0, 0.128, 0.098], [x + s * 0.004, 0.13, 0, 0.126, 0.096]], { flat: true, shape: over });
     if (b.level) for (let k = 0; k < 5; k++) b.put(k % 2 ? "ball" : "box", [0x9a6a42, 0xc9a56a, 0x7a5a44][k % 3], { x: 0.05 - k * 0.055, y: 0.13, z: ((k % 3) - 1) * 0.05, sx: 0.07, sy: 0.075, sz: 0.06 });
   }
   else for (let i = 0; i < 4; i++) b.put("box", i % 2 ? color : 0xc29a62, { x: -0.18 + (i % 2) * 0.17, y: 0.14 + (i > 1 ? 0.1 : 0), z: 0, sx: 0.14, sy: 0.1, sz: 0.15, ry: i * 0.2 });
@@ -490,7 +492,7 @@ export class Figures {
     const key = `${kind}|${color}|${men}|${afloat}|${level}`;
     let g = this.cache.get(key);
     if (!g) {
-      const b = new Builder(level), d = this.defs.get(kind);
+      const b = new Builder(level), d = this.defs.get(kind); b.doll = true;
       if (afloat) {
         const q = { y: -0.05, sx: 0.8, sy: 0.12, sz: 0.4 };
         b.put("hull", 0x8a5e3a, q); b.put("deck", 0xc39a68, { ...q, ao: 1 }); b.put("bulwark", color, { ...q, ao: 1 });

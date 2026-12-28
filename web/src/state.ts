@@ -29,7 +29,7 @@ export const attempt = async <T>(f: () => Promise<T>): Promise<T | undefined> =>
 };
 
 // ---------- settings ----------
-export interface Prefs { quality: Quality; grid: boolean; resources: boolean; edgePan: boolean; days: boolean; autoNext: boolean; largeText: boolean; moments: boolean; tips: boolean; tipsSeen: string[];
+export interface Prefs { quality: Quality; grid: boolean; /** Yields on every tile, all the time. */ yields: boolean; resources: boolean; edgePan: boolean; days: boolean; autoNext: boolean; largeText: boolean; moments: boolean; tips: boolean; tipsSeen: string[];
   /** Which build wrote this; see `stored`. */ rev?: number }
 const PREFS = "tesserae.prefs";
 /** A first guess from the graphics card; the player can always change it. */
@@ -46,7 +46,7 @@ const stored = (): Partial<Prefs> => {
   if (!p.rev && p.quality === "medium") delete p.quality;
   return p;
 };
-export const prefs = signal<Prefs>({ quality: guess(), grid: false, resources: true, edgePan: false, days: true, autoNext: true, largeText: false, moments: true, tips: true, tipsSeen: [], ...stored(), rev: 2 });
+export const prefs = signal<Prefs>({ quality: guess(), grid: false, yields: false, resources: true, edgePan: false, days: true, autoNext: true, largeText: false, moments: true, tips: true, tipsSeen: [], ...stored(), rev: 2 });
 effect(() => { localStorage.setItem(PREFS, JSON.stringify(prefs.value)); document.documentElement.classList.toggle("large", prefs.value.largeText); });
 
 // ---------- account ----------
@@ -109,6 +109,8 @@ export const chat = signal<{ from: string; text: string; at: number; system?: bo
 export const joinError = signal<string | null>(null);
 let joined = "", stream: string | undefined, seqN = 0;
 /** Reads the seat's own player record. */
+/** The browser tab says whose move it is, for those who are looking at another one. */
+effect(() => { const g = game.value, p = g?.view.players[g.seat], mine = !!p && p.alive && !p.ready && !g!.view.outcome && p.phase !== "WarWaiting"; document.title = g ? `${mine ? "● Your move" : "Waiting"}, turn ${g.view.turn} | Tesserae` : "Tesserae"; });
 export const self = computed(() => (game.value ? game.value.view.players[game.value.seat] : null));
 export const atWarWith = (v: View, p: number) => v.relations.filter((r) => r.war && (r.a === p || r.b === p)).map((r) => (r.a === p ? r.b : r.a));
 

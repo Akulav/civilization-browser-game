@@ -1,6 +1,7 @@
 // Ground materials: photographed surfaces (CC0, see CREDITS.md) baked so that every layer averages
 // to white and a tile's own colour tints it. Relief keeps two slopes and the height.
 import * as THREE from "three";
+import { SKINS } from "./skins.ts";
 
 const NAMES = ["grass", "steppe", "rock", "sand", "snow", "cobble", "earth", "forest", "strata"] as const;
 type Name = (typeof NAMES)[number];
@@ -24,6 +25,20 @@ export function groundTextures(size: number) {
     (own.color.image.data as Uint8Array).set(a, l * N); (own.relief.image.data as Uint8Array).set(b, l * N);
   })).then(() => { own.color.needsUpdate = own.relief.needsUpdate = true; }).catch((e) => console.warn("Ground pictures did not load", e));
   return own;
+}
+
+let worn: { size: number; tex: { color: THREE.DataArrayTexture; relief: THREE.DataArrayTexture } } | null = null;
+/** The same for whatever people make: stone, boards, tiles, cloth. */
+export function skinTextures(size: number) {
+  if (worn?.size === size) return worn.tex;
+  worn?.tex.color.dispose(); worn?.tex.relief.dispose();
+  const S = size, N = S * S * 4, blank = (fill: number[]) => { const d = new Uint8Array(N * SKINS.length); for (let i = 0; i < d.length; i += 4) d.set(fill, i); const t = new THREE.DataArrayTexture(d, S, S, SKINS.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
+  const tex = { color: blank([127, 127, 127, 255]), relief: blank([127, 127, 160, 255]) }; worn = { size, tex };
+  const pen = document.createElement("canvas"); pen.width = pen.height = S;
+  const g = pen.getContext("2d", { willReadFrequently: true })!, read = (i: HTMLImageElement) => { g.drawImage(i, 0, 0, S, S); return g.getImageData(0, 0, S, S).data; };
+  void Promise.all(SKINS.map(async (n, l) => { const [c, r] = await Promise.all([image(`/skin/${n}_c.webp`), image(`/skin/${n}_n.webp`)]); (tex.color.image.data as Uint8Array).set(read(c), l * N); (tex.relief.image.data as Uint8Array).set(read(r), l * N); }))
+    .then(() => { tex.color.needsUpdate = tex.relief.needsUpdate = true; }).catch((e) => console.warn("Pictures of materials did not load", e));
+  return tex;
 }
 
 /** The sky that lights everything: a photographed one, with its sun taken out because the game has its own. */

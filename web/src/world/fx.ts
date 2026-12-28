@@ -211,8 +211,8 @@ class ScenePass extends Pass {
       float eye(vec2 u){ float d = texture2D(tDepth, u).r; return uCam.x*uCam.y/(uCam.y - d*(uCam.y - uCam.x)); }`;
     const uCam = { value: new THREE.Vector4() }, tDepth = { value: this.rt.depthTexture };
     this.ao = new THREE.ShaderMaterial({
-      uniforms: { tDepth, uCam, uPx: { value: new THREE.Vector2() } }, vertexShader, depthTest: false, depthWrite: false,
-      fragmentShader: /* glsl */ `${depth} uniform vec2 uPx;
+      uniforms: { tDepth, uCam, uPx: { value: new THREE.Vector2() }, uSunV: { value: new THREE.Vector3(0, 1, 0) } }, vertexShader, depthTest: false, depthWrite: false,
+      fragmentShader: /* glsl */ `${depth} uniform vec2 uPx; uniform vec3 uSunV;
         vec3 at(vec2 u){ return vec3((u*2.-1.)*uCam.zw, -1.)*eye(u); }
         void main(){
           vec3 p = at(vUv), r = at(vUv+vec2(uPx.x,0.)) - p, l = p - at(vUv-vec2(uPx.x,0.)), t = at(vUv+vec2(0.,uPx.y)) - p, b = p - at(vUv-vec2(0.,uPx.y));
@@ -226,19 +226,34 @@ class ScenePass extends Pass {
             if (big) wide += k; else tight += k;
           }
           float s = 2./float(${taps});
-          gl_FragColor = vec4(clamp(1. - tight*s*1.9, 0., 1.), clamp(1. - wide*s*1.5, 0., 1.), 0., 1.);
+          // Fine shadows the shadow map is too coarse for: a short walk toward the sun, blade by blade and stone by stone.
+          float far_ = -p.z, reach = .012*far_ + .03, dark = 0.; vec3 o = p + n*(.0016*far_), step_ = uSunV*reach/${taps > 14 ? "12." : "8."}; o += step_*fract(spin*3.7);
+          for (int i=0;i<${taps > 14 ? 12 : 8};i++){ o += step_; vec2 u = o.xy/-o.z/uCam.zw*.5 + .5; float gap = -o.z - eye(u); if (gap > .0011*far_ && gap < reach*1.1) { dark = 1. - float(i)/${taps > 14 ? "14." : "10."}; break; } }
+          dark *= smoothstep(-.05, .25, dot(n, uSunV))*(1. - smoothstep(26., 44., far_));
+          gl_FragColor = vec4(clamp(1. - tight*s*1.9, 0., 1.), clamp(1. - wide*s*1.5, 0., 1.), 1. - dark, 1.);
         }`,
     });
     this.mixer = new THREE.ShaderMaterial({
-      uniforms: { tDepth, uCam, tColor: { value: this.rt.texture }, tAo: { value: this.half.texture }, uPx: { value: new THREE.Vector2() } }, vertexShader, depthTest: false, depthWrite: false,
-      fragmentShader: /* glsl */ `${depth} uniform sampler2D tColor, tAo; uniform vec2 uPx;
+      uniforms: { tDepth, uCam, tColor: { value: this.rt.texture }, tAo: { value: this.half.texture }, uPx: { value: new THREE.Vector2() }, uWorld: { value: new THREE.Matrix4() }, uView: { value: new THREE.Matrix4() }, uTime: uniforms.uTime, uRipple: uniforms.uRipple, uFog: uniforms.uFog, uGrid: uniforms.uGrid }, vertexShader, depthTest: false, depthWrite: false,
+      fragmentShader: /* glsl */ `${depth} uniform sampler2D tColor, tAo, uRipple, uFog; uniform vec2 uPx; uniform mat4 uWorld, uView; uniform float uTime; uniform vec4 uGrid;
+        /** What stands beside water shows in it: a walk along the mirrored ray through the depth of the picture. */
+        vec4 mirror(){
+          vec3 ray = vec3((vUv*2.-1.)*uCam.zw, -1.), eyeAt = uWorld[3].xyz, bed = (uWorld*vec4(ray*eye(vUv), 1.)).xyz; if (bed.y > -.004) return vec4(0.);
+          vec3 d = normalize(bed - eyeAt), P = eyeAt - d*(eyeAt.y/d.y); vec2 fogUv = vec2(P.x/uGrid.z, (P.z + 1.)/uGrid.w); if (texture2D(uFog, fogUv).r < .55) return vec4(0.);
+          vec2 r = (texture2D(uRipple, P.xz*.36 + uTime*vec2(.012,.007)).xy - .5)*2. + (texture2D(uRipple, P.zx*.83 - uTime*vec2(.011,.016)).yx - .5)*1.5;
+          vec3 n = normalize(vec3(r.x*.055, 1., r.y*.055)), R = reflect(d, n); vec3 o = (uView*vec4(P, 1.)).xyz, v = mat3(uView)*R; float t = .02, dist = length(P - eyeAt), grow = .026*dist/10. + .012;
+          t += grow*.5*fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))); float back = t;
+          for (int i=0;i<26;i++){ vec3 q = o + v*t; vec2 u = q.xy/-q.z/uCam.zw*.5 + .5; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) break; float gap = -q.z - eye(u);
+            if (gap > 0. && gap < grow*2.5 + .06) { float lo = back, hi = t; for (int j=0;j<5;j++){ float m = (lo + hi)*.5; vec3 w = o + v*m; vec2 x = w.xy/-w.z/uCam.zw*.5 + .5; if (-w.z > eye(x)) { hi = m; u = x; } else lo = m; } vec2 e = smoothstep(vec2(0.), vec2(.08), u)*smoothstep(vec2(0.), vec2(.08), 1. - u); float nv = clamp(-dot(d, n), 0., 1.); return vec4(texture2D(tColor, u).rgb, (.34 + .66*pow(1. - nv, 4.))*e.x*e.y*(1. - float(i)/30.)); }
+            back = t; t += grow; grow *= 1.13; }
+          return vec4(0.); }
         void main(){
-          float z = eye(vUv), w = 0.; vec2 a = vec2(0.);
-          for (int i=-1;i<=2;i++) for (int j=-1;j<=2;j++){ vec2 u = vUv + (vec2(i,j)-.5)*uPx; float k = 1./(.02 + abs(eye(u)-z)); a += texture2D(tAo, u).rg*k; w += k; }
-          a /= w; vec3 c = texture2D(tColor, vUv).rgb; float o = a.x*a.y;
+          float z = eye(vUv), w = 0.; vec3 a = vec3(0.);
+          for (int i=-1;i<=2;i++) for (int j=-1;j<=2;j++){ vec2 u = vUv + (vec2(i,j)-.5)*uPx; float k = 1./(.02 + abs(eye(u)-z)); a += texture2D(tAo, u).rgb*k; w += k; }
+          a /= w; vec3 c = texture2D(tColor, vUv).rgb; float o = a.x*a.y; vec4 m = mirror(); if (m.a > 0.) c = mix(c, min(m.rgb, vec3(1.6))*vec3(.80,.93,.97), m.a*(1. - smoothstep(.55, 1., dot(c, vec3(.33)))));
           // Shade is never grey: it keeps some of the colour around it. Light sources stay bright.
           float keep = smoothstep(1., 2., max(c.r, max(c.g, c.b)));
-          gl_FragColor = vec4(c*mix(mix(vec3(.20,.20,.27), vec3(1.), o), vec3(1.), keep), 1.);
+          gl_FragColor = vec4(c*mix(mix(vec3(.20,.20,.27), vec3(1.), o), vec3(1.), keep)*mix(vec3(.60,.63,.74), vec3(1.), max(a.z, keep)), 1.);
         }`,
     });
   }
@@ -252,6 +267,7 @@ class ScenePass extends Pass {
     r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, c);
     this.triangles = r.info.render.triangles; this.calls = r.info.render.calls;
     this.ao.uniforms.uCam.value.set(c.near, c.far, t * c.aspect, t);
+    this.ao.uniforms.uSunV.value.copy(uniforms.uSun.value).transformDirection(c.matrixWorldInverse); this.mixer.uniforms.uWorld.value.copy(c.matrixWorld); this.mixer.uniforms.uView.value.copy(c.matrixWorldInverse);
     this.quad.material = this.ao; r.setRenderTarget(this.half); this.quad.render(r);
     this.quad.material = this.mixer; r.setRenderTarget(read); this.quad.render(r);
   }
@@ -270,11 +286,15 @@ export class Post {
     this.c.addPass((this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.55, 1.0)));
     this.c.addPass(new OutputPass());
     this.c.addPass((this.grade = new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, uCold: { value: 0 }, uWar: { value: 0 }, uNight: uniforms.uNight },
+      uniforms: { tDiffuse: { value: null }, uDot: { value: new THREE.Vector2() }, uCold: { value: 0 }, uWar: { value: 0 }, uNight: uniforms.uNight },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D tDiffuse; uniform float uCold, uWar, uNight; varying vec2 vUv;
-        void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float l = dot(c, vec3(.3,.59,.11));
+        uniform sampler2D tDiffuse; uniform vec2 uDot; uniform float uCold, uWar, uNight; varying vec2 vUv;
+        void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
+          { // Crisper where detail is faint, untouched where edges are already hard.
+            vec3 a = texture2D(tDiffuse, vUv + vec2(uDot.x,0.)).rgb, b = texture2D(tDiffuse, vUv - vec2(uDot.x,0.)).rgb, d = texture2D(tDiffuse, vUv + vec2(0.,uDot.y)).rgb, e = texture2D(tDiffuse, vUv - vec2(0.,uDot.y)).rgb;
+            vec3 lo = min(c, min(min(a,b),min(d,e))), hi = max(c, max(max(a,b),max(d,e))), k = sqrt(clamp(min(lo, 1. - hi)/max(hi, vec3(.001)), 0., 1.))*-.13; c = clamp((c + (a+b+d+e)*k)/(1. + 4.*k), 0., 1.); }
+          float l = dot(c, vec3(.3,.59,.11));
           c = mix(vec3(l), c, .95 - .24*uNight*(1. - smoothstep(.0,.25, c.r - c.b))); c = mix(c, c*c*(3.-2.*c), .2);
           c *= mix(vec3(1.02,1.,.975), vec3(.95,1.,1.07), uCold);
           c = mix(c, c*vec3(1.08,.95,.88), uWar*.5);
@@ -282,7 +302,7 @@ export class Post {
           gl_FragColor = vec4(c, 1.); }`,
     })));
   }
-  size(w: number, h: number, dpr: number) { this.c.setPixelRatio(dpr); this.c.setSize(w, h); this.bloom.resolution.set((w * dpr) / 2, (h * dpr) / 2); }
+  size(w: number, h: number, dpr: number) { this.c.setPixelRatio(dpr); this.c.setSize(w, h); this.grade.uniforms.uDot.value.set(1 / (w * dpr), 1 / (h * dpr)); this.bloom.resolution.set((w * dpr) / 2, (h * dpr) / 2); }
   mood(cold: number, war: number) { this.grade.uniforms.uCold.value = cold; this.grade.uniforms.uWar.value += (war - this.grade.uniforms.uWar.value) * 0.02; }
   render() { this.r.info.autoReset = true; this.c.render(); }
   dispose() { this.view.dispose(); this.bloom.dispose(); this.c.dispose(); }

@@ -35,3 +35,7 @@ In `web/public/ground`: Leafy Grass and Withered Grass (Charlotte Baglioni); For
 Snow 02, Cobblestone Floor 04 and Coast Sand 01 (Rob Tuytel); Rock Face 03 (Dario Barresi, Rico Cilliers);
 Cliff Side (James Ray Cock, Jenelle van Heerden, Dario Barresi).
 `web/public/sky.hdr`: Kloofendal 48d Partly Cloudy (Pure Sky) (Greg Zaal, Jarod Guest).
+In `web/public/skin` (colour and relief of everything that is built, reworked for this game): White Sandstone Bricks 03,
+Castle Wall Slates, White Rough Plaster, Old Planks 02, Roof Slates 02, Rusty Metal 02, Red Brick, Sandstone Cracks,
+Bark Brown 02, Brown Leather and Concrete Layers 02 (Rob Tuytel); Clay Roof Tiles 02 (Amal Kumar); Thatch Roof Angled
+(Rob Tuytel, Dimitrios Savva); Rough Linen (colormass, Rico Cilliers); Lichen Rock (Rico Cilliers).
