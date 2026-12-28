@@ -1,0 +1,127 @@
+# Inca Empire: mountains / growth.
+id = "inca"
+name = "Inca Empire"
+adjective = "Inca"
+leader = "Pachacuti"
+title = "Sapa Inca"
+archetype = "Mountains / Growth"
+desc = "An empire held together with rope bridges and an extraordinary number of potatoes."
+trait_name = "The Four Quarters"
+trait_desc = "+4 strength defending in rough ground, +1 Food in every city."
+color = "#ffd84a"
+color2 = "#a3202c"
+motif = "chevrons"
+style = "terrace"
+roof = "#b9985a"
+temper = "Looks down on you. It is mostly the altitude."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#d8301f' d='M0 0.00h30v2.91H0z'/><path fill='#ee7d1c' d='M0 2.86h30v2.91H0z'/><path fill='#f6d32d' d='M0 5.71h30v2.91H0z'/><path fill='#3fa34a' d='M0 8.57h30v2.91H0z'/><path fill='#4cb8e6' d='M0 11.43h30v2.91H0z'/><path fill='#2456b0' d='M0 14.29h30v2.91H0z'/><path fill='#7a3f9a' d='M0 17.14h30v2.91H0z'/><path fill='#f8d75a' stroke='#8a3a12' stroke-width='.4' d='M15.00 3.80L16.04 6.14L18.10 4.63L17.83 7.17L20.37 6.90L18.86 8.96L21.20 10.00L18.86 11.04L20.37 13.10L17.83 12.83L18.10 15.37L16.04 13.86L15.00 16.20L13.96 13.86L11.90 15.37L12.17 12.83L9.63 13.10L11.14 11.04L8.80 10.00L11.14 8.96L9.63 6.90L12.17 7.17L11.90 4.63L13.96 6.14z'/><circle cx='15' cy='10' r='3.500' fill='#f8d75a' stroke='#8a3a12' stroke-width='.4'/><path fill='none' stroke='#8a3a12' stroke-width='.45' d='M13.300 9.300h1M15.700 9.300h1M15 9.500v1.300M13.600 11.800h2.800'/></svg>"
+modifiers = [{ stat = "combat", add = 4, when = ["defending", "rough"] }, { stat = "food", add = 1 }]
+cities = ["Cusco", "Machu Picchu", "Ollantaytambo", "Pisac", "Cajamarca", "Quito", "Tiwanaku", "Vilcabamba", "Huánuco", "Jauja", "Tumebamba", "Chinchero", "Choquequirao", "Moray"]
+
+[bias]
+hills = 16
+features = { jungle = 2 }
+
+[personality]
+expansion = 60
+military = 50
+science = 50
+culture = 65
+gold = 45
+espionage = 30
+naval = 15
+aggression = 35
+loyalty = 80
+army = { ranged = 20, vanguard = 20 }
+
+[voice]
+hello = "Breathe slowly. You will get used to the air."
+war = "The mountain does not come down for you. We do."
+peace = "Tie a knot in the cord, so that we remember this."
+fall = "The sun has gone behind the ridge. It does that."
+triumph = "Four roads, one square, and all of them lead here."
+
+[music]
+scale = [0, 3, 5, 7, 10]
+root = 220
+beat = 560
+lead = "pipe"
+drone = false
+pulse = [2, 0, 2, 1, 2, 0, 2, 1]
+theme = [[4, 3, 2, 3, 4, -1, 2, -1], [3, 2, 1, 0, -1, 1, 0, -1]]
+
+[flavor.writing]
+name = "Quipu"
+desc = "It is all in the knots. Do not wash it."
+
+[flavor.the_wheel]
+name = "Llama Trains"
+desc = "They have considered the wheel. They have also considered the stairs."
+
+[flavor.irrigation]
+name = "Terraced Slopes"
+
+[flavor.new_crops]
+name = "Four Thousand Potatoes"
+
+[[replace]]
+id = "ashlar"
+base = "masonry"
+name = "Ashlar"
+desc = "Replaces Masonry. No mortar, and not a knife blade of space: +4 city strength."
+icon = "masonry"
+cost = 50
+grants = ["builds_walls", "builds_monuments"]
+modifiers = [{ stat = "city_strength", add = 4 }]
+
+[[branch]]
+id = "mita"
+name = "The Mita"
+desc = "Everyone owes the road a season: +3% Production."
+icon = "craftsmanship"
+era = 1
+cost = 110
+prereqs = ["brickmaking"]
+modifiers = [{ stat = "production", pct = 3 }]
+
+[[branch]]
+id = "rope_bridges"
+name = "Rope Bridges"
+desc = "Woven new each June, by the same four villages: +1 movement in friendly land."
+icon = "the_wheel"
+era = 2
+cost = 200
+prereqs = ["engineering"]
+modifiers = [{ stat = "moves", add = 1, when = ["friendly_land"] }]
+
+[[unit]]
+id = "warakaq"
+name = "Warak'aq"
+look = "slinger"
+class = "ranged"
+desc = "Hits a condor. Apologises to the condor."
+era = 0
+cost = 30
+upkeep = 1
+strength = 13
+ranged = 23
+range = 2
+moves = 2
+requires = ["trains_slingers"]
+obsolete = "trains_crossbowmen"
+upgrades_to = "crossbowman"
+replaces = "slinger"
+modifiers = [{ stat = "combat", add = 3, when = ["rough"] }]
+
+[[building]]
+id = "qullqa"
+name = "Qullqa"
+desc = "Replaces the Granary. Freeze-dried on a windy hillside; good for ten years."
+kind = "building"
+era = 0
+cost = 44
+replaces = "granary"
+requires = ["stores_grain"]
+yields = { food = 3 }
+modifiers = [{ stat = "growth", pct = 10 }]
+tags = ["famine_relief"]

@@ -1,0 +1,38 @@
+// Ground materials: photographed surfaces (CC0, see CREDITS.md) baked so that every layer averages
+// to white and a tile's own colour tints it. Relief keeps two slopes and the height.
+import * as THREE from "three";
+
+const NAMES = ["grass", "steppe", "rock", "sand", "snow", "cobble", "earth", "forest", "strata"] as const;
+type Name = (typeof NAMES)[number];
+export const LAYER = Object.fromEntries(NAMES.map((n, i) => [n, i])) as Record<Name, number>;
+let made: { size: number; color: THREE.DataArrayTexture; relief: THREE.DataArrayTexture } | null = null;
+
+const image = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+/** The textures exist at once, plain grey, and fill in when the pictures arrive. */
+export function groundTextures(size: number) {
+  if (made?.size === size) return made;
+  made?.color.dispose(); made?.relief.dispose();
+  const S = size, N = S * S * 4;
+  const tex = () => { const t = new THREE.DataArrayTexture(new Uint8Array(N * NAMES.length).fill(127), S, S, NAMES.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 12; t.needsUpdate = true; return t; };
+  const own = (made = { size, color: tex(), relief: tex() });
+  const pen = document.createElement("canvas"); pen.width = pen.height = S;
+  const g = pen.getContext("2d", { willReadFrequently: true })!;
+  const read = (i: HTMLImageElement) => { g.drawImage(i, 0, 0, S, S); return g.getImageData(0, 0, S, S).data; };
+  void Promise.all(NAMES.map(async (n, l) => {
+    const [c, r] = await Promise.all([image(`/ground/${n}_c.webp`), image(`/ground/${n}_n.webp`)]), a = read(c).slice(), b = read(r);
+    for (let i = 3; i < N; i += 4) a[i] = b[i - 1];
+    (own.color.image.data as Uint8Array).set(a, l * N); (own.relief.image.data as Uint8Array).set(b, l * N);
+  })).then(() => { own.color.needsUpdate = own.relief.needsUpdate = true; }).catch((e) => console.warn("Ground pictures did not load", e));
+  return own;
+}
+
+/** The sky that lights everything: a photographed one, with its sun taken out because the game has its own. */
+export async function skyLight(r: THREE.WebGLRenderer): Promise<THREE.Texture> {
+  const { HDRLoader } = await import("three/examples/jsm/loaders/HDRLoader.js");
+  const t = await new HDRLoader().setDataType(THREE.FloatType).loadAsync("/sky.hdr"), d = t.image.data as unknown as Float32Array;
+  for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); if (m > 1.6) { const k = 1.6 / m; d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; } }
+  t.mapping = THREE.EquirectangularReflectionMapping; t.needsUpdate = true;
+  const p = new THREE.PMREMGenerator(r), out = p.fromEquirectangular(t).texture;
+  p.dispose(); t.dispose();
+  return out;
+}

@@ -1,0 +1,127 @@
+# Mali Empire: gold / faith.
+id = "mali"
+name = "Mali Empire"
+adjective = "Malian"
+leader = "Mansa Musa"
+title = "Mansa"
+archetype = "Gold / Faith"
+desc = "Went on a pilgrimage once and crashed the price of gold for a decade. Sorry about that."
+trait_name = "The Golden Caravan"
+trait_desc = "+8% Gold, trade yields +15%, +1 Food and +1 Production in every city, your faith spreads 25% faster."
+color = "#8f8a1c"
+color2 = "#fff3cf"
+motif = "diamonds"
+style = "sahel"
+roof = "#c08a52"
+temper = "Gives extravagant presents. Remembers exactly what they cost."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#1f7a4a' d='M0 0h30v20H0z'/><path fill='#f2c22e' d='M5 0h20v20H5z'/><path fill='#1a1512' d='M15 3l1.800 4.500L22 8l-3.800 3.200L19.500 17 15 13.800 10.500 17l1.300-5.800L8 8l5.200-.500z'/><circle cx='15' cy='10' r='2' fill='#f2c22e'/></svg>"
+modifiers = [{ stat = "gold", pct = 8 }, { stat = "food", add = 1 }, { stat = "production", add = 1 }, { stat = "trade_yield", pct = 15 }, { stat = "doctrine_pressure", pct = 25 }]
+cities = ["Niani", "Timbuktu", "Djenné", "Gao", "Walata", "Kangaba", "Ségou", "Kirina", "Taghaza", "Koumbi", "Kita", "Mopti", "Diafunu", "Tadmekka"]
+
+[bias]
+river = 14
+terrains = { desert = 7, plains = 3 }
+
+[personality]
+expansion = 55
+military = 40
+science = 60
+culture = 65
+gold = 90
+espionage = 45
+naval = 20
+aggression = 25
+loyalty = 60
+army = { cavalry = 30, ranged = 20 }
+
+[voice]
+hello = "Please, take something. No, something bigger."
+war = "You have mistaken a full purse for an open hand."
+peace = "Good. The caravans hated going round."
+fall = "Weigh the gold again. That is all of me there is."
+triumph = "They will draw me on their maps, holding the sun."
+
+[music]
+scale = [0, 2, 3, 5, 7, 9, 10]
+root = 165
+beat = 520
+lead = "harp"
+drone = false
+pulse = [2, 1, 0, 2, 0, 1, 2, 0]
+theme = [[0, 2, 4, 2, 3, 2, 0, -1], [4, 5, 4, 3, 2, -1, 0, -1]]
+
+[flavor.currency]
+name = "Salt for Gold"
+desc = "Pound for pound, on a bad year."
+
+[flavor.education]
+name = "The Sankoré"
+
+[flavor.storytelling]
+name = "Griots"
+desc = "They know your grandfather better than you do."
+
+[flavor.brickmaking]
+name = "Banco"
+desc = "Mud, straw, and the whole town every spring."
+
+[[replace]]
+id = "timbuktu_scholars"
+base = "education"
+name = "Scholars of Timbuktu"
+desc = "Replaces Education. Books sell for more than salt here: +4% Science, +4% Gold."
+icon = "education"
+cost = 195
+grants = ["builds_universities"]
+modifiers = [{ stat = "science", pct = 4 }, { stat = "gold", pct = 4 }]
+
+[[branch]]
+id = "salt_road"
+name = "The Salt Road"
+desc = "Forty days, and every one of them is a wager: +1 trade route."
+icon = "camp"
+era = 1
+cost = 110
+prereqs = ["currency"]
+modifiers = [{ stat = "trade_capacity", add = 1 }]
+
+[[branch]]
+id = "great_hajj"
+name = "The Great Hajj"
+desc = "Sixty thousand people and eighty camels of gold dust: +10% influence, +6% Culture."
+icon = "faith"
+era = 2
+cost = 215
+prereqs = ["ledger_books"]
+modifiers = [{ stat = "influence", pct = 10 }, { stat = "culture", pct = 6 }]
+
+[[unit]]
+id = "mandekalu"
+name = "Mandekalu Cavalry"
+look = "cataphract"
+class = "cavalry"
+desc = "Quilted, plumed and paid in advance. +4 defending the caravan roads at home."
+era = 2
+cost = 158
+upkeep = 3
+strength = 43
+moves = 4
+requires = ["trains_knights"]
+obsolete = "trains_cuirassiers"
+upgrades_to = "cuirassier"
+resource = "horses"
+replaces = "knight"
+modifiers = [{ stat = "combat", add = 4, when = ["friendly_land"] }]
+
+[[building]]
+id = "sankore"
+name = "Banco Mosque"
+desc = "Replaces the Temple. The whole city climbs it each year to give it a new skin."
+kind = "building"
+era = 1
+cost = 85
+upkeep = 1
+replaces = "temple"
+requires = ["builds_temples"]
+yields = { culture = 2, influence = 1, gold = 2 }
+modifiers = [{ stat = "happiness", add = 1 }, { stat = "doctrine_pressure", pct = 60 }]

@@ -1,0 +1,1249 @@
+# Each node sits on one track and follows the node before it on that track. `track` is the row it is
+# drawn on; `prereqs` stays the only rule. Extra prerequisites are rare on purpose.
+tracks = ["Sea and sky", "Trade", "Land and life", "Learning", "Building", "Warfare"]
+# Canonical tech DAG shared by every civilisation. Civs layer flavour, replacements and
+# branches on top (data/civs/*.toml). Content elsewhere refers to the CAPABILITIES granted
+# here, never to tech ids.
+required_caps = ["unlocks_coastal_embark", "unlocks_ocean_embark", "can_cross_deep_ocean", "unlocks_trade_routes", "unlocks_spy_network", "unlocks_roads"]
+
+[[era]]
+id = "ancient"
+name = "Ancient Era"
+[[era]]
+id = "classical"
+name = "Classical Era"
+[[era]]
+id = "medieval"
+name = "Medieval Era"
+[[era]]
+id = "renaissance"
+name = "Renaissance Era"
+[[era]]
+id = "industrial"
+name = "Industrial Era"
+[[era]]
+id = "modern"
+name = "Modern Era"
+[[era]]
+id = "information"
+name = "Information Era"
+
+[[node]]
+id = "agriculture"
+name = "Agriculture"
+desc = "Settled fields and the first surplus."
+icon = "agriculture"
+era = 0
+cost = 20
+track = 2
+grants = ["builds_farms"]
+
+[[node]]
+id = "animal_husbandry"
+name = "Animal Husbandry"
+desc = "Herds, hides and the first horses."
+icon = "animal_husbandry"
+era = 0
+cost = 28
+track = 2
+prereqs = ["agriculture"]
+grants = ["builds_pastures", "reveals_horses"]
+
+[[node]]
+id = "herb_lore"
+name = "Herb Lore"
+desc = "Grandmother knows which leaf. Grandmother has always known which leaf."
+icon = "leaf"
+era = 0
+cost = 38
+track = 2
+prereqs = ["animal_husbandry"]
+modifiers = [{ stat = "heal", add = 5 }, { stat = "growth", pct = 4 }]
+
+[[node]]
+id = "hunting"
+name = "Hunting"
+desc = "Patience, wind and a very good throw."
+icon = "deer"
+era = 0
+cost = 24
+track = 5
+prereqs = ["agriculture"]
+grants = ["builds_camps", "trains_slingers"]
+
+[[node]]
+id = "archery"
+name = "Archery"
+desc = "Strike without being struck."
+icon = "archery"
+era = 0
+cost = 34
+track = 5
+prereqs = ["hunting"]
+grants = ["trains_archers"]
+
+[[node]]
+id = "bronze_working"
+name = "Bronze Working"
+desc = "Bronze spears hold against horse."
+icon = "bronze_working"
+era = 0
+cost = 46
+track = 5
+prereqs = ["archery"]
+grants = ["trains_spearmen", "reveals_iron", "builds_barracks"]
+
+[[node]]
+id = "pottery"
+name = "Pottery"
+desc = "Storage lets cities plan beyond the season."
+icon = "pottery"
+era = 0
+cost = 28
+track = 1
+prereqs = ["agriculture"]
+grants = ["stores_grain", "builds_plantations"]
+
+[[node]]
+id = "weaving"
+name = "Weaving"
+desc = "Cloth is the first thing everybody wants more of."
+icon = "silk"
+era = 0
+cost = 36
+track = 1
+prereqs = ["pottery"]
+modifiers = [{ stat = "gold", add = 2, when = ["capital"] }]
+
+[[node]]
+id = "the_wheel"
+name = "The Wheel"
+desc = "Roads shorten every march."
+icon = "the_wheel"
+era = 0
+cost = 46
+track = 1
+prereqs = ["weaving"]
+grants = ["unlocks_roads"]
+
+[[node]]
+id = "mining"
+name = "Mining"
+desc = "Dig, quarry and clear."
+icon = "mining"
+era = 0
+cost = 28
+track = 4
+prereqs = ["agriculture"]
+grants = ["builds_mines", "builds_quarries"]
+
+[[node]]
+id = "carpentry"
+name = "Carpentry"
+desc = "Measure twice. Blame the apprentice once."
+icon = "lumber"
+era = 0
+cost = 38
+track = 4
+prereqs = ["mining"]
+grants = ["clears_forest", "builds_lumber_mills"]
+
+[[node]]
+id = "masonry"
+name = "Masonry"
+desc = "Stone upon stone."
+icon = "masonry"
+era = 0
+cost = 50
+track = 4
+prereqs = ["carpentry"]
+grants = ["builds_walls", "builds_monuments"]
+
+[[node]]
+id = "sailing"
+name = "Sailing"
+desc = "Hug the shore; land units may embark."
+icon = "sailing"
+era = 0
+cost = 36
+track = 0
+prereqs = ["agriculture"]
+grants = ["builds_fishing_boats", "unlocks_coastal_embark", "trains_galleys"]
+
+[[node]]
+id = "nets_and_weirs"
+name = "Nets and Weirs"
+desc = "Let the river do the walking."
+icon = "fish"
+era = 0
+cost = 46
+track = 0
+prereqs = ["sailing"]
+grants = ["boats_nets"]
+
+[[node]]
+id = "storytelling"
+name = "Fireside Tales"
+desc = "The hero gets taller every winter."
+icon = "flame"
+era = 0
+cost = 26
+track = 3
+prereqs = ["agriculture"]
+modifiers = [{ stat = "culture", add = 1, when = ["capital"] }]
+
+[[node]]
+id = "writing"
+name = "Writing"
+desc = "Records, laws, letters."
+icon = "writing"
+era = 0
+cost = 44
+track = 3
+prereqs = ["storytelling"]
+grants = ["builds_libraries", "unlocks_embassies"]
+
+[[node]]
+id = "selective_breeding"
+name = "Selective Breeding"
+desc = "The best bull, the best mare, and a long argument about which."
+icon = "cattle"
+era = 1
+cost = 78
+track = 2
+prereqs = ["herb_lore"]
+grants = ["pasture_breeding"]
+
+[[node]]
+id = "terracing"
+name = "Water Wheels"
+desc = "The river works nights as well."
+icon = "wheat"
+era = 1
+cost = 92
+track = 2
+prereqs = ["selective_breeding"]
+grants = ["clears_jungle", "builds_watermills"]
+
+[[node]]
+id = "irrigation"
+name = "Irrigation"
+desc = "A ditch, a gate, and a neighbour who opens it too early."
+icon = "food"
+era = 1
+cost = 108
+track = 2
+prereqs = ["terracing"]
+grants = ["farm_irrigation"]
+
+[[node]]
+id = "horseback_riding"
+name = "Horseback Riding"
+desc = "Speed becomes a weapon."
+icon = "horseback_riding"
+era = 1
+cost = 82
+track = 5
+prereqs = ["bronze_working"]
+grants = ["trains_horsemen"]
+
+[[node]]
+id = "iron_working"
+name = "Iron Working"
+desc = "The legions march in iron."
+icon = "iron_working"
+era = 1
+cost = 94
+track = 5
+prereqs = ["horseback_riding"]
+grants = ["trains_swordsmen"]
+
+[[node]]
+id = "marching_camps"
+name = "Marching Camps"
+desc = "A town every evening, and gone by breakfast."
+icon = "fort"
+era = 1
+cost = 106
+track = 5
+prereqs = ["iron_working"]
+grants = ["builds_forts"]
+modifiers = [{ stat = "combat", add = 2, when = ["defending", "fortified"] }]
+
+[[node]]
+id = "weights_and_measures"
+name = "Weights and Measures"
+desc = "One stone, one rope, one jug. Now we can argue properly."
+icon = "scales"
+era = 1
+cost = 76
+track = 1
+prereqs = ["the_wheel"]
+grants = ["builds_markets"]
+
+[[node]]
+id = "currency"
+name = "Currency"
+desc = "Coin turns distance into profit."
+icon = "currency"
+era = 1
+cost = 90
+track = 1
+prereqs = ["weights_and_measures"]
+grants = ["unlocks_trade_routes"]
+
+[[node]]
+id = "glassblowing"
+name = "Glassblowing"
+desc = "Sand, breath and nerve."
+icon = "wine"
+era = 1
+cost = 106
+track = 1
+prereqs = ["currency"]
+modifiers = [{ stat = "trade_yield", pct = 10 }]
+
+[[node]]
+id = "brickmaking"
+name = "Brickmaking"
+desc = "The same small thing, ten thousand times, and then a city."
+icon = "stone"
+era = 1
+cost = 80
+track = 4
+prereqs = ["masonry"]
+modifiers = [{ stat = "building_cost", pct = -4 }]
+
+[[node]]
+id = "engineering"
+name = "Engineering"
+desc = "Bend rivers to your will."
+icon = "engineering"
+era = 1
+cost = 104
+track = 4
+prereqs = ["brickmaking"]
+grants = ["builds_aqueducts", "trains_engineers", "builds_bridges"]
+
+[[node]]
+id = "bath_houses"
+name = "Bath Houses"
+desc = "Everyone is equal in warm water, for about an hour."
+icon = "fish"
+era = 1
+cost = 118
+track = 4
+prereqs = ["engineering"]
+grants = ["builds_baths"]
+
+[[node]]
+id = "shipbuilding"
+name = "Shipbuilding"
+desc = "Proper keels for longer voyages."
+icon = "shipbuilding"
+era = 1
+cost = 92
+track = 0
+prereqs = ["nets_and_weirs"]
+grants = ["builds_harbors", "trains_raiders"]
+modifiers = [{ stat = "embarked_moves", add = 1 }]
+
+[[node]]
+id = "lighthouses"
+name = "Lighthouses"
+desc = "A small light that says: not here, not here, not here."
+icon = "tower"
+era = 1
+cost = 108
+track = 0
+prereqs = ["shipbuilding"]
+grants = ["builds_lighthouses"]
+
+[[node]]
+id = "philosophy"
+name = "Philosophy"
+desc = "Why, before how."
+icon = "philosophy"
+era = 1
+cost = 88
+track = 3
+prereqs = ["writing"]
+grants = ["unlocks_religion", "builds_temples"]
+
+[[node]]
+id = "mathematics"
+name = "Mathematics"
+desc = "Angles, arcs and falling walls."
+icon = "mathematics"
+era = 1
+cost = 100
+track = 3
+prereqs = ["philosophy"]
+grants = ["trains_catapults"]
+
+[[node]]
+id = "calendar"
+name = "The Calendar"
+desc = "Twelve months, and nobody agrees where to put the extra days."
+icon = "turn"
+era = 1
+cost = 112
+track = 3
+prereqs = ["mathematics"]
+grants = ["plantation_calendar"]
+
+[[node]]
+id = "crop_rotation"
+name = "Crop Rotation"
+desc = "Let the field be bored for a year."
+icon = "wheat"
+era = 2
+cost = 170
+track = 2
+prereqs = ["irrigation"]
+grants = ["farm_rotation"]
+
+[[node]]
+id = "apothecaries"
+name = "Apothecaries"
+desc = "Most of it is honey. Some of it works."
+icon = "incense"
+era = 2
+cost = 195
+track = 2
+prereqs = ["crop_rotation"]
+grants = ["builds_apothecaries", "trains_medics"]
+
+[[node]]
+id = "stirrups"
+name = "Stirrups"
+desc = "The mounted shock charge."
+icon = "stirrups"
+era = 2
+cost = 185
+track = 5
+prereqs = ["marching_camps"]
+grants = ["trains_knights"]
+
+[[node]]
+id = "steel"
+name = "Steel"
+desc = "Harder edges, heavier armour."
+icon = "steel"
+era = 2
+cost = 205
+track = 5
+prereqs = ["stirrups"]
+grants = ["trains_longswordsmen"]
+
+[[node]]
+id = "siege_engines"
+name = "Counterweights"
+desc = "They built the wall for a century. We need an afternoon."
+icon = "siege"
+era = 2
+cost = 225
+track = 5
+prereqs = ["steel", "mathematics"]
+grants = ["trains_trebuchets"]
+
+[[node]]
+id = "civil_service"
+name = "Caravan Law"
+desc = "A bed, a well and a wall, one day apart, all the way to the sea."
+icon = "camp"
+era = 2
+cost = 175
+track = 1
+prereqs = ["currency", "glassblowing"]
+grants = ["trains_pikemen", "builds_caravanserais"]
+
+[[node]]
+id = "ledger_books"
+name = "Double Entry"
+desc = "For every coin that leaves, a line that remembers it."
+icon = "book"
+era = 2
+cost = 200
+track = 1
+prereqs = ["civil_service"]
+modifiers = [{ stat = "gold", pct = 4 }]
+
+[[node]]
+id = "metal_casting"
+name = "Metal Casting"
+desc = "Forges that never sleep."
+icon = "metal_casting"
+era = 2
+cost = 180
+track = 4
+prereqs = ["engineering"]
+grants = ["builds_workshops"]
+
+[[node]]
+id = "machinery"
+name = "Machinery"
+desc = "Gears, cranks and crossbows."
+icon = "machinery"
+era = 2
+cost = 205
+track = 4
+prereqs = ["metal_casting"]
+grants = ["trains_crossbowmen", "mine_machinery"]
+
+[[node]]
+id = "castles"
+name = "Castles"
+desc = "A stronghold on every crag."
+icon = "castles"
+era = 2
+cost = 225
+track = 4
+prereqs = ["machinery"]
+grants = ["builds_castles"]
+
+[[node]]
+id = "gothic_vaults"
+name = "Gothic Vaults"
+desc = "Stone that appears to have changed its mind about falling."
+icon = "arch"
+era = 2
+cost = 240
+track = 4
+prereqs = ["castles"]
+grants = ["builds_cathedrals"]
+
+[[node]]
+id = "compass"
+name = "Compass"
+desc = "Know north; go further."
+icon = "compass"
+era = 2
+cost = 190
+track = 0
+prereqs = ["lighthouses"]
+grants = ["trains_caravels"]
+modifiers = [{ stat = "sight", add = 1, when = ["domain:sea"] }]
+
+[[node]]
+id = "shipyards"
+name = "Shipyards"
+desc = "Rope, tar, oak and language you would not use at home."
+icon = "boats"
+era = 2
+cost = 215
+track = 0
+prereqs = ["compass"]
+grants = ["builds_shipyards"]
+
+[[node]]
+id = "education"
+name = "Education"
+desc = "Scholars gather in halls."
+icon = "education"
+era = 2
+cost = 190
+track = 3
+prereqs = ["calendar"]
+grants = ["builds_universities"]
+
+[[node]]
+id = "cryptography"
+name = "Cryptography"
+desc = "Secrets are a currency."
+icon = "cryptography"
+era = 2
+cost = 225
+track = 3
+prereqs = ["education"]
+grants = ["unlocks_spy_network", "builds_intelligence"]
+
+[[node]]
+id = "optics"
+name = "Optics"
+desc = "The world was always this detailed. We were not."
+icon = "eye"
+era = 2
+cost = 240
+track = 3
+prereqs = ["cryptography"]
+grants = ["camp_traps"]
+modifiers = [{ stat = "sight", add = 1 }]
+
+[[node]]
+id = "new_crops"
+name = "New World Crops"
+desc = "A yellow root, a red fruit nobody trusts, and a pepper that fights back."
+icon = "sugar"
+era = 3
+cost = 300
+track = 2
+prereqs = ["apothecaries"]
+grants = ["plantation_exotics"]
+
+[[node]]
+id = "anatomy"
+name = "Anatomy"
+desc = "The drawings are beautiful. Do not ask about the evenings."
+icon = "cross"
+era = 3
+cost = 330
+track = 2
+prereqs = ["new_crops"]
+modifiers = [{ stat = "heal", add = 5 }, { stat = "growth", pct = 5 }]
+
+[[node]]
+id = "botany"
+name = "Botanical Gardens"
+desc = "Every leaf labelled, twice, in a dead language."
+icon = "leaf"
+era = 3
+cost = 360
+track = 2
+prereqs = ["anatomy"]
+grants = ["builds_gardens"]
+
+[[node]]
+id = "gunpowder"
+name = "Gunpowder"
+desc = "Thunder in the ranks."
+icon = "gunpowder"
+era = 3
+cost = 310
+track = 5
+prereqs = ["siege_engines", "machinery"]
+grants = ["trains_musketmen", "reveals_niter"]
+
+[[node]]
+id = "metallurgy"
+name = "Metallurgy"
+desc = "Bronze mouths of war."
+icon = "metallurgy"
+era = 3
+cost = 340
+track = 5
+prereqs = ["gunpowder"]
+grants = ["trains_cannons"]
+
+[[node]]
+id = "drill"
+name = "Drill"
+desc = "Left, right, left. It is astonishing how much of war is that."
+icon = "helmet"
+era = 3
+cost = 365
+track = 5
+prereqs = ["metallurgy"]
+grants = ["trains_grenadiers"]
+modifiers = [{ stat = "xp", pct = 10 }]
+
+[[node]]
+id = "banking"
+name = "Banking"
+desc = "Credit moves armies."
+icon = "banking"
+era = 3
+cost = 310
+track = 1
+prereqs = ["ledger_books"]
+grants = ["builds_banks"]
+
+[[node]]
+id = "insurance"
+name = "Insurance"
+desc = "We are betting your ship arrives. You are betting it does not. Everybody sleeps."
+icon = "scroll"
+era = 3
+cost = 340
+track = 1
+prereqs = ["banking"]
+modifiers = [{ stat = "trade_yield", pct = 8 }]
+
+[[node]]
+id = "joint_stock"
+name = "Joint-Stock Companies"
+desc = "Own one four-hundredth of a very large adventure."
+icon = "trade"
+era = 3
+cost = 370
+track = 1
+prereqs = ["insurance"]
+modifiers = [{ stat = "trade_capacity", add = 1 }]
+
+[[node]]
+id = "star_forts"
+name = "Star Forts"
+desc = "A wall with no blind side, designed by somebody who trusted nobody."
+icon = "fort"
+era = 3
+cost = 330
+track = 4
+prereqs = ["gothic_vaults", "gunpowder"]
+grants = ["builds_star_forts"]
+
+[[node]]
+id = "sawmills"
+name = "Sawmills"
+desc = "What took a week takes until lunch."
+icon = "lumber"
+era = 3
+cost = 350
+track = 4
+prereqs = ["star_forts"]
+grants = ["lumber_sawmills"]
+modifiers = [{ stat = "building_cost", pct = -4 }]
+
+[[node]]
+id = "navigation"
+name = "Navigation"
+desc = "The open ocean is a road."
+icon = "navigation"
+era = 3
+cost = 320
+track = 0
+prereqs = ["shipyards"]
+grants = ["unlocks_ocean_embark", "can_cross_deep_ocean"]
+
+[[node]]
+id = "square_rigging"
+name = "Square Rigging"
+desc = "Broadsides rule the lanes."
+icon = "square_rigging"
+era = 3
+cost = 350
+track = 0
+prereqs = ["navigation"]
+grants = ["trains_frigates", "trains_privateers"]
+
+[[node]]
+id = "cartography"
+name = "Cartography"
+desc = "Here be fewer dragons than previously reported."
+icon = "compass"
+era = 3
+cost = 370
+track = 0
+prereqs = ["square_rigging"]
+modifiers = [{ stat = "sight", add = 1, when = ["domain:sea"] }, { stat = "moves", add = 1, when = ["domain:sea"] }]
+
+[[node]]
+id = "astronomy"
+name = "Astronomy"
+desc = "Measure the heavens."
+icon = "astronomy"
+era = 3
+cost = 320
+track = 3
+prereqs = ["optics"]
+grants = ["builds_observatories"]
+
+[[node]]
+id = "printing_press"
+name = "Printing Press"
+desc = "Ideas at scale."
+icon = "printing_press"
+era = 3
+cost = 350
+track = 3
+prereqs = ["astronomy"]
+grants = ["builds_theatres", "builds_print_houses"]
+modifiers = [{ stat = "pressure", pct = 10 }]
+
+[[node]]
+id = "scientific_method"
+name = "The Scientific Method"
+desc = "Prove it. Now let somebody who dislikes you prove it."
+icon = "science"
+era = 3
+cost = 380
+track = 3
+prereqs = ["printing_press"]
+modifiers = [{ stat = "science", pct = 5 }]
+
+[[node]]
+id = "biology"
+name = "Biology"
+desc = "Medicine and richer soil."
+icon = "biology"
+era = 4
+cost = 480
+track = 2
+prereqs = ["botany"]
+grants = ["farm_fertilizer"]
+
+[[node]]
+id = "vaccination"
+name = "Vaccination"
+desc = "A small scratch, and then the thing that did not happen."
+icon = "cross"
+era = 4
+cost = 520
+track = 2
+prereqs = ["biology"]
+grants = ["builds_hospitals"]
+
+[[node]]
+id = "sanitation"
+name = "Sanitation"
+desc = "The greatest monument in the city, and nobody will ever visit it."
+icon = "arch"
+era = 4
+cost = 560
+track = 2
+prereqs = ["vaccination"]
+grants = ["builds_sewers"]
+
+[[node]]
+id = "rifling"
+name = "Rifling"
+desc = "Accuracy at last."
+icon = "rifling"
+era = 4
+cost = 490
+track = 5
+prereqs = ["drill"]
+grants = ["trains_riflemen", "trains_cuirassiers"]
+
+[[node]]
+id = "military_science"
+name = "Staff Colleges"
+desc = "Maps, coloured pins and a very long table."
+icon = "star"
+era = 4
+cost = 530
+track = 5
+prereqs = ["rifling"]
+grants = ["trains_cuirassiers"]
+modifiers = [{ stat = "xp", pct = 10 }]
+
+[[node]]
+id = "dynamite"
+name = "Dynamite"
+desc = "Mountains move."
+icon = "dynamite"
+era = 4
+cost = 570
+track = 5
+prereqs = ["military_science"]
+grants = ["trains_artillery", "mine_explosives"]
+
+[[node]]
+id = "economics"
+name = "Economics"
+desc = "The invisible hand, visibly."
+icon = "economics"
+era = 4
+cost = 500
+track = 1
+prereqs = ["joint_stock"]
+grants = ["builds_exchanges"]
+modifiers = [{ stat = "trade_yield", pct = 15 }]
+
+[[node]]
+id = "textile_mills"
+name = "Power Looms"
+desc = "Ten thousand threads and one very loud room."
+icon = "cotton"
+era = 4
+cost = 530
+track = 1
+prereqs = ["economics"]
+grants = ["builds_textile_mills"]
+
+[[node]]
+id = "telegraph"
+name = "Telegraph"
+desc = "STOP is the most expensive word in the world."
+icon = "radio"
+era = 4
+cost = 565
+track = 1
+prereqs = ["textile_mills"]
+modifiers = [{ stat = "influence", add = 2, when = ["capital"] }, { stat = "trade_yield", pct = 5 }]
+
+[[node]]
+id = "industrialization"
+name = "Industrialization"
+desc = "Smoke, steam and scale."
+icon = "industrialization"
+era = 4
+cost = 500
+track = 4
+prereqs = ["sawmills", "printing_press"]
+grants = ["builds_factories", "reveals_coal"]
+
+[[node]]
+id = "cast_iron"
+name = "Steam Pumps"
+desc = "The water used to decide how deep we dug."
+icon = "mine"
+era = 4
+cost = 535
+track = 4
+prereqs = ["industrialization"]
+grants = ["mine_deep", "quarry_cranes"]
+
+[[node]]
+id = "railroad"
+name = "Railroad"
+desc = "Steel roads across the realm."
+icon = "railroad"
+era = 4
+cost = 575
+track = 4
+prereqs = ["cast_iron"]
+grants = ["unlocks_railroads", "builds_stations"]
+
+[[node]]
+id = "steam_power"
+name = "Steam Power"
+desc = "Wind no longer matters."
+icon = "steam_power"
+era = 4
+cost = 510
+track = 0
+prereqs = ["cartography"]
+grants = ["trains_ironclads"]
+modifiers = [{ stat = "embarked_moves", add = 2 }]
+
+[[node]]
+id = "dry_docks"
+name = "Dry Docks"
+desc = "You take the sea away, politely, for as long as you need."
+icon = "boats"
+era = 4
+cost = 555
+track = 0
+prereqs = ["steam_power"]
+grants = ["builds_dry_docks"]
+
+[[node]]
+id = "natural_history"
+name = "Public Schools"
+desc = "Forty children, one stove, one map, and the whole world on it."
+icon = "book"
+era = 4
+cost = 490
+track = 3
+prereqs = ["scientific_method"]
+grants = ["builds_public_schools"]
+
+[[node]]
+id = "chemistry"
+name = "Chemistry"
+desc = "The table had gaps in it. He said what would go there, and he was right."
+icon = "science"
+era = 4
+cost = 540
+track = 3
+prereqs = ["natural_history"]
+modifiers = [{ stat = "science", pct = 4 }, { stat = "production", pct = 3 }]
+
+[[node]]
+id = "refrigeration"
+name = "Refrigeration"
+desc = "Summer fruit in winter, and the end of a very old fear."
+icon = "winter"
+era = 5
+cost = 760
+track = 2
+prereqs = ["sanitation"]
+grants = ["builds_cold_stores"]
+
+[[node]]
+id = "mechanized_farming"
+name = "Mechanized Farming"
+desc = "One driver, forty furrows, and a lot of quiet villages."
+icon = "farm"
+era = 5
+cost = 820
+track = 2
+prereqs = ["refrigeration"]
+grants = ["farm_mechanized"]
+
+[[node]]
+id = "replaceable_parts"
+name = "Replaceable Parts"
+desc = "Every soldier identical."
+icon = "replaceable_parts"
+era = 5
+cost = 770
+track = 5
+prereqs = ["dynamite"]
+grants = ["trains_infantry", "trains_at_guns"]
+
+[[node]]
+id = "machine_guns"
+name = "Machine Guns"
+desc = "It made courage much less useful."
+icon = "target"
+era = 5
+cost = 810
+track = 5
+prereqs = ["replaceable_parts"]
+grants = ["trains_machine_gunners"]
+
+[[node]]
+id = "armor_plating"
+name = "Heavy Armour"
+desc = "Floating fortresses."
+icon = "armor_plating"
+era = 5
+cost = 860
+track = 5
+prereqs = ["machine_guns", "combustion"]
+grants = ["trains_tanks"]
+
+[[node]]
+id = "bunkers"
+name = "Reinforced Concrete"
+desc = "Grey, ugly and still here."
+icon = "shield"
+era = 5
+cost = 890
+track = 5
+prereqs = ["armor_plating"]
+grants = ["builds_bunkers"]
+modifiers = [{ stat = "combat", add = 2, when = ["defending", "friendly_land"] }]
+
+[[node]]
+id = "electricity"
+name = "Electricity"
+desc = "Light and silent running."
+icon = "electricity"
+era = 5
+cost = 780
+track = 1
+prereqs = ["telegraph"]
+grants = ["builds_power_plants", "trains_submarines", "reveals_aluminum"]
+
+[[node]]
+id = "radio"
+name = "Radio"
+desc = "One voice, every home."
+icon = "radio"
+era = 5
+cost = 830
+track = 1
+prereqs = ["electricity"]
+grants = ["builds_broadcast"]
+
+[[node]]
+id = "department_stores"
+name = "Department Stores"
+desc = "Six floors of things you had not realised you were missing."
+icon = "coins"
+era = 5
+cost = 870
+track = 1
+prereqs = ["radio"]
+modifiers = [{ stat = "gold", pct = 4 }]
+
+[[node]]
+id = "combustion"
+name = "Combustion"
+desc = "Engines for everything."
+icon = "combustion"
+era = 5
+cost = 790
+track = 4
+prereqs = ["railroad"]
+grants = ["reveals_oil"]
+
+[[node]]
+id = "skyscrapers"
+name = "Steel Frames"
+desc = "The view is included in the rent."
+icon = "city"
+era = 5
+cost = 840
+track = 4
+prereqs = ["combustion"]
+modifiers = [{ stat = "growth", pct = 5 }, { stat = "building_cost", pct = -5 }]
+
+[[node]]
+id = "hydropower"
+name = "Hydropower"
+desc = "The old valley is under there. On still days you can see the steeple."
+icon = "bolt"
+era = 5
+cost = 880
+track = 4
+prereqs = ["skyscrapers", "electricity"]
+grants = ["builds_dams"]
+
+[[node]]
+id = "oil_turbines"
+name = "Turbines"
+desc = "Quieter, faster and thirstier."
+icon = "sub"
+era = 5
+cost = 780
+track = 0
+prereqs = ["dry_docks", "combustion"]
+grants = ["trains_destroyers", "trains_submarines"]
+
+[[node]]
+id = "flight"
+name = "Flight"
+desc = "The third dimension."
+icon = "flight"
+era = 5
+cost = 830
+track = 0
+prereqs = ["oil_turbines"]
+grants = ["trains_aircraft", "trains_anti_air", "builds_airfields"]
+
+[[node]]
+id = "naval_aviation"
+name = "Fleet Doctrine"
+desc = "A runway that argues with the horizon."
+icon = "carrier"
+era = 5
+cost = 890
+track = 0
+prereqs = ["flight"]
+grants = ["trains_battleships", "trains_carriers", "boats_trawlers"]
+
+[[node]]
+id = "quantum_physics"
+name = "Quantum Physics"
+desc = "It is both. Please stop asking."
+icon = "uranium"
+era = 5
+cost = 780
+track = 3
+prereqs = ["chemistry"]
+modifiers = [{ stat = "science", pct = 4 }]
+
+[[node]]
+id = "penicillin"
+name = "Penicillin"
+desc = "Somebody forgot to do the washing-up, and saved more people than anyone who ever lived."
+icon = "flask"
+era = 5
+cost = 840
+track = 3
+prereqs = ["quantum_physics"]
+modifiers = [{ stat = "heal", add = 5 }, { stat = "growth", pct = 6 }, { stat = "happiness", add = 1 }]
+
+[[node]]
+id = "green_revolution"
+name = "High-Yield Seeds"
+desc = "The same field, four times the bread."
+icon = "leaf"
+era = 6
+cost = 1180
+track = 2
+prereqs = ["mechanized_farming"]
+grants = ["farm_hybrid"]
+
+[[node]]
+id = "ecology"
+name = "Ecology"
+desc = "It turns out it was all one thing."
+icon = "leaf"
+era = 6
+cost = 1250
+track = 2
+prereqs = ["green_revolution"]
+grants = ["builds_wind_farms"]
+
+[[node]]
+id = "computers"
+name = "Computers"
+desc = "Thought, mechanised."
+icon = "computers"
+era = 6
+cost = 1200
+track = 3
+prereqs = ["penicillin", "radio"]
+grants = ["builds_research_labs", "reveals_uranium"]
+
+[[node]]
+id = "networks"
+name = "Networks"
+desc = "Built to survive the end of the world. Mostly used for cats."
+icon = "chip"
+era = 6
+cost = 1270
+track = 3
+prereqs = ["computers"]
+grants = ["builds_data_centers"]
+
+[[node]]
+id = "container_ships"
+name = "Containers"
+desc = "One box, one size, and suddenly the whole world is next door."
+icon = "crate"
+era = 6
+cost = 1190
+track = 1
+prereqs = ["department_stores"]
+modifiers = [{ stat = "trade_yield", pct = 10 }, { stat = "trade_capacity", add = 1 }]
+
+[[node]]
+id = "jet_engines"
+name = "Jet Engines"
+desc = "The sound arrives after the news."
+icon = "plane"
+era = 6
+cost = 1210
+track = 0
+prereqs = ["naval_aviation"]
+grants = ["trains_jets"]
+
+[[node]]
+id = "guided_missiles"
+name = "Guided Missiles"
+desc = "It knows where it is, because it knows where it is not."
+icon = "rocket"
+era = 6
+cost = 1290
+track = 0
+prereqs = ["jet_engines"]
+grants = ["trains_missile_cruisers"]
+
+[[node]]
+id = "rocketry"
+name = "Rocketry"
+desc = "Escape velocity."
+icon = "rocketry"
+era = 6
+cost = 1230
+track = 5
+prereqs = ["bunkers"]
+grants = ["builds_launch_site", "trains_rocket_artillery"]
+
+[[node]]
+id = "composites"
+name = "Composite Armour"
+desc = "Lighter than it looks, and it looks unreasonable."
+icon = "shield"
+era = 6
+cost = 1300
+track = 5
+prereqs = ["rocketry"]
+grants = ["trains_modern_armor"]
+
+[[node]]
+id = "automation"
+name = "Automation"
+desc = "The lights are off. The factory is not."
+icon = "gear"
+era = 6
+cost = 1240
+track = 4
+prereqs = ["hydropower"]
+modifiers = [{ stat = "production", pct = 5 }]
+
+[[node]]
+id = "orbital_science"
+name = "Orbital Science"
+desc = "A home beyond the sky."
+icon = "orbital_science"
+era = 6
+cost = 1500
+track = 3
+prereqs = ["networks", "rocketry", "automation"]
+grants = ["builds_orbital_modules"]

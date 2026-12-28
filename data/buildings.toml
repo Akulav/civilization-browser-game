@@ -1,0 +1,852 @@
+# Districts, buildings, wonders (one per world) and projects.
+
+[[building]]
+id = "monument"
+name = "Monument"
+desc = "Stories in stone. Culture and loyalty."
+kind = "building"
+era = 0
+cost = 36
+yields = { culture = 2 }
+modifiers = [{ stat = "loyalty", add = 1 }]
+
+[[building]]
+id = "granary"
+name = "Granary"
+desc = "Food against lean years."
+kind = "building"
+era = 0
+cost = 45
+requires = ["stores_grain"]
+yields = { food = 2 }
+modifiers = [{ stat = "growth", pct = 10 }]
+tags = ["famine_relief"]
+
+[[building]]
+id = "barracks"
+name = "Barracks"
+desc = "Units trained here learn faster."
+kind = "district"
+era = 0
+cost = 60
+upkeep = 1
+requires = ["builds_barracks"]
+yields = { production = 1 }
+modifiers = [{ stat = "xp", pct = 25 }, { stat = "city_strength", add = 2 }]
+
+[[building]]
+id = "library"
+name = "Library"
+desc = "The seed of an academy."
+kind = "building"
+era = 0
+cost = 62
+upkeep = 1
+requires = ["builds_libraries"]
+yields = { science = 3 }
+modifiers = [{ stat = "science", pct = 5 }]
+
+[[building]]
+id = "walls"
+name = "Walls"
+desc = "Lets the city strike at range."
+kind = "building"
+era = 0
+cost = 65
+requires = ["builds_walls"]
+modifiers = [{ stat = "city_strength", add = 4 }]
+walls = 80
+
+[[building]]
+id = "market"
+name = "Market"
+desc = "Adds a trade route."
+kind = "district"
+era = 1
+cost = 90
+requires = ["builds_markets"]
+yields = { gold = 4 }
+modifiers = [{ stat = "gold", pct = 8 }]
+empire = [{ stat = "trade_capacity", add = 1 }]
+
+[[building]]
+id = "temple"
+name = "Temple"
+desc = "Faith gives comfort."
+kind = "building"
+era = 1
+cost = 85
+upkeep = 1
+requires = ["builds_temples"]
+yields = { culture = 2, influence = 1 }
+modifiers = [{ stat = "happiness", add = 1 }, { stat = "doctrine_pressure", pct = 50 }]
+
+[[building]]
+id = "harbor"
+name = "Harbor"
+desc = "Adds a trade route. Ships cost less."
+kind = "district"
+era = 1
+cost = 95
+upkeep = 1
+requires = ["builds_harbors"]
+needs = ["coast"]
+yields = { food = 1, gold = 3 }
+modifiers = [{ stat = "unit_cost", pct = -10, when = ["domain:sea"] }]
+empire = [{ stat = "trade_capacity", add = 1 }]
+tags = ["harbor"]
+
+[[building]]
+id = "amphitheatre"
+name = "Amphitheatre"
+desc = "Bread is dearer than circuses."
+kind = "building"
+era = 1
+cost = 95
+upkeep = 1
+requires = ["builds_amphitheatres"]
+yields = { culture = 3 }
+modifiers = [{ stat = "happiness", add = 2 }]
+
+[[building]]
+id = "aqueduct"
+name = "Aqueduct"
+desc = "Clean water limits plague."
+kind = "building"
+era = 1
+cost = 100
+upkeep = 1
+requires = ["builds_aqueducts"]
+needs = ["fresh_water"]
+yields = { food = 2 }
+modifiers = [{ stat = "growth", pct = 20 }, { stat = "happiness", add = 1 }]
+tags = ["sanitation"]
+
+[[building]]
+id = "levee"
+name = "Levee"
+desc = "Tames floods."
+kind = "building"
+era = 2
+cost = 120
+upkeep = 1
+requires = ["builds_workshops"]
+needs = ["river"]
+yields = { production = 2 }
+tags = ["flood_control"]
+
+[[building]]
+id = "workshop"
+name = "Workshop"
+desc = "Tools beget tools."
+kind = "district"
+era = 2
+cost = 140
+upkeep = 1
+requires = ["builds_workshops"]
+yields = { production = 3 }
+modifiers = [{ stat = "production", pct = 8 }]
+
+[[building]]
+id = "university"
+name = "University"
+desc = "Scholars and great minds."
+kind = "building"
+era = 2
+cost = 180
+upkeep = 2
+requires = ["builds_universities"]
+requires_building = "library"
+yields = { science = 4 }
+modifiers = [{ stat = "science", pct = 8 }, { stat = "great_points", add = 2 }]
+
+[[building]]
+id = "castle"
+name = "Castle"
+desc = "A keep above the walls."
+kind = "building"
+era = 2
+cost = 170
+upkeep = 1
+requires = ["builds_castles"]
+requires_building = "walls"
+yields = { culture = 1 }
+modifiers = [{ stat = "city_strength", add = 8 }, { stat = "loyalty", add = 2 }]
+walls = 100
+
+[[building]]
+id = "intelligence_agency"
+name = "Intelligence Bureau"
+desc = "Adds a spy, guards this city."
+kind = "building"
+era = 2
+cost = 170
+upkeep = 2
+requires = ["builds_intelligence"]
+yields = { influence = 2 }
+modifiers = [{ stat = "spy_defense", add = 15 }]
+empire = [{ stat = "spy_capacity", add = 1 }]
+
+[[building]]
+id = "bank"
+name = "Bank"
+desc = "Compound interest."
+kind = "building"
+era = 3
+cost = 240
+requires = ["builds_banks"]
+requires_building = "market"
+yields = { gold = 5 }
+modifiers = [{ stat = "gold", pct = 8 }]
+
+[[building]]
+id = "observatory"
+name = "Observatory"
+desc = "Charts of the heavens."
+kind = "building"
+era = 3
+cost = 250
+upkeep = 2
+requires = ["builds_observatories"]
+requires_building = "library"
+yields = { science = 4 }
+modifiers = [{ stat = "science", pct = 5 }]
+
+[[building]]
+id = "theatre"
+name = "Theatre"
+desc = "The whole city on stage."
+kind = "building"
+era = 3
+cost = 250
+upkeep = 2
+requires = ["builds_theatres"]
+requires_building = "amphitheatre"
+yields = { culture = 4 }
+modifiers = [{ stat = "culture", pct = 6 }, { stat = "happiness", add = 1 }]
+
+[[building]]
+id = "museum"
+name = "Museum"
+desc = "Heritage under glass."
+kind = "building"
+era = 3
+cost = 280
+upkeep = 2
+requires = ["builds_museums"]
+yields = { culture = 4 }
+modifiers = [{ stat = "culture", pct = 8 }, { stat = "great_points", add = 2 }, { stat = "pressure", pct = 10 }]
+
+[[building]]
+id = "factory"
+name = "Factory"
+desc = "Mass production."
+kind = "building"
+era = 4
+cost = 380
+upkeep = 3
+requires = ["builds_factories"]
+requires_building = "workshop"
+yields = { production = 6 }
+modifiers = [{ stat = "production", pct = 12 }]
+
+[[building]]
+id = "hospital"
+name = "Hospital"
+desc = "Growth and plague control."
+kind = "building"
+era = 4
+cost = 360
+upkeep = 3
+requires = ["builds_hospitals"]
+yields = { food = 4 }
+modifiers = [{ stat = "growth", pct = 15 }]
+tags = ["sanitation"]
+
+[[building]]
+id = "stock_exchange"
+name = "Stock Exchange"
+desc = "Everything has a price."
+kind = "building"
+era = 4
+cost = 400
+requires = ["builds_exchanges"]
+requires_building = "bank"
+yields = { gold = 7 }
+modifiers = [{ stat = "gold", pct = 10 }]
+
+[[building]]
+id = "storm_barrier"
+name = "Storm Barrier"
+desc = "Holds back storms and tremors."
+kind = "building"
+era = 4
+cost = 300
+upkeep = 2
+requires = ["builds_factories"]
+needs = ["coast"]
+yields = { production = 1 }
+tags = ["storm_shelter", "quake_proof"]
+
+[[building]]
+id = "power_plant"
+name = "Power Plant"
+desc = "The grid hums."
+kind = "building"
+era = 5
+cost = 560
+upkeep = 4
+requires = ["builds_power_plants"]
+requires_building = "factory"
+yields = { production = 8 }
+modifiers = [{ stat = "production", pct = 10 }, { stat = "science", pct = 5 }]
+
+[[building]]
+id = "broadcast_tower"
+name = "Broadcast Tower"
+desc = "Culture at the speed of light."
+kind = "building"
+era = 5
+cost = 540
+upkeep = 3
+requires = ["builds_broadcast"]
+requires_building = "museum"
+yields = { culture = 6 }
+modifiers = [{ stat = "culture", pct = 10 }, { stat = "pressure", pct = 20 }]
+
+[[building]]
+id = "stadium"
+name = "Stadium"
+desc = "A roar you can hear abroad."
+kind = "building"
+era = 5
+cost = 520
+upkeep = 3
+requires = ["builds_stadiums"]
+requires_building = "amphitheatre"
+yields = { culture = 4, gold = 3 }
+modifiers = [{ stat = "happiness", add = 3 }]
+
+[[building]]
+id = "airfield"
+name = "Airfield"
+desc = "Cheaper, better pilots."
+kind = "district"
+era = 5
+cost = 480
+upkeep = 3
+requires = ["builds_airfields"]
+modifiers = [{ stat = "unit_cost", pct = -15, when = ["domain:air"] }, { stat = "xp", pct = 25 }]
+tags = ["airfield"]
+
+[[building]]
+id = "research_lab"
+name = "Research Laboratory"
+desc = "Peer reviewed."
+kind = "building"
+era = 6
+cost = 780
+upkeep = 4
+requires = ["builds_research_labs"]
+requires_building = "university"
+yields = { science = 9 }
+modifiers = [{ stat = "science", pct = 12 }]
+
+[[building]]
+id = "great_archive"
+name = "Great Archive"
+desc = "Every scroll in the known world."
+kind = "wonder"
+era = 1
+cost = 210
+requires = ["builds_libraries"]
+requires_building = "library"
+yields = { science = 4, culture = 1 }
+empire = [{ stat = "science", pct = 6 }]
+
+[[building]]
+id = "hanging_terraces"
+name = "Hanging Terraces"
+desc = "Green above the dust."
+kind = "wonder"
+era = 1
+cost = 200
+requires = ["stores_grain"]
+needs = ["fresh_water"]
+yields = { food = 4, culture = 1 }
+modifiers = [{ stat = "happiness", add = 2 }]
+empire = [{ stat = "growth", pct = 12 }]
+
+[[building]]
+id = "colossus"
+name = "Colossus of the Harbour"
+desc = "Ships pass between its feet."
+kind = "wonder"
+era = 1
+cost = 210
+requires = ["builds_harbors"]
+needs = ["coast"]
+yields = { gold = 6, culture = 1 }
+empire = [{ stat = "trade_capacity", add = 1 }, { stat = "trade_yield", pct = 15 }]
+
+[[building]]
+id = "oracle_steps"
+name = "Oracle Steps"
+desc = "Ask, and be answered obliquely."
+kind = "wonder"
+era = 1
+cost = 200
+requires = ["unlocks_religion"]
+yields = { culture = 3, influence = 3 }
+modifiers = [{ stat = "great_points", add = 2 }]
+empire = [{ stat = "envoy_influence", pct = 20 }]
+
+[[building]]
+id = "iron_gate"
+name = "The Iron Gate"
+desc = "None shall pass."
+kind = "wonder"
+era = 2
+cost = 340
+requires = ["builds_castles"]
+requires_building = "walls"
+yields = { culture = 2 }
+modifiers = [{ stat = "city_strength", add = 10 }]
+empire = [{ stat = "combat", add = 3, when = ["defending", "friendly_land"] }]
+walls = 100
+
+[[building]]
+id = "grand_bazaar"
+name = "Grand Bazaar"
+desc = "A thousand stalls, one roof."
+kind = "wonder"
+era = 3
+cost = 460
+requires = ["builds_banks"]
+requires_building = "market"
+yields = { gold = 10, culture = 2 }
+empire = [{ stat = "trade_capacity", add = 2 }, { stat = "happiness", add = 1 }]
+
+[[building]]
+id = "hall_of_masks"
+name = "Hall of Masks"
+desc = "Everyone attends. No one is seen."
+kind = "wonder"
+era = 3
+cost = 470
+requires = ["builds_intelligence"]
+yields = { culture = 3, influence = 3 }
+modifiers = [{ stat = "spy_defense", add = 25 }]
+empire = [{ stat = "spy_offense", add = 10 }, { stat = "spy_capacity", add = 1 }]
+
+[[building]]
+id = "world_fair"
+name = "World Fair"
+desc = "The future, for a small admission."
+kind = "wonder"
+era = 4
+cost = 760
+requires = ["builds_factories"]
+yields = { culture = 10, gold = 6 }
+modifiers = [{ stat = "great_points", add = 4 }]
+empire = [{ stat = "pressure", pct = 15 }]
+
+[[building]]
+id = "world_forum"
+name = "World Forum"
+desc = "Where the powers are made to listen."
+kind = "wonder"
+era = 6
+cost = 1200
+requires = ["builds_world_forum"]
+yields = { influence = 12, culture = 6 }
+empire = [{ stat = "congress_votes", add = 6 }]
+
+[[building]]
+id = "reactor"
+name = "Reactor"
+desc = "A kettle, but make it frightening."
+kind = "building"
+era = 6
+cost = 620
+upkeep = 6
+requires = ["reveals_uranium"]
+requires_building = "factory"
+resource = "uranium"
+yields = { production = 9, science = 4 }
+modifiers = [{ stat = "production", pct = 12 }]
+[[building]]
+id = "launch_site"
+name = "Launch Complex"
+desc = "First stage of the starward journey."
+kind = "project"
+era = 6
+cost = 750
+requires = ["builds_launch_site"]
+requires_building = "factory"
+tags = ["space_step"]
+on_complete = [{ kind = "victory_step", target = "space", amount = 1 }]
+
+[[building]]
+id = "orbital_habitat"
+name = "Orbital Habitat"
+desc = "A home assembled in vacuum."
+kind = "project"
+era = 6
+cost = 900
+requires = ["builds_orbital_modules"]
+requires_building = "launch_site"
+tags = ["space_step"]
+on_complete = [{ kind = "victory_step", target = "space", amount = 1 }]
+
+[[building]]
+id = "starward_ark"
+name = "Starward Ark"
+desc = "Leave the cradle."
+kind = "project"
+era = 6
+cost = 1100
+requires = ["builds_orbital_modules"]
+requires_building = "orbital_habitat"
+tags = ["space_step"]
+on_complete = [{ kind = "victory_step", target = "space", amount = 1 }]
+
+[[building]]
+id = "festival"
+name = "Grand Festival"
+desc = "Culture and loyalty for a season of labour."
+kind = "project"
+era = 0
+cost = 60
+requires = ["builds_palace_works"]
+tags = ["repeatable"]
+on_complete = [{ kind = "gain_culture", amount = 25 }, { kind = "loyalty", amount = 8 }]
+
+[[building]]
+id = "public_loans"
+name = "Public Works Loan"
+desc = "Turn labour into coin."
+kind = "project"
+era = 1
+cost = 80
+requires = ["builds_markets"]
+tags = ["repeatable"]
+on_complete = [{ kind = "gain_gold", amount = 80 }]
+
+[[building]]
+id = "research_grant"
+name = "Research Grant"
+desc = "Turn labour into insight."
+kind = "project"
+era = 2
+cost = 140
+requires = ["builds_universities"]
+tags = ["repeatable"]
+on_complete = [{ kind = "gain_science", amount = 90 }]
+
+# Stands in the unknown fortress and nowhere else. Whoever holds the city holds this.
+[[building]]
+id = "sleeping_engine"
+name = "The Sleeping Engine"
+desc = "It hums a note just below hearing. Nobody has found the part that moves."
+kind = "wonder"
+special = true
+era = 5
+cost = 2000
+walls = 300
+yields = { science = 10, production = 8, culture = 6, gold = 6 }
+modifiers = [{ stat = "city_strength", add = 20 }, { stat = "city_hp", add = 200 }]
+empire = [{ stat = "science", pct = 10 }, { stat = "combat", add = 2 }]
+
+[[building]]
+id = "watermill"
+name = "Watermill"
+desc = "Turns all night. You stop hearing it after a week."
+kind = "building"
+era = 1
+cost = 80
+requires = ["builds_watermills"]
+needs = ["river"]
+yields = { food = 1, production = 1 }
+
+[[building]]
+id = "bath_house"
+name = "Bath House"
+desc = "Gossip, steam and politics."
+kind = "building"
+era = 1
+cost = 95
+upkeep = 1
+requires = ["builds_baths"]
+modifiers = [{ stat = "happiness", add = 1 }, { stat = "growth", pct = 5 }]
+
+[[building]]
+id = "lighthouse"
+name = "Lighthouse"
+desc = "Somebody carries oil up two hundred steps, every evening, for strangers."
+kind = "building"
+era = 1
+cost = 85
+requires = ["builds_lighthouses"]
+needs = ["coast"]
+yields = { food = 1, gold = 1 }
+modifiers = [{ stat = "xp", pct = 15, when = ["domain:sea"] }]
+
+[[building]]
+id = "apothecary"
+name = "Apothecary"
+desc = "Drawers, jars and a very confident man."
+kind = "building"
+era = 2
+cost = 125
+upkeep = 1
+requires = ["builds_apothecaries"]
+yields = { food = 1, science = 1 }
+modifiers = [{ stat = "growth", pct = 8 }]
+
+[[building]]
+id = "caravanserai"
+name = "Caravanserai"
+desc = "A courtyard full of camels and other people's news."
+kind = "building"
+era = 2
+cost = 130
+upkeep = 1
+requires = ["builds_caravanserais"]
+yields = { gold = 3 }
+modifiers = [{ stat = "trade_yield", pct = 10 }]
+
+[[building]]
+id = "cathedral"
+name = "Cathedral"
+desc = "Your grandchildren will see it finished."
+kind = "building"
+era = 2
+cost = 190
+upkeep = 2
+requires = ["builds_cathedrals"]
+requires_building = "temple"
+yields = { culture = 3, influence = 1 }
+modifiers = [{ stat = "happiness", add = 1 }, { stat = "loyalty", add = 1 }]
+
+[[building]]
+id = "shipyard"
+name = "Shipyard"
+desc = "You can smell it from the palace."
+kind = "building"
+era = 2
+cost = 160
+upkeep = 1
+requires = ["builds_shipyards"]
+needs = ["coast"]
+requires_building = "harbor"
+yields = { production = 2 }
+modifiers = [{ stat = "unit_cost", pct = -10, when = ["domain:sea"] }]
+
+[[building]]
+id = "star_fort"
+name = "Star Fort"
+desc = "Seen from above it is almost pretty."
+kind = "building"
+era = 3
+cost = 230
+upkeep = 1
+requires = ["builds_star_forts"]
+requires_building = "walls"
+walls = 80
+modifiers = [{ stat = "city_strength", add = 5 }]
+
+[[building]]
+id = "print_house"
+name = "Printing House"
+desc = "Ink under every fingernail in the street."
+kind = "building"
+era = 3
+cost = 220
+upkeep = 1
+requires = ["builds_print_houses"]
+requires_building = "library"
+yields = { science = 2, culture = 2 }
+
+[[building]]
+id = "botanical_garden"
+name = "Botanical Garden"
+desc = "Please do not eat the exhibits."
+kind = "building"
+era = 3
+cost = 220
+upkeep = 1
+requires = ["builds_gardens"]
+yields = { food = 1, science = 2 }
+modifiers = [{ stat = "happiness", add = 1 }]
+
+[[building]]
+id = "public_school"
+name = "Public School"
+desc = "Chalk dust and a bell."
+kind = "building"
+era = 4
+cost = 340
+upkeep = 2
+requires = ["builds_public_schools"]
+requires_building = "library"
+yields = { science = 4 }
+modifiers = [{ stat = "loyalty", add = 1 }]
+
+[[building]]
+id = "textile_mill"
+name = "Textile Mill"
+desc = "The whole town wakes when it does."
+kind = "building"
+era = 4
+cost = 340
+upkeep = 2
+requires = ["builds_textile_mills"]
+yields = { gold = 4, production = 2 }
+
+[[building]]
+id = "train_station"
+name = "Train Station"
+desc = "A clock, a kiss, and a cloud of steam."
+kind = "district"
+era = 4
+cost = 360
+upkeep = 2
+requires = ["builds_stations"]
+yields = { gold = 2, production = 3 }
+modifiers = [{ stat = "trade_yield", pct = 10 }]
+
+[[building]]
+id = "dry_dock"
+name = "Dry Dock"
+desc = "Where ships come to be told the truth."
+kind = "building"
+era = 4
+cost = 330
+upkeep = 2
+requires = ["builds_dry_docks"]
+needs = ["coast"]
+requires_building = "harbor"
+yields = { production = 2, gold = 2 }
+modifiers = [{ stat = "heal", add = 10, when = ["domain:sea"] }]
+
+[[building]]
+id = "sewers"
+name = "Great Sewers"
+desc = "Nobody claps at the opening. Half the city lives ten years longer."
+kind = "building"
+era = 4
+cost = 340
+upkeep = 2
+requires = ["builds_sewers"]
+tags = ["sanitation"]
+yields = { food = 1 }
+modifiers = [{ stat = "growth", pct = 10 }, { stat = "happiness", add = 1 }]
+
+[[building]]
+id = "cold_store"
+name = "Cold Store"
+desc = "January, in a box, all year."
+kind = "building"
+era = 5
+cost = 470
+upkeep = 3
+requires = ["builds_cold_stores"]
+yields = { food = 4, gold = 1 }
+
+[[building]]
+id = "great_dam"
+name = "Hydroelectric Dam"
+desc = "The river pays rent now."
+kind = "building"
+era = 5
+cost = 540
+upkeep = 2
+requires = ["builds_dams"]
+needs = ["river"]
+tags = ["flood_control"]
+yields = { production = 7 }
+modifiers = [{ stat = "production", pct = 5 }]
+
+[[building]]
+id = "bunker"
+name = "Bunker"
+desc = "Two metres thick. Damp."
+kind = "building"
+era = 5
+cost = 460
+upkeep = 2
+requires = ["builds_bunkers"]
+walls = 100
+modifiers = [{ stat = "city_strength", add = 8 }, { stat = "war_weariness", pct = -3 }]
+
+[[building]]
+id = "data_center"
+name = "Data Centre"
+desc = "It hums, and it knows what you had for lunch."
+kind = "building"
+era = 6
+cost = 720
+upkeep = 4
+requires = ["builds_data_centers"]
+requires_building = "public_school"
+yields = { science = 6, gold = 3 }
+modifiers = [{ stat = "spy_defense", add = 10 }]
+
+[[building]]
+id = "wind_farm"
+name = "Wind Farm"
+desc = "A field of slow white giants."
+kind = "building"
+era = 6
+cost = 640
+upkeep = 2
+requires = ["builds_wind_farms"]
+yields = { production = 6, food = 2 }
+modifiers = [{ stat = "happiness", add = 1 }]
+
+[[building]]
+id = "great_lighthouse"
+name = "The Lantern of the World"
+desc = "A hundred metres of white stone, and a fire you can see from the next country."
+kind = "wonder"
+era = 1
+cost = 220
+requires = ["builds_lighthouses"]
+needs = ["coast"]
+empire = [{ stat = "moves", add = 1, when = ["domain:sea"] }, { stat = "trade_yield", pct = 8 }]
+yields = { gold = 3, culture = 2 }
+
+[[building]]
+id = "sky_cathedral"
+name = "Cathedral of a Thousand Panes"
+desc = "At four in the afternoon the floor turns to jewels."
+kind = "wonder"
+era = 2
+cost = 360
+requires = ["builds_cathedrals"]
+requires_building = "temple"
+empire = [{ stat = "happiness", add = 1 }, { stat = "doctrine_pressure", pct = 30 }]
+yields = { culture = 5, influence = 2 }
+
+[[building]]
+id = "grand_terminus"
+name = "The Grand Terminus"
+desc = "Forty platforms under one roof of glass, and every line in the empire ends here."
+kind = "wonder"
+era = 4
+cost = 800
+requires = ["builds_stations"]
+empire = [{ stat = "trade_capacity", add = 1 }, { stat = "unit_upkeep", pct = -8 }]
+yields = { gold = 6, production = 4, culture = 4 }
+
+[[building]]
+id = "iron_tower"
+name = "The Iron Tower"
+desc = "They hated it. They will hate you if you take it down."
+kind = "wonder"
+era = 4
+cost = 780
+requires = ["builds_factories"]
+empire = [{ stat = "culture", pct = 6 }, { stat = "happiness", add = 1 }]
+yields = { culture = 9 }

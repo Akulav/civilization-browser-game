@@ -1,0 +1,123 @@
+# Kingdom of France: culture / wonders.
+id = "france"
+name = "Kingdom of France"
+adjective = "French"
+leader = "Louis XIV"
+title = "King"
+archetype = "Culture / Wonders"
+desc = "The state, he said, and pointed at himself, and then at the garden."
+trait_name = "The Sun King"
+trait_desc = "Wonders cost 8% less, +7% Culture, +10% cultural pressure."
+color = "#3b4cc8"
+color2 = "#f4dc8a"
+motif = "orbits"
+style = "mansard"
+roof = "#5d6f8c"
+temper = "You are late, underdressed, and invited again on Thursday."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#24389c' d='M0 0h30v20H0z'/><g fill='#f4cf4e'><path transform='translate(9 6.4) scale(0.85)' d='M0-4c1.600 1.400 1.700 3 .700 5h1c.200-1.800 1.200-2.700 2.300-2.300.900.400.900 1.700 0 1.900-.500.100-.800-.200-.800-.600-.700.300-.800 1-.900 1.600H-2.300c-.100-.600-.200-1.300-.900-1.600 0 .400-.300.700-.800.600-.900-.200-.900-1.500 0-1.900 1.100-.400 2.100.500 2.300 2.300h1c-1-2-.900-3.600.700-5zM-1.600 2.200h3.200v.800h-3.200zM-.700 3h1.400L0 4.800z'/><path transform='translate(21 6.4) scale(0.85)' d='M0-4c1.600 1.400 1.700 3 .700 5h1c.200-1.800 1.200-2.700 2.300-2.300.900.400.900 1.700 0 1.900-.500.100-.800-.200-.800-.600-.700.300-.800 1-.900 1.600H-2.300c-.100-.600-.200-1.300-.900-1.600 0 .400-.300.700-.800.600-.900-.200-.900-1.500 0-1.900 1.100-.400 2.100.500 2.300 2.300h1c-1-2-.900-3.600.700-5zM-1.600 2.200h3.200v.800h-3.200zM-.700 3h1.400L0 4.800z'/><path transform='translate(15 14) scale(0.85)' d='M0-4c1.600 1.400 1.700 3 .700 5h1c.200-1.800 1.200-2.700 2.300-2.300.900.400.900 1.700 0 1.900-.500.100-.800-.200-.800-.600-.700.300-.800 1-.900 1.600H-2.300c-.100-.600-.200-1.300-.900-1.600 0 .400-.300.700-.800.600-.900-.200-.900-1.500 0-1.900 1.100-.400 2.100.500 2.300 2.300h1c-1-2-.900-3.600.700-5zM-1.600 2.200h3.200v.800h-3.200zM-.700 3h1.400L0 4.800z'/></g></svg>"
+modifiers = [{ stat = "wonder_cost", pct = -8 }, { stat = "culture", pct = 7 }, { stat = "pressure", pct = 10 }]
+cities = ["Paris", "Versailles", "Lyon", "Marseille", "Bordeaux", "Orléans", "Reims", "Toulouse", "Rouen", "Strasbourg", "Nantes", "Avignon", "Lille", "Dijon"]
+
+[bias]
+river = 16
+terrains = { plains = 4, grassland = 3 }
+
+[personality]
+expansion = 50
+military = 60
+science = 55
+culture = 90
+gold = 55
+espionage = 60
+naval = 45
+aggression = 45
+loyalty = 60
+army = { siege = 25, vanguard = 25 }
+
+[voice]
+hello = "You may approach. Not on that carpet."
+war = "We regret the necessity, and adore the uniforms."
+peace = "Very well. The fountains were getting low."
+fall = "The candles are out. Leave the mirrors."
+triumph = "Naturally."
+
+[music]
+scale = [0, 2, 4, 5, 7, 9, 11]
+root = 185
+beat = 540
+lead = "strings"
+drone = false
+pulse = [3, 0, 0, 1, 2, 0, 1, 0]
+theme = [[0, 2, 4, -1, 5, 4, 3, 2], [4, 3, 2, 1, 0, -1, -1, -1]]
+
+[flavor.gothic_vaults]
+name = "Rayonnant"
+
+[flavor.scientific_method]
+name = "The Encyclopaedia"
+desc = "Twenty-eight volumes, and banned by the second."
+
+[flavor.anatomy]
+name = "Grande Cuisine"
+desc = "Take the bones. No, all of the bones."
+
+[[replace]]
+id = "levee_en_masse"
+base = "drill"
+name = "Grande Armée"
+desc = "Replaces Drill. A baton in every knapsack: infantry +2 strength."
+icon = "drill"
+cost = 365
+grants = ["trains_grenadiers"]
+modifiers = [{ stat = "combat", add = 2, when = ["class:vanguard"] }]
+
+[[branch]]
+id = "salons"
+name = "The Salons"
+desc = "She invites eleven people who hate each other. History follows: +12% great people, +5% Culture."
+icon = "drama"
+era = 3
+cost = 340
+prereqs = ["printing_press"]
+modifiers = [{ stat = "great_points", pct = 12 }, { stat = "culture", pct = 5 }]
+
+[[branch]]
+id = "vauban"
+name = "Vauban"
+desc = "A city defended by him is a city kept: +6 city strength."
+icon = "castles"
+era = 3
+cost = 350
+prereqs = ["star_forts"]
+modifiers = [{ stat = "city_strength", add = 6 }]
+
+[[unit]]
+id = "old_guard"
+name = "Old Guard"
+look = "guard"
+class = "vanguard"
+desc = "They grumble. They are the only ones allowed to. +4 near a commander."
+era = 4
+cost = 318
+upkeep = 5
+strength = 59
+moves = 2
+requires = ["trains_riflemen"]
+obsolete = "trains_infantry"
+upgrades_to = "infantry"
+replaces = "rifleman"
+modifiers = [{ stat = "combat", add = 4, when = ["aura"] }]
+
+[[building]]
+id = "chateau"
+name = "Château"
+desc = "Replaces the Theatre. Seven hundred rooms and nowhere to be alone."
+kind = "building"
+era = 3
+cost = 248
+upkeep = 2
+replaces = "theatre"
+requires = ["builds_theatres"]
+requires_building = "amphitheatre"
+yields = { culture = 6, gold = 2 }
+modifiers = [{ stat = "culture", pct = 6 }, { stat = "happiness", add = 1 }]

@@ -1,0 +1,108 @@
+# Religions spread between cities; ideologies are secular and adopted empire-wide.
+# `empire` helps the founder/adopter everywhere, `follower` helps each city that follows it.
+tenets_per_religion = 2
+
+[[doctrine]]
+id = "way_of_tides"
+name = "Way of Tides"
+kind = "religion"
+requires = "unlocks_religion"
+desc = "All things return. Coastal cities prosper."
+color = "#4fb3bf"
+follower = [{ stat = "gold", add = 2, when = ["coastal"] }]
+[[doctrine]]
+id = "sun_covenant"
+name = "Covenant of the Sun"
+kind = "religion"
+requires = "unlocks_religion"
+desc = "Labour is prayer under an open sky."
+color = "#e8b13a"
+follower = [{ stat = "food", add = 1 }, { stat = "production", add = 1 }]
+[[doctrine]]
+id = "ancestral_path"
+name = "Ancestral Path"
+kind = "religion"
+requires = "unlocks_religion"
+desc = "The dead are counsel, not dust."
+color = "#a86fc9"
+follower = [{ stat = "culture", add = 2 }]
+[[doctrine]]
+id = "silent_star"
+name = "Order of the Silent Star"
+kind = "religion"
+requires = "unlocks_religion"
+desc = "Listen upward."
+color = "#7c8cf0"
+follower = [{ stat = "science", add = 2 }]
+[[doctrine]]
+id = "verdant_circle"
+name = "Verdant Circle"
+kind = "religion"
+requires = "unlocks_religion"
+desc = "What is tended, tends in turn."
+color = "#69b45e"
+follower = [{ stat = "growth", pct = 12 }]
+
+[[doctrine]]
+id = "liberty"
+name = "Liberty"
+kind = "ideology"
+requires = "unlocks_ideology"
+cost = 60
+desc = "Free minds, open markets."
+color = "#5aa9e6"
+empire = [{ stat = "science", pct = 8 }, { stat = "gold", pct = 8 }, { stat = "war_weariness", pct = 25 }]
+[[doctrine]]
+id = "solidarity"
+name = "Solidarity"
+kind = "ideology"
+requires = "unlocks_ideology"
+cost = 60
+desc = "From each district, to each district."
+color = "#e0614f"
+empire = [{ stat = "production", pct = 10 }, { stat = "happiness", add = 1 }, { stat = "loyalty", add = 2 }]
+[[doctrine]]
+id = "supremacy"
+name = "Supremacy"
+kind = "ideology"
+requires = "unlocks_ideology"
+cost = 60
+desc = "Order above all."
+color = "#8d8f98"
+empire = [{ stat = "combat", add = 4, when = ["attacking"] }, { stat = "war_weariness", pct = -40 }, { stat = "unit_cost", pct = -10 }]
+
+[[tenet]]
+id = "pilgrimage"
+name = "Pilgrimage"
+desc = "+1 trade route, +10% trade yields."
+empire = [{ stat = "trade_capacity", add = 1 }, { stat = "trade_yield", pct = 10 }]
+[[tenet]]
+id = "defenders"
+name = "Defenders of the Faith"
+desc = "+4 strength defending friendly land."
+empire = [{ stat = "combat", add = 4, when = ["defending", "friendly_land"] }]
+[[tenet]]
+id = "crusaders"
+name = "Righteous Banner"
+desc = "+4 strength attacking in foreign land."
+empire = [{ stat = "combat", add = 4, when = ["attacking", "foreign_land"] }]
+[[tenet]]
+id = "sacred_archives"
+name = "Sacred Archives"
+desc = "Followers: +1 Science, +1 Culture."
+follower = [{ stat = "science", add = 1 }, { stat = "culture", add = 1 }]
+[[tenet]]
+id = "communion"
+name = "Communion"
+desc = "Followers: +1 happiness, +2 loyalty."
+follower = [{ stat = "happiness", add = 1 }, { stat = "loyalty", add = 2 }]
+[[tenet]]
+id = "evangelism"
+name = "Evangelism"
+desc = "Cities spread the faith 40% faster."
+empire = [{ stat = "doctrine_pressure", pct = 40 }]
+[[tenet]]
+id = "tithe"
+name = "Tithe"
+desc = "Followers: +2 Gold."
+follower = [{ stat = "gold", add = 2 }]

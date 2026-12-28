@@ -1,0 +1,676 @@
+# Branching promotion trees. Prestige (elite) promotions unlock at xp.elite_level.
+
+[[tree]]
+id = "vanguard"
+name = "Vanguard"
+branches = ["Assault", "Bastion", "Mobility"]
+
+[[tree]]
+id = "marksman"
+name = "Marksman"
+branches = ["Volley", "Skirmish"]
+
+[[tree]]
+id = "siege"
+name = "Siege"
+branches = ["Breach", "Battery"]
+
+[[tree]]
+id = "recon"
+name = "Recon"
+branches = ["Pathfinder", "Ambush"]
+
+[[tree]]
+id = "cavalry"
+name = "Cavalry"
+branches = ["Shock", "Blitz"]
+
+[[tree]]
+id = "wolfpack"
+name = "Wolfpack"
+branches = ["Raider", "Hunter"]
+
+[[tree]]
+id = "line"
+name = "Line of Battle"
+branches = ["Broadside", "Escort"]
+
+[[tree]]
+id = "logistics"
+name = "Logistics"
+branches = ["Field Craft"]
+
+[[tree]]
+id = "command"
+name = "Command"
+branches = ["Offense", "Defense"]
+
+[[tree]]
+id = "air"
+name = "Air Wing"
+branches = ["Interceptor", "Strike"]
+
+[[promotion]]
+id = "shock"
+name = "Shock"
+desc = "+6 strength attacking in open terrain"
+tree = "vanguard"
+branch = "Assault"
+tier = 1
+modifiers = [{ stat = "combat", add = 6, when = ["attacking", "open"] }]
+
+[[promotion]]
+id = "breakthrough_v"
+name = "Breakthrough"
+desc = "+7 strength against fortified units and cities"
+tree = "vanguard"
+branch = "Assault"
+tier = 2
+requires = ["shock"]
+modifiers = [{ stat = "combat", add = 7, when = ["attacking", "vs_city"] }, { stat = "combat", add = 5, when = ["attacking", "flanking"] }]
+
+[[promotion]]
+id = "storm"
+name = "Storm Troops"
+desc = "+10 strength attacking"
+tree = "vanguard"
+branch = "Assault"
+tier = 3
+requires = ["breakthrough_v"]
+modifiers = [{ stat = "combat", add = 10, when = ["attacking"] }]
+
+[[promotion]]
+id = "shield_wall"
+name = "Shield Wall"
+desc = "+8 strength defending against ranged attacks"
+tree = "vanguard"
+branch = "Bastion"
+tier = 1
+modifiers = [{ stat = "combat", add = 8, when = ["defending", "ranged"] }]
+
+[[promotion]]
+id = "entrench"
+name = "Entrench"
+desc = "+6 strength while fortified"
+tree = "vanguard"
+branch = "Bastion"
+tier = 2
+requires = ["shield_wall"]
+modifiers = [{ stat = "combat", add = 6, when = ["fortified"] }]
+
+[[promotion]]
+id = "unbreakable"
+name = "Unbreakable"
+desc = "+10 strength defending, heals 5 more per turn"
+tree = "vanguard"
+branch = "Bastion"
+tier = 3
+requires = ["entrench"]
+modifiers = [{ stat = "combat", add = 10, when = ["defending"] }, { stat = "heal", add = 5 }]
+
+[[promotion]]
+id = "commando"
+name = "Commando"
+desc = "Ignore rough terrain costs"
+tree = "vanguard"
+branch = "Mobility"
+tier = 2
+requires = ["shock", "shield_wall"]
+tags = ["ignores_rough"]
+
+[[promotion]]
+id = "amphibious"
+name = "Amphibious"
+desc = "No penalty attacking across rivers or from the sea"
+tree = "vanguard"
+branch = "Mobility"
+tier = 3
+requires = ["commando"]
+modifiers = [{ stat = "moves", add = 1 }]
+tags = ["amphibious"]
+
+[[promotion]]
+id = "old_guard"
+name = "Old Guard"
+desc = "Prestige: +8 strength, +10% healing at the front"
+tree = "vanguard"
+branch = "Elite"
+tier = 4
+requires = ["storm", "unbreakable", "amphibious"]
+elite = true
+modifiers = [{ stat = "combat", add = 8 }, { stat = "heal", add = 5 }]
+
+[[promotion]]
+id = "volley"
+name = "Volley"
+desc = "+5 ranged strength against land units"
+tree = "marksman"
+branch = "Volley"
+tier = 1
+modifiers = [{ stat = "combat", add = 5, when = ["ranged", "attacking"] }]
+
+[[promotion]]
+id = "incendiaries"
+name = "Incendiaries"
+desc = "+8 against cities"
+tree = "marksman"
+branch = "Volley"
+tier = 2
+requires = ["volley"]
+modifiers = [{ stat = "combat", add = 8, when = ["ranged", "vs_city"] }]
+
+[[promotion]]
+id = "long_shot"
+name = "Long Shot"
+desc = "+1 range"
+tree = "marksman"
+branch = "Volley"
+tier = 3
+requires = ["incendiaries"]
+modifiers = [{ stat = "range", add = 1 }]
+
+[[promotion]]
+id = "garrison_drill"
+name = "Garrison Drill"
+desc = "+8 strength when garrisoned or fortified"
+tree = "marksman"
+branch = "Skirmish"
+tier = 1
+modifiers = [{ stat = "combat", add = 8, when = ["fortified"] }]
+
+[[promotion]]
+id = "shoot_and_scoot"
+name = "Shoot and Scoot"
+desc = "May move after attacking"
+tree = "marksman"
+branch = "Skirmish"
+tier = 2
+requires = ["garrison_drill"]
+modifiers = [{ stat = "withdraw_chance", add = 30 }]
+tags = ["move_after_attack", "withdraws"]
+
+[[promotion]]
+id = "expert_crew"
+name = "Expert Marksmen"
+desc = "+10 ranged strength"
+tree = "marksman"
+branch = "Skirmish"
+tier = 3
+requires = ["shoot_and_scoot"]
+modifiers = [{ stat = "combat", add = 10, when = ["ranged", "attacking"] }]
+
+[[promotion]]
+id = "sharpshooters"
+name = "Sharpshooters"
+desc = "Prestige: +9 against wounded targets"
+tree = "marksman"
+branch = "Elite"
+tier = 4
+requires = ["long_shot", "expert_crew"]
+elite = true
+modifiers = [{ stat = "combat", add = 9, when = ["wounded_target"] }]
+
+[[promotion]]
+id = "grapeshot"
+name = "Heavy Shot"
+desc = "+25% damage to cities"
+tree = "siege"
+branch = "Breach"
+tier = 1
+modifiers = [{ stat = "city_damage", pct = 25 }]
+
+[[promotion]]
+id = "sappers"
+name = "Sappers"
+desc = "+7 strength against cities"
+tree = "siege"
+branch = "Breach"
+tier = 2
+requires = ["grapeshot"]
+modifiers = [{ stat = "combat", add = 7, when = ["vs_city"] }]
+
+[[promotion]]
+id = "breacher"
+name = "Breacher"
+desc = "+50% damage to cities"
+tree = "siege"
+branch = "Breach"
+tier = 3
+requires = ["sappers"]
+modifiers = [{ stat = "city_damage", pct = 50 }]
+
+[[promotion]]
+id = "field_battery"
+name = "Field Battery"
+desc = "+6 against land units"
+tree = "siege"
+branch = "Battery"
+tier = 1
+modifiers = [{ stat = "combat", add = 6, when = ["attacking", "vs:vanguard"] }]
+
+[[promotion]]
+id = "counter_battery"
+name = "Counter-Battery"
+desc = "+12 against siege units"
+tree = "siege"
+branch = "Battery"
+tier = 2
+requires = ["field_battery"]
+modifiers = [{ stat = "combat", add = 12, when = ["vs:siege"] }]
+
+[[promotion]]
+id = "rapid_setup"
+name = "Rapid Deployment"
+desc = "No setup needed, +1 movement"
+tree = "siege"
+branch = "Battery"
+tier = 3
+requires = ["counter_battery"]
+modifiers = [{ stat = "moves", add = 1 }]
+tags = ["no_setup"]
+
+[[promotion]]
+id = "grand_battery"
+name = "Grand Battery"
+desc = "Prestige: +1 range"
+tree = "siege"
+branch = "Elite"
+tier = 4
+requires = ["breacher", "rapid_setup"]
+elite = true
+modifiers = [{ stat = "range", add = 1 }]
+
+[[promotion]]
+id = "ranger_step"
+name = "Pathfinder"
+desc = "+1 movement"
+tree = "recon"
+branch = "Pathfinder"
+tier = 1
+modifiers = [{ stat = "moves", add = 1 }]
+
+[[promotion]]
+id = "spyglass"
+name = "Spyglass"
+desc = "+1 sight"
+tree = "recon"
+branch = "Pathfinder"
+tier = 2
+requires = ["ranger_step"]
+modifiers = [{ stat = "sight", add = 1 }]
+
+[[promotion]]
+id = "deep_recon"
+name = "Deep Reconnaissance"
+desc = "Can see hidden units; immune to attrition"
+tree = "recon"
+branch = "Pathfinder"
+tier = 3
+requires = ["spyglass"]
+tags = ["detects", "no_attrition"]
+
+[[promotion]]
+id = "ambush"
+name = "Ambush"
+desc = "+15 strength attacking from rough terrain"
+tree = "recon"
+branch = "Ambush"
+tier = 1
+modifiers = [{ stat = "combat", add = 15, when = ["attacking", "rough"] }]
+
+[[promotion]]
+id = "guerrilla"
+name = "Guerrilla"
+desc = "40% chance to withdraw from melee"
+tree = "recon"
+branch = "Ambush"
+tier = 2
+requires = ["ambush"]
+modifiers = [{ stat = "withdraw_chance", add = 40 }]
+tags = ["withdraws", "move_after_attack"]
+
+[[promotion]]
+id = "camouflage"
+name = "Camouflage"
+desc = "Invisible unless adjacent"
+tree = "recon"
+branch = "Ambush"
+tier = 3
+requires = ["guerrilla"]
+tags = ["stealth"]
+
+[[promotion]]
+id = "ghosts"
+name = "Ghosts"
+desc = "Prestige: +12 strength, +1 movement"
+tree = "recon"
+branch = "Elite"
+tier = 4
+requires = ["deep_recon", "camouflage"]
+elite = true
+modifiers = [{ stat = "combat", add = 12 }, { stat = "moves", add = 1 }]
+
+[[promotion]]
+id = "charge"
+name = "Charge"
+desc = "+7 against wounded targets"
+tree = "cavalry"
+branch = "Shock"
+tier = 1
+modifiers = [{ stat = "combat", add = 7, when = ["attacking", "wounded_target"] }]
+
+[[promotion]]
+id = "marauding"
+name = "Lancers"
+desc = "+7 against ranged units"
+tree = "cavalry"
+branch = "Shock"
+tier = 2
+requires = ["charge"]
+modifiers = [{ stat = "combat", add = 7, when = ["attacking", "vs:ranged"] }]
+
+[[promotion]]
+id = "overrun"
+name = "Overrun"
+desc = "+8 attacking in open terrain"
+tree = "cavalry"
+branch = "Shock"
+tier = 3
+requires = ["marauding"]
+modifiers = [{ stat = "combat", add = 8, when = ["attacking", "open"] }]
+
+[[promotion]]
+id = "outriders"
+name = "Outriders"
+desc = "+1 movement"
+tree = "cavalry"
+branch = "Blitz"
+tier = 1
+modifiers = [{ stat = "moves", add = 1 }]
+
+[[promotion]]
+id = "depredation"
+name = "Depredation"
+desc = "Pillage yields +50% gold; +15% withdraw chance"
+tree = "cavalry"
+branch = "Blitz"
+tier = 2
+requires = ["outriders"]
+modifiers = [{ stat = "pillage_gold", pct = 50 }, { stat = "withdraw_chance", add = 15 }]
+
+[[promotion]]
+id = "blitz"
+name = "Blitz"
+desc = "May attack twice per turn"
+tree = "cavalry"
+branch = "Blitz"
+tier = 3
+requires = ["depredation"]
+tags = ["double_attack"]
+
+[[promotion]]
+id = "winged"
+name = "Winged Legion"
+desc = "Prestige: +10 when flanking"
+tree = "cavalry"
+branch = "Elite"
+tier = 4
+requires = ["overrun", "blitz"]
+elite = true
+modifiers = [{ stat = "combat", add = 10, when = ["flanking"] }]
+
+[[promotion]]
+id = "boarding"
+name = "Boarding Parties"
+desc = "+6 against ships"
+tree = "wolfpack"
+branch = "Raider"
+tier = 1
+modifiers = [{ stat = "combat", add = 6, when = ["attacking", "vs:line_ship"] }]
+
+[[promotion]]
+id = "prize_ships"
+name = "Prize Ships"
+desc = "+100% gold from pillaging and plunder"
+tree = "wolfpack"
+branch = "Raider"
+tier = 2
+requires = ["boarding"]
+modifiers = [{ stat = "pillage_gold", pct = 100 }]
+
+[[promotion]]
+id = "swift_keel"
+name = "Swift Keel"
+desc = "+2 movement"
+tree = "wolfpack"
+branch = "Raider"
+tier = 3
+requires = ["prize_ships"]
+modifiers = [{ stat = "moves", add = 2 }]
+
+[[promotion]]
+id = "wolfpack_tactics"
+name = "Wolfpack Tactics"
+desc = "+7 when flanking"
+tree = "wolfpack"
+branch = "Hunter"
+tier = 1
+modifiers = [{ stat = "combat", add = 7, when = ["flanking"] }]
+
+[[promotion]]
+id = "silent_hunt"
+name = "Silent Hunt"
+desc = "+8 against wounded targets"
+tree = "wolfpack"
+branch = "Hunter"
+tier = 2
+requires = ["wolfpack_tactics"]
+modifiers = [{ stat = "combat", add = 8, when = ["wounded_target"] }]
+
+[[promotion]]
+id = "deep_water"
+name = "Deep Water"
+desc = "+1 sight, supply range +6"
+tree = "wolfpack"
+branch = "Hunter"
+tier = 3
+requires = ["silent_hunt"]
+modifiers = [{ stat = "sight", add = 1 }, { stat = "supply_range", add = 6 }]
+
+[[promotion]]
+id = "sea_devils"
+name = "Sea Devils"
+desc = "Prestige: attack twice per turn"
+tree = "wolfpack"
+branch = "Elite"
+tier = 4
+requires = ["swift_keel", "deep_water"]
+elite = true
+tags = ["double_attack"]
+
+[[promotion]]
+id = "broadside"
+name = "Broadside"
+desc = "+5 against ships"
+tree = "line"
+branch = "Broadside"
+tier = 1
+modifiers = [{ stat = "combat", add = 5, when = ["attacking", "ranged"] }]
+
+[[promotion]]
+id = "bombardment"
+name = "Bombardment"
+desc = "+30% damage to cities"
+tree = "line"
+branch = "Broadside"
+tier = 2
+requires = ["broadside"]
+modifiers = [{ stat = "city_damage", pct = 30 }]
+
+[[promotion]]
+id = "rolling_barrage"
+name = "Rolling Barrage"
+desc = "+1 range"
+tree = "line"
+branch = "Broadside"
+tier = 3
+requires = ["bombardment"]
+modifiers = [{ stat = "range", add = 1 }]
+
+[[promotion]]
+id = "reinforced_hull"
+name = "Reinforced Hull"
+desc = "+6 defending"
+tree = "line"
+branch = "Escort"
+tier = 1
+modifiers = [{ stat = "combat", add = 6, when = ["defending"] }]
+
+[[promotion]]
+id = "sonar"
+name = "Sonar"
+desc = "Detects submarines, +8 against them"
+tree = "line"
+branch = "Escort"
+tier = 2
+requires = ["reinforced_hull"]
+modifiers = [{ stat = "combat", add = 8, when = ["vs:submarine"] }]
+tags = ["detects"]
+
+[[promotion]]
+id = "damage_control"
+name = "Damage Control"
+desc = "Heals 10 more per turn"
+tree = "line"
+branch = "Escort"
+tier = 3
+requires = ["sonar"]
+modifiers = [{ stat = "heal", add = 10 }]
+
+[[promotion]]
+id = "flagship"
+name = "Flagship"
+desc = "Prestige: +8 strength"
+tree = "line"
+branch = "Elite"
+tier = 4
+requires = ["rolling_barrage", "damage_control"]
+elite = true
+modifiers = [{ stat = "combat", add = 8 }]
+
+[[promotion]]
+id = "quartermaster"
+name = "Quartermaster"
+desc = "+1 movement"
+tree = "logistics"
+branch = "Field Craft"
+tier = 1
+modifiers = [{ stat = "moves", add = 1 }]
+
+[[promotion]]
+id = "triage"
+name = "Triage"
+desc = "Adjacent units heal 5 more"
+tree = "logistics"
+branch = "Field Craft"
+tier = 2
+requires = ["quartermaster"]
+modifiers = [{ stat = "heal", add = 5 }]
+
+[[promotion]]
+id = "rally"
+name = "Rally"
+desc = "Aura: +2 more strength when attacking"
+tree = "command"
+branch = "Offense"
+tier = 1
+tags = ["aura_attack"]
+
+[[promotion]]
+id = "forced_march"
+name = "Forced March"
+desc = "+1 movement"
+tree = "command"
+branch = "Offense"
+tier = 2
+requires = ["rally"]
+modifiers = [{ stat = "moves", add = 1 }]
+
+[[promotion]]
+id = "hold_line"
+name = "Hold the Line"
+desc = "Aura: +2 more strength when defending"
+tree = "command"
+branch = "Defense"
+tier = 1
+tags = ["aura_defend"]
+
+[[promotion]]
+id = "inspire"
+name = "Inspire"
+desc = "Units in the aura heal 5 more"
+tree = "command"
+branch = "Defense"
+tier = 2
+requires = ["hold_line"]
+tags = ["aura_heal"]
+
+[[promotion]]
+id = "marshal"
+name = "Marshal"
+desc = "Prestige: aura radius +1"
+tree = "command"
+branch = "Elite"
+tier = 3
+requires = ["forced_march", "inspire"]
+elite = true
+tags = ["aura_wide"]
+
+[[promotion]]
+id = "dogfighter"
+name = "Dogfighter"
+desc = "+7 against aircraft"
+tree = "air"
+branch = "Interceptor"
+tier = 1
+modifiers = [{ stat = "combat", add = 7, when = ["vs:fighter"] }]
+
+[[promotion]]
+id = "long_range"
+name = "Drop Tanks"
+desc = "+2 range"
+tree = "air"
+branch = "Interceptor"
+tier = 2
+requires = ["dogfighter"]
+modifiers = [{ stat = "range", add = 2 }]
+
+[[promotion]]
+id = "ground_crews"
+name = "Ground Crews"
+desc = "Heals 10 more per turn"
+tree = "air"
+branch = "Strike"
+tier = 1
+modifiers = [{ stat = "heal", add = 10 }]
+
+[[promotion]]
+id = "precision"
+name = "Precision Bombing"
+desc = "+8 against cities"
+tree = "air"
+branch = "Strike"
+tier = 2
+requires = ["ground_crews"]
+modifiers = [{ stat = "combat", add = 8, when = ["vs_city"] }]
+
+[[promotion]]
+id = "aces"
+name = "Aces"
+desc = "Prestige: +10 strength"
+tree = "air"
+branch = "Elite"
+tier = 3
+requires = ["long_range", "precision"]
+elite = true
+modifiers = [{ stat = "combat", add = 10 }]

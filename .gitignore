@@ -1,0 +1,26 @@
+# Built by cargo and npm
+/target
+node_modules
+/web/dist
+.vite
+*.tsbuildinfo
+
+# The database: accounts, matches, replays
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Secrets, and the account the tools make up for themselves
+.env
+.env.*
+/tools/dev-account.json
+
+# Editors, systems, pictures taken while testing
+.claude/settings.local.json
+.idea
+.vscode
+.DS_Store
+Thumbs.db
+*.log
+/shots

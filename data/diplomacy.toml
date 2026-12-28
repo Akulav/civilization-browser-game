@@ -1,0 +1,230 @@
+# `tags` are the behaviours the engine recognises: open_borders, defensive, joins_wars,
+# shares_vision, research, truce, dmz, vassal.
+[[agreement]]
+id = "embassy"
+name = "Exchange Embassies"
+desc = "Reveals each other's capital."
+requires = "unlocks_embassies"
+tags = ["embassy"]
+modifiers = [{ stat = "influence", add = 1, when = ["capital"] }]
+peace_only = true
+[[agreement]]
+id = "open_borders"
+name = "Open Borders"
+desc = "Units may enter each other's territory; trade earns 10% more."
+requires = "unlocks_open_borders"
+duration = 25
+tags = ["open_borders"]
+modifiers = [{ stat = "trade_yield", pct = 10 }]
+peace_only = true
+max_grievance = 40
+[[agreement]]
+id = "defensive_pact"
+name = "Defensive Pact"
+desc = "An attack on one is an attack on both."
+requires = "unlocks_defensive_pacts"
+duration = 25
+tags = ["defensive"]
+peace_only = true
+max_grievance = 20
+[[agreement]]
+id = "research_agreement"
+name = "Research Agreement"
+desc = "Both sides gain Science while it lasts."
+requires = "unlocks_research_agreements"
+duration = 20
+gold_cost = 60
+tags = ["research"]
+modifiers = [{ stat = "science", pct = 8 }]
+peace_only = true
+max_grievance = 20
+[[agreement]]
+id = "alliance"
+name = "Alliance"
+desc = "Open borders, shared vision, mutual defence."
+requires = "unlocks_alliances"
+duration = 40
+tags = ["open_borders", "defensive", "shares_vision"]
+modifiers = [{ stat = "culture", pct = 4 }, { stat = "science", pct = 4 }]
+peace_only = true
+max_grievance = 10
+[[agreement]]
+id = "vassalage"
+name = "Vassalage"
+desc = "The giver becomes a vassal: pays tribute, follows its overlord to war, is protected."
+requires = "unlocks_vassalage"
+tags = ["vassal", "open_borders", "defensive"]
+[[agreement]]
+id = "demilitarized_zone"
+name = "Demilitarized Zone"
+desc = "No military units within 5 tiles of each other's cities."
+duration = 20
+tags = ["dmz"]
+[[agreement]]
+id = "truce"
+name = "Truce"
+desc = "War cannot be declared until it ends. Signed with every peace."
+duration = 10
+tags = ["truce"]
+
+# Reasons for war. `grievance_pct` scales the anger of the victim and of everyone who knows both sides;
+# `infamy` is what the whole world holds against the attacker (see [[standing]] below).
+[[casus_belli]]
+id = "surprise"
+name = "Surprise War"
+desc = "No warning, no reason. The world will remember for a very long time."
+test = "always"
+grievance_pct = 200
+weariness_pct = 75
+infamy = 65
+[[casus_belli]]
+id = "formal"
+name = "Formal War"
+desc = "Denounce them, wait five turns, then march. Lawful, and still not liked."
+test = "denounced"
+grievance_pct = 70
+infamy = 26
+[[casus_belli]]
+id = "border_dispute"
+name = "Border Dispute"
+desc = "You hold 20 grievances or more against them."
+requires = "casus_border"
+test = "grievance"
+grievance_pct = 50
+infamy = 18
+[[casus_belli]]
+id = "reconquest"
+name = "Reconquest"
+desc = "They hold a city you founded."
+test = "reconquest"
+grievance_pct = 10
+weariness_pct = -25
+[[casus_belli]]
+id = "honour"
+name = "Honour the Pact"
+desc = "They attacked someone you swore to defend."
+requires = "unlocks_defensive_pacts"
+test = "honour"
+grievance_pct = 10
+weariness_pct = -25
+[[casus_belli]]
+id = "independence"
+name = "War of Independence"
+desc = "They are your overlord. For now."
+test = "vassal"
+grievance_pct = 20
+weariness_pct = -25
+[[casus_belli]]
+id = "liberation"
+name = "War of Liberation"
+desc = "They hold a city that was founded by somebody else."
+requires = "casus_reconquest"
+test = "liberation"
+grievance_pct = 30
+infamy = 6
+[[casus_belli]]
+id = "protectorate"
+name = "Protectorate War"
+desc = "They attacked a city-state you are suzerain of."
+requires = "casus_protect"
+test = "protect_minor"
+grievance_pct = 10
+weariness_pct = -25
+infamy = 2
+[[casus_belli]]
+id = "holy_war"
+name = "Holy War"
+desc = "They follow a rival religion."
+requires = "casus_holy_war"
+test = "holy_war"
+grievance_pct = 60
+infamy = 24
+[[casus_belli]]
+id = "retaliation"
+name = "Retaliation"
+desc = "You caught their spies in your cities."
+requires = "casus_retaliation"
+test = "retaliate_spy"
+grievance_pct = 40
+infamy = 14
+[[casus_belli]]
+id = "ideological"
+name = "War of Ideas"
+desc = "They have adopted a rival ideology."
+requires = "casus_ideology"
+test = "ideology_clash"
+grievance_pct = 50
+infamy = 18
+[[casus_belli]]
+id = "punitive"
+name = "Punitive War"
+desc = "The whole world calls them a warmonger (60 infamy or more). Nobody will blame you."
+test = "infamy"
+amount = 60
+grievance_pct = 10
+weariness_pct = -10
+[[casus_belli]]
+id = "containment"
+name = "War of Containment"
+desc = "They are three quarters of the way to winning everything."
+requires = "unlocks_congress"
+test = "leader"
+amount = 75
+grievance_pct = 30
+infamy = 8
+
+# How the world regards an aggressor. The highest rung reached applies; one infamy fades each turn.
+[[standing]]
+id = "distrusted"
+name = "Distrusted"
+desc = "Doors close a little earlier. Trade earns 10% less."
+at = 25
+modifiers = [{ stat = "trade_yield", pct = -10 }, { stat = "envoy_influence", pct = -15 }]
+[[standing]]
+id = "warmonger"
+name = "A Warmonger"
+desc = "International sanctions: less Gold, half the trade, and anyone may wage a punitive war."
+at = 60
+modifiers = [{ stat = "gold", pct = -12 }, { stat = "trade_yield", pct = -45 }, { stat = "envoy_influence", pct = -35 }, { stat = "happiness", add = -1 }]
+[[standing]]
+id = "outlaw"
+name = "An Outlaw"
+desc = "Cut off from the world. Taking their cities is no longer held against anyone."
+at = 115
+modifiers = [{ stat = "gold", pct = -25 }, { stat = "trade_yield", pct = -75 }, { stat = "envoy_influence", pct = -60 }, { stat = "happiness", add = -2 }, { stat = "loyalty", add = -2 }, { stat = "science", pct = -8 }]
+
+# World Congress. One is drawn each session; players spend Influence on votes.
+[[resolution]]
+id = "shared_knowledge"
+name = "Shared Knowledge Accord"
+desc = "Every civ behind the average in technology gains +20% Science and +15% Culture."
+effect = "catch_up"
+modifiers = [{ stat = "science", pct = 20 }, { stat = "culture", pct = 15 }]
+[[resolution]]
+id = "open_seas"
+name = "Freedom of the Seas"
+desc = "All trade routes yield 25% more."
+modifiers = [{ stat = "trade_yield", pct = 25 }]
+[[resolution]]
+id = "arms_limitation"
+name = "Arms Limitation"
+desc = "Military units cost 30% more to train."
+modifiers = [{ stat = "unit_cost", pct = 30 }]
+[[resolution]]
+id = "heritage_fund"
+name = "World Heritage Fund"
+desc = "+12% Culture for everyone."
+modifiers = [{ stat = "culture", pct = 12 }]
+[[resolution]]
+id = "sanctions"
+name = "Trade Sanctions"
+desc = "The named civ loses 25% Gold and half its trade yields."
+targets_player = true
+effect = "sanction"
+modifiers = [{ stat = "gold", pct = -25 }, { stat = "trade_yield", pct = -50 }]
+[[resolution]]
+id = "world_leader"
+name = "World Leader"
+desc = "The named civ gains 4 Diplomatic Victory points."
+targets_player = true
+effect = "diplomatic_points"

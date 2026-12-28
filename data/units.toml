@@ -1,0 +1,957 @@
+# Unit classes define layer, counters and promotion tree; units are stat blocks.
+
+[[class]]
+id = "vanguard"
+name = "Vanguard"
+layer = "military"
+domain = "land"
+tree = "vanguard"
+tags = ["zoc", "captures", "pillages"]
+modifiers = [{ stat = "combat", add = 5, when = ["vs:pike"] }]
+icon = "sword"
+
+[[class]]
+id = "pike"
+name = "Pikes and Anti-Armor"
+layer = "military"
+domain = "land"
+tree = "vanguard"
+tags = ["zoc", "captures", "pillages"]
+modifiers = [{ stat = "combat", add = 10, when = ["vs:cavalry"] }]
+icon = "spear"
+
+[[class]]
+id = "ranged"
+name = "Ranged"
+layer = "military"
+domain = "land"
+tree = "marksman"
+icon = "bow"
+
+[[class]]
+id = "siege"
+name = "Siege"
+layer = "military"
+domain = "land"
+tree = "siege"
+tags = ["setup"]
+modifiers = [{ stat = "city_damage", pct = 50 }, { stat = "combat", add = -6, when = ["defending", "flanking"] }]
+icon = "siege"
+
+[[class]]
+id = "recon"
+name = "Recon"
+layer = "military"
+domain = "land"
+tree = "recon"
+tags = ["ignores_rough", "scouts", "captures"]
+icon = "eye"
+
+[[class]]
+id = "cavalry"
+name = "Cavalry and Armor"
+layer = "military"
+domain = "land"
+tree = "cavalry"
+tags = ["ignores_zoc", "captures", "pillages", "withdraws", "move_after_attack"]
+modifiers = [{ stat = "withdraw_chance", add = 25 }, { stat = "combat", add = -4, when = ["attacking", "rough"] }, { stat = "combat", add = 4, when = ["attacking", "flanking"] }, { stat = "combat", add = -5, when = ["attacking", "vs_city"] }]
+icon = "horse"
+
+[[class]]
+id = "raider"
+name = "Coastal Raiders"
+layer = "military"
+domain = "sea"
+tree = "wolfpack"
+tags = ["captures", "raids", "pillages", "withdraws"]
+modifiers = [{ stat = "withdraw_chance", add = 15 }]
+icon = "raider"
+
+[[class]]
+id = "line_ship"
+name = "Line Ships"
+layer = "military"
+domain = "sea"
+tree = "line"
+tags = ["zoc", "escorts"]
+icon = "ship"
+
+[[class]]
+id = "submarine"
+name = "Submarines"
+layer = "military"
+domain = "sea"
+tree = "wolfpack"
+tags = ["stealth", "raids", "detects"]
+icon = "sub"
+
+[[class]]
+id = "carrier"
+name = "Carriers"
+layer = "military"
+domain = "sea"
+tree = "line"
+tags = ["carries_air", "escorts"]
+icon = "carrier"
+
+[[class]]
+id = "engineer"
+name = "Engineers"
+layer = "support"
+domain = "land"
+tree = "logistics"
+tags = ["builds_improvements", "builds_roads", "engineer"]
+icon = "gear"
+
+[[class]]
+id = "medic"
+name = "Medics"
+layer = "support"
+domain = "land"
+tree = "logistics"
+tags = ["heals"]
+icon = "cross"
+
+[[class]]
+id = "logistics"
+name = "Logistics"
+layer = "support"
+domain = "land"
+tree = "logistics"
+tags = ["depot"]
+icon = "crate"
+
+[[class]]
+id = "anti_air"
+name = "Anti-Air"
+layer = "support"
+domain = "land"
+tree = "logistics"
+tags = ["intercepts"]
+icon = "flak"
+
+[[class]]
+id = "commander"
+name = "Commanders"
+layer = "support"
+domain = "land"
+tree = "command"
+tags = ["aura"]
+icon = "star"
+
+[[class]]
+id = "settler"
+name = "Settlers"
+layer = "civilian"
+domain = "land"
+tags = ["founds_city"]
+icon = "tent"
+
+[[class]]
+id = "builder"
+name = "Builders"
+layer = "civilian"
+domain = "land"
+tags = ["builds_improvements", "builds_roads"]
+icon = "hammer"
+
+[[class]]
+id = "trader"
+name = "Traders"
+layer = "civilian"
+domain = "land"
+tags = ["trades"]
+icon = "coins"
+
+[[class]]
+id = "spy"
+name = "Spies"
+layer = "civilian"
+domain = "land"
+tags = ["spy"]
+icon = "mask"
+
+[[class]]
+id = "envoy"
+name = "Envoys"
+layer = "civilian"
+domain = "land"
+tags = ["envoy", "ignores_borders"]
+icon = "scroll"
+
+[[class]]
+id = "great_person"
+name = "Great People"
+layer = "civilian"
+domain = "land"
+tags = ["great"]
+icon = "laurel"
+
+[[class]]
+id = "fighter"
+name = "Fighters"
+layer = "air"
+domain = "air"
+tree = "air"
+tags = ["intercepts", "air"]
+modifiers = [{ stat = "combat", add = 8, when = ["vs:bomber"] }]
+icon = "plane"
+
+[[class]]
+id = "bomber"
+name = "Bombers"
+layer = "air"
+domain = "air"
+tree = "air"
+tags = ["air"]
+modifiers = [{ stat = "city_damage", pct = 40 }]
+icon = "bomber"
+
+[[unit]]
+id = "warrior"
+name = "Warrior"
+class = "vanguard"
+era = 0
+cost = 30
+strength = 20
+moves = 2
+obsolete = "trains_swordsmen"
+upgrades_to = "swordsman"
+
+[[unit]]
+id = "swordsman"
+name = "Swordsman"
+class = "vanguard"
+era = 1
+cost = 75
+upkeep = 2
+strength = 32
+moves = 2
+requires = ["trains_swordsmen"]
+obsolete = "trains_longswordsmen"
+upgrades_to = "longswordsman"
+resource = "iron"
+
+[[unit]]
+id = "longswordsman"
+name = "Longswordsman"
+class = "vanguard"
+era = 2
+cost = 140
+upkeep = 3
+strength = 41
+moves = 2
+requires = ["trains_longswordsmen"]
+obsolete = "trains_musketmen"
+upgrades_to = "musketman"
+resource = "iron"
+
+[[unit]]
+id = "musketman"
+name = "Musketman"
+class = "vanguard"
+era = 3
+cost = 220
+upkeep = 4
+strength = 50
+moves = 2
+requires = ["trains_musketmen"]
+obsolete = "trains_riflemen"
+upgrades_to = "rifleman"
+
+[[unit]]
+id = "rifleman"
+name = "Rifleman"
+class = "vanguard"
+era = 4
+cost = 320
+upkeep = 5
+strength = 58
+moves = 2
+requires = ["trains_riflemen"]
+obsolete = "trains_infantry"
+upgrades_to = "infantry"
+
+[[unit]]
+id = "infantry"
+name = "Infantry"
+class = "vanguard"
+era = 5
+cost = 440
+upkeep = 6
+strength = 66
+moves = 3
+requires = ["trains_infantry"]
+
+[[unit]]
+id = "spearman"
+name = "Spearman"
+class = "pike"
+era = 0
+cost = 45
+upkeep = 1
+strength = 24
+moves = 2
+requires = ["trains_spearmen"]
+obsolete = "trains_pikemen"
+upgrades_to = "pikeman"
+
+[[unit]]
+id = "pikeman"
+name = "Pikeman"
+class = "pike"
+era = 2
+cost = 120
+upkeep = 3
+strength = 38
+moves = 2
+requires = ["trains_pikemen"]
+obsolete = "trains_at_guns"
+upgrades_to = "at_gun"
+
+[[unit]]
+id = "at_gun"
+name = "Anti-Tank Gun"
+class = "pike"
+era = 5
+cost = 400
+upkeep = 5
+strength = 63
+moves = 2
+requires = ["trains_at_guns"]
+tags = ["anti_armor"]
+
+[[unit]]
+id = "archer"
+name = "Archer"
+class = "ranged"
+era = 0
+cost = 48
+upkeep = 1
+strength = 14
+ranged = 24
+range = 2
+moves = 2
+requires = ["trains_archers"]
+obsolete = "trains_crossbowmen"
+upgrades_to = "crossbowman"
+
+[[unit]]
+id = "crossbowman"
+name = "Crossbowman"
+class = "ranged"
+era = 2
+cost = 140
+upkeep = 3
+strength = 28
+ranged = 38
+range = 2
+moves = 2
+requires = ["trains_crossbowmen"]
+obsolete = "trains_riflemen"
+upgrades_to = "field_gun"
+
+[[unit]]
+id = "field_gun"
+name = "Field Gun"
+class = "ranged"
+era = 4
+cost = 310
+upkeep = 5
+strength = 46
+ranged = 55
+range = 2
+moves = 2
+requires = ["trains_riflemen"]
+obsolete = "trains_machine_gunners"
+upgrades_to = "machine_gunner"
+
+[[unit]]
+id = "catapult"
+name = "Catapult"
+class = "siege"
+era = 1
+cost = 95
+upkeep = 2
+strength = 20
+ranged = 31
+range = 2
+moves = 2
+requires = ["trains_catapults"]
+obsolete = "trains_trebuchets"
+upgrades_to = "trebuchet"
+
+[[unit]]
+id = "cannon"
+name = "Cannon"
+class = "siege"
+era = 3
+cost = 230
+upkeep = 4
+strength = 38
+ranged = 50
+range = 2
+moves = 2
+requires = ["trains_cannons"]
+obsolete = "trains_artillery"
+upgrades_to = "artillery"
+resource = "niter"
+
+[[unit]]
+id = "artillery"
+resource = "niter"
+name = "Artillery"
+class = "siege"
+era = 4
+cost = 360
+upkeep = 6
+strength = 49
+ranged = 65
+range = 3
+moves = 2
+requires = ["trains_artillery"]
+obsolete = "trains_rocket_artillery"
+upgrades_to = "rocket_artillery"
+
+[[unit]]
+id = "scout"
+name = "Scout"
+class = "recon"
+era = 0
+cost = 24
+strength = 10
+moves = 3
+sight = 3
+obsolete = "trains_musketmen"
+upgrades_to = "ranger"
+
+[[unit]]
+id = "ranger"
+name = "Ranger"
+class = "recon"
+era = 3
+cost = 190
+upkeep = 3
+strength = 39
+ranged = 44
+range = 1
+moves = 3
+sight = 4
+requires = ["trains_musketmen"]
+
+[[unit]]
+id = "horseman"
+name = "Horseman"
+class = "cavalry"
+era = 1
+cost = 80
+upkeep = 2
+strength = 31
+moves = 4
+requires = ["trains_horsemen"]
+obsolete = "trains_knights"
+upgrades_to = "knight"
+resource = "horses"
+
+[[unit]]
+id = "knight"
+name = "Knight"
+class = "cavalry"
+era = 2
+cost = 165
+upkeep = 3
+strength = 42
+moves = 4
+requires = ["trains_knights"]
+obsolete = "trains_cuirassiers"
+upgrades_to = "cuirassier"
+resource = "horses"
+
+[[unit]]
+id = "cuirassier"
+name = "Cuirassier"
+class = "cavalry"
+era = 4
+cost = 320
+upkeep = 5
+strength = 56
+moves = 5
+requires = ["trains_cuirassiers"]
+obsolete = "trains_tanks"
+upgrades_to = "tank"
+resource = "horses"
+
+[[unit]]
+id = "tank"
+name = "Tank"
+class = "cavalry"
+era = 5
+cost = 480
+upkeep = 7
+strength = 71
+moves = 5
+requires = ["trains_tanks"]
+resource = "oil"
+tags = ["armored"]
+obsolete = "trains_modern_armor"
+upgrades_to = "modern_armor"
+
+[[unit]]
+id = "galley"
+name = "Galley"
+class = "raider"
+era = 0
+cost = 50
+upkeep = 1
+strength = 23
+moves = 3
+requires = ["trains_galleys"]
+obsolete = "trains_privateers"
+upgrades_to = "privateer"
+
+[[unit]]
+id = "privateer"
+name = "Privateer"
+class = "raider"
+era = 3
+cost = 240
+upkeep = 4
+strength = 41
+ranged = 46
+range = 1
+moves = 5
+sight = 3
+requires = ["trains_privateers"]
+obsolete = "trains_destroyers"
+upgrades_to = "destroyer"
+
+[[unit]]
+id = "longship"
+name = "War Galley"
+class = "line_ship"
+era = 1
+cost = 85
+upkeep = 2
+strength = 28
+ranged = 26
+range = 1
+moves = 3
+requires = ["trains_raiders"]
+obsolete = "trains_frigates"
+upgrades_to = "frigate"
+
+[[unit]]
+id = "caravel"
+name = "Caravel"
+class = "line_ship"
+era = 2
+cost = 150
+upkeep = 2
+strength = 36
+ranged = 33
+range = 1
+moves = 5
+sight = 3
+requires = ["trains_caravels"]
+obsolete = "trains_ironclads"
+upgrades_to = "ironclad"
+
+[[unit]]
+id = "frigate"
+name = "Frigate"
+class = "line_ship"
+era = 3
+cost = 260
+upkeep = 4
+strength = 41
+ranged = 49
+range = 2
+moves = 4
+requires = ["trains_frigates"]
+obsolete = "trains_battleships"
+upgrades_to = "battleship"
+resource = "iron"
+
+[[unit]]
+id = "ironclad"
+name = "Ironclad"
+class = "line_ship"
+era = 4
+cost = 360
+upkeep = 5
+strength = 55
+ranged = 57
+range = 2
+moves = 5
+requires = ["trains_ironclads"]
+obsolete = "trains_battleships"
+upgrades_to = "battleship"
+resource = "coal"
+
+[[unit]]
+id = "battleship"
+name = "Battleship"
+class = "line_ship"
+era = 5
+cost = 520
+upkeep = 7
+strength = 63
+ranged = 71
+range = 3
+moves = 5
+requires = ["trains_battleships"]
+resource = "oil"
+obsolete = "trains_missile_cruisers"
+upgrades_to = "missile_cruiser"
+
+[[unit]]
+id = "destroyer"
+name = "Destroyer"
+class = "line_ship"
+era = 5
+cost = 440
+upkeep = 6
+strength = 63
+ranged = 60
+range = 1
+moves = 7
+sight = 3
+requires = ["trains_destroyers"]
+resource = "oil"
+tags = ["detects"]
+
+[[unit]]
+id = "submarine"
+name = "Submarine"
+class = "submarine"
+era = 5
+cost = 430
+upkeep = 6
+strength = 50
+ranged = 68
+range = 2
+moves = 4
+requires = ["trains_submarines"]
+
+[[unit]]
+id = "carrier"
+name = "Carrier"
+class = "carrier"
+era = 5
+cost = 540
+upkeep = 7
+strength = 52
+moves = 5
+sight = 3
+requires = ["trains_carriers"]
+resource = "oil"
+
+[[unit]]
+id = "engineer"
+name = "Engineer"
+class = "engineer"
+era = 1
+cost = 80
+upkeep = 1
+moves = 2
+requires = ["trains_engineers"]
+
+[[unit]]
+id = "medic"
+name = "Medic"
+class = "medic"
+era = 2
+cost = 110
+upkeep = 2
+moves = 2
+requires = ["trains_medics"]
+
+[[unit]]
+id = "supply_train"
+name = "Supply Train"
+class = "logistics"
+era = 1
+cost = 75
+upkeep = 1
+moves = 2
+requires = ["unlocks_trade_routes"]
+
+[[unit]]
+id = "commander"
+name = "Commander"
+class = "commander"
+era = 1
+cost = 120
+upkeep = 2
+moves = 3
+requires = ["trains_commanders"]
+
+[[unit]]
+id = "aa_gun"
+name = "Anti-Air Gun"
+class = "anti_air"
+era = 5
+cost = 320
+upkeep = 4
+ranged = 70
+range = 2
+moves = 3
+requires = ["trains_anti_air"]
+
+[[unit]]
+id = "settler"
+name = "Settler"
+class = "settler"
+era = 0
+cost = 60
+moves = 2
+sight = 3
+
+[[unit]]
+id = "builder"
+name = "Builder"
+class = "builder"
+era = 0
+cost = 48
+moves = 2
+
+[[unit]]
+id = "trader"
+name = "Trader"
+class = "trader"
+era = 1
+cost = 50
+moves = 2
+requires = ["unlocks_trade_routes"]
+
+[[unit]]
+id = "spy"
+name = "Spy"
+class = "spy"
+era = 2
+cost = 130
+moves = 3
+sight = 3
+requires = ["unlocks_spy_network"]
+
+[[unit]]
+id = "envoy"
+name = "Envoy"
+class = "envoy"
+era = 1
+cost = 60
+moves = 4
+sight = 3
+requires = ["trains_envoys"]
+abilities = [{ id = "mission", name = "Diplomatic Mission", desc = "Deliver gifts and letters: +30 Influence.", effects = [{ kind = "gain_influence", amount = 30 }], in_own_city = false }]
+
+[[unit]]
+id = "fighter"
+name = "Fighter"
+class = "fighter"
+era = 5
+cost = 460
+upkeep = 6
+strength = 68
+ranged = 63
+range = 5
+moves = 6
+sight = 3
+requires = ["trains_aircraft"]
+resource = "aluminum"
+obsolete = "trains_jets"
+upgrades_to = "jet_fighter"
+
+[[unit]]
+id = "bomber"
+name = "Bomber"
+class = "bomber"
+era = 5
+cost = 500
+upkeep = 7
+strength = 60
+ranged = 74
+range = 7
+moves = 8
+sight = 3
+requires = ["trains_aircraft"]
+resource = "aluminum"
+
+[[unit]]
+id = "great_scholar"
+name = "Great Scholar"
+class = "great_person"
+cost = 1
+moves = 4
+special = true
+abilities = [{ id = "breakthrough", name = "Breakthrough", desc = "A burst of insight toward current research.", effects = [{ kind = "gain_science", amount = 220 }], in_own_city = false }]
+
+[[unit]]
+id = "great_artist"
+name = "Great Artist"
+class = "great_person"
+cost = 1
+moves = 4
+special = true
+abilities = [{ id = "masterwork", name = "Masterwork", desc = "A work that defines the age.", effects = [{ kind = "gain_culture", amount = 180 }], in_own_city = false }]
+
+[[unit]]
+id = "great_merchant"
+name = "Great Merchant"
+class = "great_person"
+cost = 1
+moves = 4
+special = true
+abilities = [{ id = "grand_deal", name = "Grand Deal", desc = "Fill the treasury in a single stroke.", effects = [{ kind = "gain_gold", amount = 320 }], in_own_city = false }]
+
+[[unit]]
+id = "great_engineer"
+name = "Great Engineer"
+class = "great_person"
+cost = 1
+moves = 4
+special = true
+abilities = [{ id = "rush", name = "Grand Works", desc = "Pour production into the city it stands in.", effects = [{ kind = "gain_production", amount = 260 }], in_own_city = true }]
+
+# Guards of the unknown fortress. Nobody can train them.
+[[unit]]
+id = "sentinel"
+name = "Sentinel"
+desc = "It has not moved in living memory. Its eyes follow you."
+class = "vanguard"
+era = 5
+cost = 1
+strength = 74
+moves = 2
+special = true
+look = "sentinel"
+
+[[unit]]
+id = "slinger"
+look = "sling"
+name = "Slinger"
+desc = "A strip of leather and a pocket full of river."
+class = "ranged"
+era = 0
+cost = 28
+strength = 9
+ranged = 17
+range = 1
+moves = 2
+requires = ["trains_slingers"]
+obsolete = "trains_archers"
+upgrades_to = "archer"
+
+[[unit]]
+id = "trebuchet"
+look = "trebuchet"
+name = "Trebuchet"
+desc = "Takes an hour to aim. Does not need to be aimed twice."
+class = "siege"
+era = 2
+cost = 160
+upkeep = 3
+strength = 24
+ranged = 40
+range = 2
+moves = 2
+requires = ["trains_trebuchets"]
+obsolete = "trains_cannons"
+upgrades_to = "cannon"
+
+[[unit]]
+id = "grenadier"
+name = "Grenadier"
+desc = "Chosen for height, kept for nerve. Strong against cities."
+class = "vanguard"
+era = 3
+cost = 255
+upkeep = 4
+strength = 52
+moves = 2
+requires = ["trains_grenadiers"]
+obsolete = "trains_riflemen"
+upgrades_to = "rifleman"
+modifiers = [{ stat = "combat", add = 6, when = ["attacking", "vs_city"] }]
+
+[[unit]]
+id = "machine_gunner"
+look = "machine_gun"
+name = "Machine Gunner"
+desc = "Holds a road with four people."
+class = "ranged"
+era = 5
+cost = 430
+upkeep = 6
+strength = 60
+ranged = 66
+range = 2
+moves = 2
+requires = ["trains_machine_gunners"]
+modifiers = [{ stat = "combat", add = 4, when = ["defending"] }]
+
+[[unit]]
+id = "rocket_artillery"
+look = "rockets"
+name = "Rocket Artillery"
+desc = "The sky screams first."
+class = "siege"
+era = 6
+cost = 620
+upkeep = 8
+strength = 56
+ranged = 78
+range = 3
+moves = 3
+requires = ["trains_rocket_artillery"]
+resource = "niter"
+
+[[unit]]
+id = "modern_armor"
+look = "modern_tank"
+name = "Main Battle Tank"
+desc = "Sixty tonnes, and it can hit a coin while driving."
+class = "cavalry"
+era = 6
+cost = 680
+upkeep = 9
+strength = 82
+moves = 5
+requires = ["trains_modern_armor"]
+resource = "oil"
+tags = ["armored"]
+
+[[unit]]
+id = "jet_fighter"
+look = "jet"
+name = "Jet Fighter"
+desc = "You see it, then it was there, then you hear it."
+class = "fighter"
+era = 6
+cost = 640
+upkeep = 8
+strength = 77
+ranged = 74
+range = 7
+moves = 9
+sight = 4
+requires = ["trains_jets"]
+resource = "aluminum"
+
+[[unit]]
+id = "missile_cruiser"
+look = "missile_ship"
+name = "Missile Cruiser"
+desc = "No guns worth mentioning. It does not need them."
+class = "line_ship"
+era = 6
+cost = 720
+upkeep = 9
+strength = 74
+ranged = 82
+range = 4
+moves = 6
+sight = 3
+requires = ["trains_missile_cruisers"]
+resource = "oil"
+tags = ["detects"]

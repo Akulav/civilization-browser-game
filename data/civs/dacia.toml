@@ -1,0 +1,126 @@
+# Kingdom of Dacia: highland defence / gold.
+id = "dacia"
+name = "Kingdom of Dacia"
+adjective = "Dacian"
+leader = "Rege Decebal"
+title = "Rege"
+archetype = "Highland Defence / Gold"
+desc = "Mountain kings, gold in every river, and a wolf that howls when the wind fills its throat."
+trait_name = "Children of the Wolf"
+trait_desc = "+4 strength on rough ground, city strength +3, +10% Gold, +1 Production in every city."
+color = "#3f7f52"
+color2 = "#e9e2c4"
+motif = "chevrons"
+style = "timber"
+roof = "#6a5a40"
+temper = "Proud and patient. Forgives nothing, retreats uphill, and always comes back down."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#7d1420' d='M0 0h30v20H0z'/><path fill='#5c0d17' d='M0 0h30v3H0zM0 17h30v3H0z'/><path fill='none' stroke='#e2b33f' stroke-width='2.1' stroke-linecap='round' d='M12.500 9c4-3 6 4 9 1.500S25 6 27 8'/><path fill='#efe7cf' stroke='#2a1410' stroke-width='.4' d='M13.500 5.200l-2-2.200-.4 2.200C8.500 5.400 6.500 7 3.200 9.200l.6 1.500 3.200-.5-3 1.900.6 1.300c3 .4 6-.2 8-1.800 1.600-1.300 2.100-3.900.9-6.400z'/><circle cx='9.600' cy='8' r='.65' fill='#7d1420'/></svg>"
+modifiers = [{ stat = "combat", add = 4, when = ["rough"] }, { stat = "city_strength", add = 3 }, { stat = "gold", pct = 10 }, { stat = "production", add = 1 }]
+cities = ["Sarmizegetusa", "Apulon", "Napoca", "Buridava", "Porolissum", "Drobeta", "Argedava", "Piroboridava", "Cumidava", "Costesti", "Tibiscum", "Petrodava", "Sucidava", "Ziridava"]
+
+[bias]
+hills = 22
+river = 6
+terrains = { grassland = 2, plains = 1 }
+features = { forest = 4 }
+
+[personality]
+expansion = 55
+military = 70
+science = 40
+culture = 50
+gold = 65
+espionage = 30
+naval = 10
+aggression = 45
+loyalty = 85
+# Extra liking for these unit classes when raising an army.
+army = { vanguard = 35, ranged = 10 }
+
+[voice]
+hello = "Welcome to the mountains. Mind the wolves; they are ours."
+war = "You climbed all this way to die? Then hear the Draco howl."
+peace = "Enough blood in the snow. Go home, and we will let you."
+fall = "The mountain falls, but it does not kneel."
+triumph = "Even the emperor pays Dacia now."
+
+[music]
+scale = [0, 2, 3, 6, 7, 9, 10]
+root = 147
+beat = 600
+lead = "pipe"
+drone = true
+pulse = [3, 0, 1, 2, 0, 2, 1, 0]
+theme = [[4, 5, 4, 3, 2, 3, 4, -1], [2, 3, 2, 1, 0, -1, 0, -1]]
+
+[flavor.archery]
+name = "Hill Hunting"
+desc = "The boar is faster than you. The arrow is not."
+
+[flavor.writing]
+name = "Sanctuary Marks"
+desc = "Names of kings pressed into wet clay."
+
+[flavor.iron_working]
+name = "Curved Iron"
+desc = "A blade that bends around a shield."
+
+[[replace]]
+id = "apuseni_gold"
+base = "mining"
+name = "Gold of the Apuseni"
+desc = "Replaces Mining. The rivers run with gold: +6% Gold."
+icon = "mining"
+cost = 30
+grants = ["builds_mines", "builds_quarries"]
+modifiers = [{ stat = "gold", pct = 6 }]
+
+[[branch]]
+id = "zalmoxian_rites"
+name = "Rites of Zalmoxis"
+desc = "Death is only a journey: war weariness -20%, +1 loyalty."
+icon = "philosophy"
+era = 1
+cost = 100
+prereqs = ["writing"]
+modifiers = [{ stat = "war_weariness", pct = -20 }, { stat = "loyalty", add = 1 }]
+
+[[branch]]
+id = "orastie_strongholds"
+name = "Orăștie Strongholds"
+desc = "A ring of fortresses: +5 city strength, +3 strength in your own land."
+icon = "castles"
+era = 2
+cost = 210
+prereqs = ["engineering"]
+modifiers = [{ stat = "city_strength", add = 5 }, { stat = "combat", add = 3, when = ["friendly_land"] }]
+
+[[unit]]
+id = "falxman"
+name = "Falxman"
+look = "falx"
+class = "vanguard"
+desc = "A two-handed sickle that reaches over shields: +7 against other infantry when attacking."
+era = 1
+cost = 78
+upkeep = 2
+strength = 33
+moves = 2
+requires = ["trains_swordsmen"]
+obsolete = "trains_longswordsmen"
+upgrades_to = "longswordsman"
+resource = "iron"
+replaces = "swordsman"
+modifiers = [{ stat = "combat", add = 7, when = ["attacking", "vs:vanguard"] }]
+
+[[building]]
+id = "murus_dacicus"
+name = "Murus Dacicus"
+desc = "Replaces the Walls. Two stone faces packed with timber and earth: tougher and cheaper."
+kind = "building"
+era = 0
+cost = 60
+requires = ["builds_walls"]
+replaces = "walls"
+walls = 105
+modifiers = [{ stat = "city_strength", add = 7 }, { stat = "loyalty", add = 1 }]

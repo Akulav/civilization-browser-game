@@ -1,0 +1,218 @@
+# Used by any season that does not set its own `turns`.
+season_length = 14
+
+# Omens: chance per thousand each turn, first turn, and the quiet between two of them.
+omen_per_1000 = 22
+omen_from = 18
+omen_gap = 24
+
+[[season]]
+id = "spring"
+name = "Spring"
+sight = 0
+food_pct = 100
+tint = "#b7e08a"
+[[season]]
+id = "summer"
+name = "Summer"
+sight = 0
+food_pct = 110
+harsh_terrains = ["desert"]
+tint = "#ffe39a"
+[[season]]
+id = "autumn"
+name = "Autumn"
+sight = 0
+food_pct = 105
+tint = "#eaa765"
+[[season]]
+id = "winter"
+name = "Winter"
+turns = 16
+sight = -1
+rough_move_cost = 50
+food_pct = 85
+harsh_terrains = ["tundra", "snow"]
+tint = "#cfe4f2"
+
+[[disaster]]
+id = "flood"
+name = "Flood"
+desc = "The river takes the low fields, and leaves them richer."
+chance_per_1000 = 45
+seasons = ["spring"]
+site = "river"
+radius = 1
+unit_damage = 20
+pop_loss = 1
+pillage_pct = 60
+fertility = true
+mitigation_tag = "flood_control"
+mitigation_pct = 90
+[[disaster]]
+id = "storm"
+name = "Great Storm"
+desc = "Ships founder and roofs fly."
+chance_per_1000 = 35
+seasons = ["autumn", "winter"]
+site = "coast"
+radius = 2
+unit_damage = 30
+pillage_pct = 35
+city_damage = 25
+mitigation_tag = "storm_shelter"
+mitigation_pct = 75
+[[disaster]]
+id = "plague"
+name = "Plague"
+desc = "The bells do not stop."
+chance_per_1000 = 25
+seasons = ["summer"]
+site = "city"
+radius = 1
+unit_damage = 15
+pop_loss = 2
+mitigation_tag = "sanitation"
+mitigation_pct = 80
+[[disaster]]
+id = "earthquake"
+name = "Earthquake"
+desc = "The hills shrug."
+chance_per_1000 = 18
+site = "hills"
+radius = 2
+unit_damage = 15
+pillage_pct = 50
+city_damage = 60
+mitigation_tag = "quake_proof"
+mitigation_pct = 70
+
+# Weather drifts over the map and touches everyone beneath it alike. `chance_per_1000` is for a map
+# of 2000 tiles and grows with it. `ranged` is added to the strength of shots fired from under it.
+[[weather]]
+id = "rain"
+name = "Steady Rain"
+desc = "The fields drink and the archers swear."
+chance_per_1000 = 170
+seasons = ["spring", "summer", "autumn"]
+terrains = ["grassland", "plains", "coast", "ocean"]
+radius = 3
+turns = [4, 8]
+ranged = -2
+food_pct = 110
+[[weather]]
+id = "thunderstorm"
+name = "Thunderstorm"
+desc = "The sky tears open over the hills."
+chance_per_1000 = 95
+seasons = ["spring", "summer", "autumn"]
+terrains = ["grassland", "plains", "coast", "ocean"]
+radius = 3
+turns = [3, 5]
+sight = -1
+move_cost = 25
+ranged = -5
+unit_damage = 3
+[[weather]]
+id = "blizzard"
+name = "Blizzard"
+desc = "White above, white below, and no road between."
+chance_per_1000 = 150
+seasons = ["winter"]
+terrains = ["tundra", "snow", "grassland", "plains"]
+radius = 4
+turns = [3, 7]
+sight = -2
+move_cost = 50
+ranged = -6
+unit_damage = 5
+food_pct = 85
+[[weather]]
+id = "sandstorm"
+name = "Sandstorm"
+desc = "A brown wall, a mile high, and it hums."
+chance_per_1000 = 110
+terrains = ["desert"]
+radius = 3
+turns = [2, 5]
+sight = -2
+move_cost = 50
+ranged = -6
+unit_damage = 4
+[[weather]]
+id = "fog"
+name = "Sea Fog"
+desc = "Bells in the distance. Then no distance."
+chance_per_1000 = 120
+seasons = ["spring", "autumn", "winter"]
+terrains = ["coast", "ocean", "grassland"]
+radius = 3
+turns = [2, 5]
+sight = -1
+ranged = -3
+
+# Signs in the sky. Rare, brief, and the same for everyone.
+[[omen]]
+id = "eclipse"
+name = "Eclipse"
+desc = "The sun goes out at noon. Every army in the world stands still for a moment."
+weight = 5
+turns = 2
+sight = -1
+modifiers = [{ stat = "happiness", add = -1 }, { stat = "influence", pct = 40 }, { stat = "combat", add = -3, when = ["attacking"] }]
+[[omen]]
+id = "comet"
+name = "The Long-Tailed Star"
+desc = "It hangs in the east every night, and everybody agrees that it means something."
+weight = 4
+turns = 6
+modifiers = [{ stat = "great_points", pct = 40 }, { stat = "science", pct = 6 }]
+[[omen]]
+id = "blood_moon"
+name = "Blood Moon"
+desc = "Dogs will not go outside. Soldiers sharpen things that are already sharp."
+weight = 3
+turns = 3
+modifiers = [{ stat = "combat", add = 3, when = ["attacking"] }, { stat = "loyalty", add = -2 }]
+[[omen]]
+id = "star_rain"
+name = "Rain of Stars"
+desc = "Thousands of them, silent. Nobody on earth is asleep."
+weight = 4
+turns = 3
+modifiers = [{ stat = "culture", pct = 15 }, { stat = "happiness", add = 1 }]
+[[omen]]
+id = "aurora"
+name = "The Dancing Lights"
+desc = "Green fire from one horizon to the other, further south than anyone remembers."
+weight = 4
+turns = 4
+sight = 1
+modifiers = [{ stat = "culture", pct = 8 }, { stat = "loyalty", add = 1 }]
+
+# Ruins and relics found by exploring units.
+[[site]]
+id = "hoard"
+name = "Buried Hoard"
+weight = 30
+effects = [{ kind = "gain_gold", amount = 60 }]
+[[site]]
+id = "tablets"
+name = "Clay Tablets"
+weight = 22
+effects = [{ kind = "gain_science", amount = 25 }]
+[[site]]
+id = "relic"
+name = "Forgotten Relic"
+weight = 22
+effects = [{ kind = "gain_culture", amount = 22 }, { kind = "gain_influence", amount = 8 }]
+[[site]]
+id = "survivors"
+name = "Lost Villagers"
+weight = 14
+effects = [{ kind = "city_growth", amount = 1 }]
+[[site]]
+id = "old_maps"
+name = "Old Maps"
+weight = 16
+effects = [{ kind = "reveal_map", amount = 6 }]

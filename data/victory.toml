@@ -1,0 +1,61 @@
+# Each condition's `kind` is a handler in sim_core::victory. Hosts can toggle conditions per match.
+[score]
+per_city = 5
+per_pop = 1
+per_tech = 2
+per_civic = 9
+per_wonder = 8
+per_100_culture = 1
+per_kill = 1
+
+[[condition]]
+id = "science"
+name = "Starward"
+kind = "project_steps"
+desc = "Complete all three stages of the Starward project."
+enabled = true
+params = { steps = 3 }
+[[condition]]
+id = "culture"
+name = "Cultural Hegemony"
+kind = "culture_dominance"
+desc = "Accumulate enough Culture and out-create every rival by more than half again."
+enabled = true
+params = { minimum = 29000, lead_pct = 170 }
+hold_turns = 5
+[[condition]]
+id = "domination"
+name = "Domination"
+kind = "capitals"
+desc = "Hold every original capital."
+enabled = true
+params = { pct = 100 }
+[[condition]]
+id = "economic"
+name = "Economic Primacy"
+kind = "economy"
+desc = "Earn a fortune over the ages and hold a treasury to match."
+enabled = true
+params = { lifetime_gold = 30000, treasury = 6000, routes = 6 }
+hold_turns = 5
+[[condition]]
+id = "diplomatic"
+name = "World Leader"
+kind = "diplomatic_points"
+desc = "Earn Diplomatic points through the World Congress and city-states."
+enabled = true
+params = { points = 36 }
+[[condition]]
+id = "ideological"
+name = "One Creed"
+kind = "creed"
+desc = "Most of the world's citizens follow your religion or live under your ideology."
+enabled = true
+params = { pct = 75, min_turn = 130 }
+hold_turns = 10
+[[condition]]
+id = "score"
+name = "Legacy"
+kind = "score"
+desc = "Highest score when the last turn ends."
+enabled = true

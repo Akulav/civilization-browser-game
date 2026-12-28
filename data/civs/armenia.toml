@@ -1,0 +1,127 @@
+# Kingdom of Armenia: culture / heritage.
+id = "armenia"
+name = "Kingdom of Armenia"
+adjective = "Armenian"
+leader = "Tigran the Great"
+title = "Arka"
+archetype = "Culture / Heritage"
+desc = "A stone country between empires that outlived all of them by writing everything down."
+trait_name = "Kingdom on the Heights"
+trait_desc = "+5% Culture, +1 loyalty, +10% loyalty pressure on neighbours."
+color = "#8a3fa6"
+color2 = "#ffd9a0"
+motif = "orbits"
+style = "conical"
+roof = "#b0503a"
+temper = "Dignified and long of memory. Will plant an apricot tree in the ruins and wait."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#a3152c' d='M0 0h30v20H0z'/><path fill='none' stroke='#eec05a' stroke-width='.7' stroke-dasharray='1.400 .9' d='M1.300 1.300h27.400v17.400H1.300z'/><path fill='#eec05a' d='M15.00 5.20 L15.97 7.46 L18.25 6.55 L17.34 8.83 L19.60 9.80 L17.34 10.77 L18.25 13.05 L15.97 12.14 L15.00 14.40 L14.03 12.14 L11.75 13.05 L12.66 10.77 L10.40 9.80 L12.66 8.83 L11.75 6.55 L14.03 7.46 z'/><circle cx='15' cy='9.800' r='1.300' fill='#a3152c'/><g fill='#eec05a'><path id='a' d='M4 13.500c.3-2 .9-3.200 2-4.200-.2-1.200.1-2.300 1.200-2.700.6-.2 1.200 0 1.500.4l1 .2-.9.5c.1 1.400.6 2.300.5 3.700-.1 1.200-.8 1.900-1.900 2.200l.2 1.500h1v.6H6.300l-.3-2c-.7.1-1.300 0-2-.2z'/><path transform='matrix(-1 0 0 1 30 0)' d='M4 13.500c.3-2 .9-3.200 2-4.200-.2-1.200.1-2.300 1.200-2.700.6-.2 1.200 0 1.500.4l1 .2-.9.5c.1 1.400.6 2.300.5 3.700-.1 1.200-.8 1.900-1.900 2.200l.2 1.500h1v.6H6.300l-.3-2c-.7.1-1.300 0-2-.2z'/></g></svg>"
+modifiers = [{ stat = "culture", pct = 5 }, { stat = "loyalty", add = 1 }, { stat = "pressure", pct = 10 }]
+cities = ["Tigranakert", "Artashat", "Ani", "Dvin", "Armavir", "Van", "Kars", "Vagharshapat", "Yervandashat", "Garni", "Gyumri", "Tatev", "Sis", "Mush"]
+
+[bias]
+hills = 16
+river = 4
+features = { forest = 1 }
+terrains = { plains = 2, grassland = 1 }
+
+[personality]
+expansion = 55
+military = 55
+science = 55
+culture = 80
+gold = 50
+espionage = 35
+naval = 5
+aggression = 35
+loyalty = 90
+# Extra liking for these unit classes when raising an army.
+army = { cavalry = 30, pike = 20 }
+
+[voice]
+hello = "Come in from the wind. Bread first, then politics."
+war = "We were a kingdom when your capital was a sheepfold. Shall we compare endings?"
+peace = "Then let the stones rest. They have seen worse, and so have we."
+fall = "We have lost cities before. We have never lost the alphabet."
+triumph = "King of kings, they say. My mother will be impressed."
+
+[music]
+scale = [0, 1, 4, 5, 7, 8, 10]
+root = 139
+beat = 720
+lead = "duduk"
+drone = true
+pulse = [2, 0, 0, 1, 0, 0, 1, 0]
+theme = [[4, -1, 3, 4, 5, -1, 4, 3], [2, -1, 1, 2, 0, -1, -1, -1]]
+
+[flavor.pottery]
+name = "Areni Wine Jars"
+desc = "The oldest cellar in the world, and still a good year."
+
+[flavor.masonry]
+name = "Volcanic Tuff"
+desc = "Pink stone, cut like cheese, hard as law."
+
+[flavor.education]
+name = "Gladzor"
+
+[[replace]]
+id = "khachkars"
+base = "philosophy"
+name = "Khachkar Carving"
+desc = "Replaces Philosophy. No two stones alike: +1 Culture in every city with a Vank."
+icon = "philosophy"
+cost = 98
+grants = ["unlocks_religion", "builds_temples"]
+modifiers = [{ stat = "culture", add = 1, when = ["building:vank"] }]
+
+[[branch]]
+id = "mesropian_script"
+name = "Mesropian Script"
+desc = "Thirty-six letters against forgetting: +4% Culture."
+icon = "writing"
+era = 1
+cost = 105
+prereqs = ["writing"]
+modifiers = [{ stat = "culture", pct = 4 }]
+
+[[branch]]
+id = "silk_caravans"
+name = "Silk Road Caravans"
+desc = "Every road goes through someone's mountains: +1 trade route."
+icon = "currency"
+era = 2
+cost = 210
+prereqs = ["currency"]
+modifiers = [{ stat = "trade_capacity", add = 1 }]
+
+[[unit]]
+id = "ayrudzi"
+name = "Ayrudzi"
+look = "cataphract"
+class = "cavalry"
+desc = "Noble horsemen in scale armour, rider and horse alike: stronger but slower than a Horseman."
+era = 1
+cost = 88
+upkeep = 2
+strength = 34
+moves = 3
+requires = ["trains_horsemen"]
+obsolete = "trains_knights"
+upgrades_to = "knight"
+resource = "horses"
+replaces = "horseman"
+modifiers = [{ stat = "combat", add = 3, when = ["attacking", "open"] }]
+
+[[building]]
+id = "vank"
+name = "Vank"
+desc = "Replaces the Temple. A monastery on a cliff, with a scriptorium that never sleeps."
+kind = "building"
+era = 1
+cost = 90
+upkeep = 1
+requires = ["builds_temples"]
+replaces = "temple"
+yields = { culture = 2, influence = 1 }
+modifiers = [{ stat = "happiness", add = 1 }, { stat = "doctrine_pressure", pct = 75 }]
+tags = ["temple"]

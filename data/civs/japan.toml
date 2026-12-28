@@ -1,0 +1,123 @@
+# Tokugawa Shogunate: discipline / heritage.
+id = "japan"
+name = "Tokugawa Shogunate"
+adjective = "Japanese"
+leader = "Shogun Tokugawa Ieyasu"
+title = "Shogun"
+archetype = "Discipline / Heritage"
+desc = "Patience taught as a martial art, and gardens raked before every battle."
+trait_name = "Way of the Warrior"
+trait_desc = "Wounded units +4 strength, +10% Culture, +20% unit experience, +1 Production in every city."
+color = "#c2487a"
+color2 = "#fff1f4"
+motif = "diamonds"
+style = "pagoda"
+roof = "#5f7088"
+temper = "Waits for the cuckoo to sing. Has already bought the tree it will sit in."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#1d2445' d='M0 0h30v20H0z'/><circle cx='15' cy='10' r='7.200' fill='none' stroke='#e9c668' stroke-width='.9'/><g fill='#e9c668' stroke='#1d2445' stroke-width='.35'><path transform='rotate(0 15 10)' d='M15 9.300c-2.500-.3-3.300-2-2.700-3.700.8.200 1-.1 1.200-.7.600.3 1 .1 1.500-.9.500 1 .9 1.200 1.500.9.200.6.400.9 1.200.7.600 1.700-.2 3.400-2.700 3.700zM15 5.200v3.600M13.600 6.200l1.400 2M16.400 6.200l-1.400 2'/><path transform='rotate(120 15 10)' d='M15 9.300c-2.500-.3-3.300-2-2.700-3.700.8.200 1-.1 1.200-.7.600.3 1 .1 1.500-.9.500 1 .9 1.200 1.500.9.200.6.400.9 1.200.7.600 1.700-.2 3.400-2.700 3.700zM15 5.200v3.600M13.600 6.200l1.400 2M16.400 6.200l-1.400 2'/><path transform='rotate(240 15 10)' d='M15 9.300c-2.500-.3-3.300-2-2.700-3.700.8.200 1-.1 1.200-.7.600.3 1 .1 1.500-.9.500 1 .9 1.200 1.500.9.200.6.400.9 1.200.7.600 1.700-.2 3.400-2.700 3.700zM15 5.200v3.600M13.600 6.200l1.400 2M16.400 6.200l-1.400 2'/></g></svg>"
+modifiers = [{ stat = "combat", add = 4, when = ["wounded_self"] }, { stat = "culture", pct = 10 }, { stat = "xp", pct = 20 }, { stat = "production", add = 1 }]
+cities = ["Edo", "Kyoto", "Osaka", "Nagoya", "Sendai", "Nara", "Hiroshima", "Kanazawa", "Nagasaki", "Kamakura", "Himeji", "Kagoshima", "Matsumoto", "Niigata"]
+
+[bias]
+coast = 22
+hills = 5
+features = { forest = 3 }
+
+[personality]
+expansion = 45
+military = 75
+science = 55
+culture = 75
+gold = 50
+espionage = 45
+naval = 40
+aggression = 40
+loyalty = 85
+# Extra liking for these unit classes when raising an army.
+army = { vanguard = 45, ranged = 15 }
+
+[voice]
+hello = "Please, sit. The tea is almost ready, and so are we."
+war = "The blossom falls once. Be there when it does."
+peace = "The sword returns to its sheath. It prefers it there."
+fall = "A leaf falls. The tree does not mourn it."
+triumph = "I waited. That was the whole strategy."
+
+[music]
+scale = [0, 1, 5, 7, 8]
+root = 147
+beat = 700
+lead = "koto"
+drone = false
+pulse = [3, 0, 0, 0, 2, 0, 0, 1]
+theme = [[4, -1, 3, 2, 3, -1, 2, 1], [0, -1, 1, 2, 0, -1, -1, -1]]
+
+[flavor.philosophy]
+name = "Zen"
+desc = "What was your face before your parents were born?"
+
+[flavor.castles]
+name = "White Heron Keeps"
+
+[flavor.railroad]
+name = "Shinkansen Dreams"
+
+[[replace]]
+id = "tamahagane"
+base = "steel"
+name = "Tamahagane"
+desc = "Replaces Steel. Folded until it has a grain like water: infantry +2 strength."
+icon = "steel"
+cost = 235
+grants = ["trains_longswordsmen"]
+modifiers = [{ stat = "combat", add = 2, when = ["class:vanguard"] }]
+
+[[branch]]
+id = "bushido"
+name = "Bushidō"
+desc = "A code worth the trouble: +1 loyalty, war weariness -15%."
+icon = "iron_working"
+era = 2
+cost = 205
+prereqs = ["iron_working"]
+modifiers = [{ stat = "loyalty", add = 1 }, { stat = "war_weariness", pct = -15 }]
+
+[[branch]]
+id = "sakoku"
+name = "Sakoku"
+desc = "Closed ports, open theatres: +8% Culture, spies are caught more often."
+icon = "compass"
+era = 3
+cost = 400
+prereqs = ["compass", "bushido"]
+modifiers = [{ stat = "culture", pct = 8 }, { stat = "spy_defense", add = 20 }]
+
+[[unit]]
+id = "samurai"
+name = "Samurai"
+look = "samurai"
+class = "vanguard"
+desc = "Fights better the worse it gets: +5 when wounded."
+era = 2
+cost = 145
+upkeep = 2
+strength = 43
+moves = 2
+requires = ["trains_longswordsmen"]
+obsolete = "trains_musketmen"
+upgrades_to = "musketman"
+resource = "iron"
+replaces = "longswordsman"
+modifiers = [{ stat = "combat", add = 5, when = ["wounded_self"] }]
+
+[[building]]
+id = "dojo"
+name = "Dōjō"
+desc = "Replaces the Barracks. Trains soldiers and manners alike."
+kind = "district"
+era = 0
+cost = 58
+replaces = "barracks"
+requires = ["builds_barracks"]
+yields = { production = 2, culture = 2 }
+modifiers = [{ stat = "xp", pct = 40 }, { stat = "loyalty", add = 1 }, { stat = "city_strength", add = 2 }]

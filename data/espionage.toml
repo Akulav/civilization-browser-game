@@ -1,0 +1,79 @@
+# success/detect/capture are base per-cent odds before spy level, city defence and counter-spies.
+# detect: chance the target learns who did it. capture: chance a FAILED spy is caught.
+names = ["Wren", "Cipher", "Marlowe", "Vesper", "Ash", "Linden", "Quill", "Sable", "Onyx", "Tamsin", "Rook", "Ember", "Lark", "Moth", "Slate", "Juno"]
+
+[[mission]]
+id = "gather_intel"
+name = "Gather Intelligence"
+desc = "Reveals the city and its surroundings, its production and treasury."
+turns = 2
+success = 90
+detect = 5
+capture = 10
+cooldown = 0
+effects = [{ kind = "reveal_city", amount = 10 }]
+[[mission]]
+id = "siphon_funds"
+name = "Siphon Funds"
+desc = "Steal gold from the treasury."
+turns = 4
+success = 65
+detect = 30
+capture = 25
+cooldown = 2
+grievance = 8
+effects = [{ kind = "steal_gold", amount = 25 }]
+[[mission]]
+id = "steal_tech"
+name = "Steal Technology"
+desc = "Copy a technology the target knows and you do not."
+turns = 6
+success = 50
+detect = 40
+capture = 35
+cooldown = 4
+grievance = 15
+effects = [{ kind = "steal_tech", amount = 60 }]
+[[mission]]
+id = "sabotage_production"
+name = "Sabotage Production"
+desc = "Destroy the city's current production."
+turns = 4
+success = 58
+detect = 35
+capture = 35
+cooldown = 3
+grievance = 12
+effects = [{ kind = "sabotage_production", amount = 100 }]
+[[mission]]
+id = "sabotage_district"
+name = "Sabotage Works"
+desc = "Pillage improvements around the city and breach its walls."
+turns = 5
+success = 50
+detect = 45
+capture = 40
+cooldown = 4
+grievance = 15
+effects = [{ kind = "pillage_around", amount = 2 }, { kind = "damage_walls", amount = 80 }]
+[[mission]]
+id = "incite_unrest"
+name = "Incite Unrest"
+desc = "Collapse the city's loyalty."
+turns = 6
+success = 48
+detect = 45
+capture = 40
+cooldown = 5
+grievance = 18
+effects = [{ kind = "loyalty", amount = -22 }]
+[[mission]]
+id = "counter_intel"
+name = "Counter-Intelligence"
+desc = "Guard one of your own cities against enemy spies."
+turns = 0
+success = 100
+detect = 0
+capture = 0
+cooldown = 0
+defensive = true

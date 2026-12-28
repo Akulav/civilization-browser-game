@@ -1,0 +1,263 @@
+# Each node sits on one track and follows the node before it on that track. `track` is the row it is
+# drawn on; `prereqs` stays the only rule. Extra prerequisites are rare on purpose.
+tracks = ["Society", "Government", "Defence and diplomacy"]
+# Civic tree, driven by Culture. Same schema as techs, shared by every civ.
+required_caps = ["unlocks_open_borders", "unlocks_alliances", "unlocks_congress", "unlocks_ideology"]
+
+[[node]]
+id = "code_of_laws"
+name = "Code of Laws"
+desc = "What was only ever remembered is now written down, and it applies to you too."
+icon = "code_of_laws"
+era = 0
+cost = 30
+track = 1
+grants = ["builds_palace_works", "asks_justice"]
+modifiers = [{ stat = "loyalty", add = 1 }]
+
+[[node]]
+id = "craftsmanship"
+name = "Craftsmanship"
+desc = "A mark on the bottom of the pot, so that everyone knows whose fault it is."
+icon = "craftsmanship"
+era = 0
+cost = 60
+track = 1
+prereqs = ["code_of_laws"]
+grants = ["casus_border"]
+modifiers = [{ stat = "production", add = 2, when = ["capital"] }]
+
+[[node]]
+id = "foreign_trade"
+name = "Foreign Trade"
+desc = "Somebody over the hill has what you lack, and is thinking the same about you."
+icon = "foreign_trade"
+era = 0
+cost = 65
+track = 0
+prereqs = ["code_of_laws"]
+grants = ["unlocks_open_borders", "asks_strangers"]
+modifiers = [{ stat = "trade_capacity", add = 1 }]
+
+[[node]]
+id = "early_empire"
+name = "Early Empire"
+desc = "The day you rule people whose names you will never learn."
+icon = "early_empire"
+era = 1
+cost = 130
+track = 1
+prereqs = ["craftsmanship"]
+grants = ["trains_envoys", "asks_land"]
+modifiers = [{ stat = "happiness", add = 1 }, { stat = "settler_cost", pct = -10 }]
+
+[[node]]
+id = "military_tradition"
+name = "Military Tradition"
+desc = "Songs about the last war, written by those who missed it."
+icon = "military_tradition"
+era = 1
+cost = 140
+track = 2
+prereqs = ["code_of_laws"]
+grants = ["trains_commanders", "asks_service"]
+modifiers = [{ stat = "xp", pct = 15 }]
+
+[[node]]
+id = "drama"
+name = "Drama and Poetry"
+desc = "A whole city, sitting in the dark together, crying about somebody who never existed."
+icon = "drama"
+era = 1
+cost = 150
+track = 0
+prereqs = ["foreign_trade"]
+grants = ["builds_amphitheatres"]
+modifiers = [{ stat = "culture", add = 2, when = ["capital"] }]
+
+[[node]]
+id = "defensive_leagues"
+name = "Defensive Leagues"
+desc = "An attack on one. You know the rest."
+icon = "defensive_leagues"
+era = 1
+cost = 180
+track = 2
+prereqs = ["military_tradition"]
+grants = ["unlocks_defensive_pacts", "casus_reconquest"]
+
+[[node]]
+id = "feudalism"
+name = "Feudalism"
+desc = "Everyone kneels to somebody, and somebody holds the land for everyone."
+icon = "feudalism"
+era = 2
+cost = 290
+track = 1
+prereqs = ["early_empire"]
+grants = ["unlocks_vassalage", "asks_lords"]
+modifiers = [{ stat = "unit_upkeep", pct = -10 }]
+
+[[node]]
+id = "guilds"
+name = "Guilds"
+desc = "Seven years to become a baker. It is very good bread."
+icon = "guilds"
+era = 2
+cost = 310
+track = 0
+prereqs = ["drama"]
+grants = ["unlocks_research_agreements", "asks_hours"]
+modifiers = [{ stat = "trade_capacity", add = 1 }]
+
+[[node]]
+id = "divine_right"
+name = "Divine Right"
+desc = "You were chosen. Do not ask to see the ballot."
+icon = "divine_right"
+era = 2
+cost = 350
+track = 1
+prereqs = ["feudalism"]
+grants = ["casus_holy_war", "asks_altar"]
+modifiers = [{ stat = "loyalty", add = 2 }]
+
+[[node]]
+id = "humanism"
+name = "Humanism"
+desc = "What a piece of work, said the painter, and started with the hands."
+icon = "humanism"
+era = 3
+cost = 540
+track = 0
+prereqs = ["guilds"]
+grants = ["builds_museums", "asks_press"]
+modifiers = [{ stat = "great_points", pct = 25 }]
+
+[[node]]
+id = "exploration"
+name = "Exploration"
+desc = "The edge of the map is not the edge of the world. It is the edge of the map."
+icon = "exploration"
+era = 3
+cost = 600
+track = 0
+prereqs = ["humanism"]
+grants = ["forms_corps", "asks_horizon"]
+modifiers = [{ stat = "trade_capacity", add = 1 }]
+
+[[node]]
+id = "diplomatic_service"
+name = "Diplomatic Service"
+desc = "Paid professionals who can say no for eleven hours without using the word."
+icon = "diplomatic_service"
+era = 3
+cost = 560
+track = 2
+prereqs = ["defensive_leagues"]
+grants = ["unlocks_alliances", "unlocks_congress", "casus_protect"]
+modifiers = [{ stat = "influence", add = 2, when = ["capital"] }]
+
+[[node]]
+id = "enlightenment"
+name = "The Enlightenment"
+desc = "Coffee, pamphlets, and the dangerous idea that anyone may ask why."
+icon = "science"
+era = 3
+cost = 620
+track = 1
+prereqs = ["divine_right", "humanism"]
+modifiers = [{ stat = "science", pct = 6 }, { stat = "great_points", pct = 15 }]
+
+[[node]]
+id = "constitution"
+name = "The Constitution"
+desc = "The first law about what the law itself may not do."
+icon = "code_of_laws"
+era = 4
+cost = 900
+track = 1
+prereqs = ["enlightenment"]
+modifiers = [{ stat = "happiness", add = 2 }, { stat = "gold", pct = 5 }]
+
+[[node]]
+id = "nationalism"
+name = "Nationalism"
+desc = "A flag, a song, and a border drawn by a man with a ruler."
+icon = "nationalism"
+era = 4
+cost = 980
+track = 1
+prereqs = ["constitution"]
+grants = ["casus_retaliation", "asks_tongue"]
+modifiers = [{ stat = "loyalty", add = 2 }]
+
+[[node]]
+id = "labour"
+name = "The Labour Question"
+desc = "They built all of it. They would like to discuss that."
+icon = "hammer"
+era = 4
+cost = 940
+track = 0
+prereqs = ["exploration"]
+grants = ["asks_children"]
+modifiers = [{ stat = "production", pct = 5 }]
+
+[[node]]
+id = "ideology"
+name = "Ideology"
+desc = "Three answers to the same question, and each of them has an army."
+icon = "ideology"
+era = 4
+cost = 1080
+track = 2
+prereqs = ["nationalism", "diplomatic_service"]
+grants = ["unlocks_ideology", "casus_ideology"]
+
+[[node]]
+id = "suffrage"
+name = "Universal Suffrage"
+desc = "Every voice counts. It takes most of the night."
+icon = "people"
+era = 5
+cost = 1500
+track = 0
+prereqs = ["labour", "nationalism"]
+modifiers = [{ stat = "happiness", add = 2 }, { stat = "culture", pct = 8 }]
+
+[[node]]
+id = "mobilization"
+name = "Mobilization"
+desc = "Every timetable in the country, rewritten for one week in August."
+icon = "mobilization"
+era = 5
+cost = 1450
+track = 2
+prereqs = ["ideology"]
+grants = ["forms_armies", "asks_emergency"]
+modifiers = [{ stat = "unit_cost", pct = -10 }]
+
+[[node]]
+id = "mass_media"
+name = "Mass Media"
+desc = "Everybody hears it at the same moment. Nobody hears the same thing."
+icon = "mass_media"
+era = 5
+cost = 1600
+track = 0
+prereqs = ["suffrage"]
+grants = ["builds_stadiums", "asks_airwaves"]
+modifiers = [{ stat = "pressure", pct = 20 }]
+
+[[node]]
+id = "global_accords"
+name = "Global Accords"
+desc = "Two hundred signatures under one sentence. It took eleven years to agree on the comma."
+icon = "global_accords"
+era = 6
+cost = 2500
+track = 1
+prereqs = ["mobilization", "mass_media"]
+grants = ["builds_world_forum", "asks_tomorrow"]
+modifiers = [{ stat = "congress_votes", add = 3 }]

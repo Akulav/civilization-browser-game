@@ -1,0 +1,124 @@
+# Kingdom of Norway: sea raiders / exploration.
+id = "norse"
+name = "Kingdom of Norway"
+adjective = "Norse"
+leader = "Harald Hardrada"
+title = "King"
+archetype = "Sea Raiders / Exploration"
+desc = "Farmers for eight months of the year. It is the other four people talk about."
+trait_name = "Roads of the Whale"
+trait_desc = "Ships and embarked units move 1 further, pillaging pays 50% more, +2 strength landing from the sea. Coastal cities +2 Food, +2 Production."
+color = "#27406e"
+color2 = "#e9dfc6"
+motif = "knots"
+style = "longhall"
+roof = "#5d6b3c"
+temper = "Friendly, generous and always looking at your doors."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#8f1f26' d='M0 0h30v20H0z'/><path fill='#f4ecda' d='M0 0h30L22 13 0 20z'/><path fill='#17171a' d='M4 11c2-3 4-3.500 6-3.500 1-2.500 3-3.500 5-3 .800.200 1.300.700 1.600 1.300l2.600.700-2.400.800c-.200 1.800-1.200 3-2.600 3.700l3 2.600-3.700-1 .400 2-2-1.700-1 1.600-.600-2.200L6 14l1.500-2.200z'/><circle cx='14.700' cy='6.200' r='.5' fill='#f4ecda'/></svg>"
+modifiers = [{ stat = "moves", add = 1, when = ["domain:sea"] }, { stat = "embarked_moves", add = 1 }, { stat = "food", add = 2, when = ["coastal"] }, { stat = "production", add = 2, when = ["coastal"] }, { stat = "pillage_gold", pct = 50 }, { stat = "combat", add = 2, when = ["amphibious"] }]
+cities = ["Nidaros", "Bergen", "Oslo", "Stavanger", "Tromsø", "Hamar", "Kaupang", "Lofoten", "Tønsberg", "Ålesund", "Røros", "Skien", "Namsos", "Vardø"]
+
+[bias]
+coast = 30
+terrains = { tundra = 4 }
+features = { forest = 4 }
+
+[personality]
+expansion = 60
+military = 70
+science = 40
+culture = 50
+gold = 55
+espionage = 35
+naval = 85
+aggression = 60
+loyalty = 55
+army = { vanguard = 35, raider = 30 }
+
+[voice]
+hello = "You have a fine harbour. We noticed it from quite far away."
+war = "Your bells are ringing. That is only polite."
+peace = "Then we drink from the same horn. Mind the edge."
+fall = "A good death. We have been practising for it."
+triumph = "Sing it loudly. They will want to hear the part with the ships."
+
+[music]
+scale = [0, 2, 3, 5, 7, 8, 10]
+root = 131
+beat = 540
+lead = "horn"
+drone = true
+pulse = [3, 0, 0, 2, 3, 0, 2, 0]
+theme = [[0, -1, 2, 3, 4, -1, 3, 2], [3, 2, 0, -1, 1, 0, -1, -1]]
+
+[flavor.sailing]
+name = "Clinker Hulls"
+desc = "Overlapped, riveted, and it bends like something alive."
+
+[flavor.storytelling]
+name = "Skalds"
+desc = "He was not there. He has eleven verses about it."
+
+[flavor.carpentry]
+name = "Stave Halls"
+
+[flavor.square_rigging]
+name = "Vinland Charts"
+
+[[replace]]
+id = "sunstone"
+base = "compass"
+name = "Sunstone"
+desc = "Replaces the Compass. A crystal, a cloudy sky, and confidence: ships see 1 further and move 1 more."
+icon = "compass"
+cost = 190
+grants = ["trains_caravels"]
+modifiers = [{ stat = "sight", add = 1, when = ["domain:sea"] }, { stat = "moves", add = 1, when = ["domain:sea"] }]
+
+[[branch]]
+id = "thing_assembly"
+name = "The Thing"
+desc = "Free farmers, in a ring, shouting lawfully: +1 happiness, +1 loyalty."
+icon = "code_of_laws"
+era = 1
+cost = 105
+prereqs = ["masonry"]
+modifiers = [{ stat = "happiness", add = 1 }, { stat = "loyalty", add = 1 }]
+
+[[branch]]
+id = "danegeld"
+name = "Danegeld"
+desc = "They pay us not to come. We come to collect: +8% Gold."
+icon = "currency"
+era = 2
+cost = 200
+prereqs = ["shipyards"]
+modifiers = [{ stat = "gold", pct = 8 }]
+
+[[unit]]
+id = "berserker"
+name = "Berserker"
+look = "berserker"
+class = "vanguard"
+desc = "Chews the shield first. +6 attacking, -3 defending."
+era = 2
+cost = 138
+upkeep = 2
+strength = 40
+moves = 3
+requires = ["trains_longswordsmen"]
+obsolete = "trains_musketmen"
+upgrades_to = "musketman"
+replaces = "longswordsman"
+modifiers = [{ stat = "combat", add = 6, when = ["attacking"] }, { stat = "combat", add = -3, when = ["defending"] }]
+
+[[building]]
+id = "mead_hall"
+name = "Mead Hall"
+desc = "Replaces the Monument. Long tables, long stories, short tempers."
+kind = "building"
+era = 0
+cost = 36
+replaces = "monument"
+yields = { culture = 2, food = 2 }
+modifiers = [{ stat = "loyalty", add = 1 }, { stat = "xp", pct = 10 }]

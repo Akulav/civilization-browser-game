@@ -1,0 +1,676 @@
+# ---- Terrain. Temperatures and moisture are 0..100 from the generator. ----
+[[terrain]]
+id = "ocean"
+name = "Deep Ocean"
+water = true
+deep = true
+requires = "can_cross_deep_ocean"
+yields = { food = 1 }
+color = "#123a5c"
+[[terrain]]
+id = "coast"
+name = "Coast"
+water = true
+yields = { food = 1, gold = 1 }
+color = "#2f7f9e"
+[[terrain]]
+id = "grassland"
+name = "Grassland"
+yields = { food = 2 }
+biome = { min_temp = 35, max_temp = 100, min_moist = 52, max_moist = 100 }
+color = "#6f9f4a"
+[[terrain]]
+id = "plains"
+name = "Plains"
+yields = { food = 1, production = 1 }
+biome = { min_temp = 35, max_temp = 100, min_moist = 26, max_moist = 51 }
+color = "#b9a857"
+[[terrain]]
+id = "desert"
+name = "Desert"
+harsh = true
+yields = {}
+biome = { min_temp = 45, max_temp = 100, min_moist = 0, max_moist = 25 }
+color = "#dfc583"
+[[terrain]]
+id = "tundra"
+name = "Tundra"
+yields = { food = 1 }
+biome = { min_temp = 16, max_temp = 34, min_moist = 0, max_moist = 100 }
+color = "#97a08c"
+[[terrain]]
+id = "snow"
+name = "Snow"
+harsh = true
+yields = {}
+biome = { min_temp = 0, max_temp = 15, min_moist = 0, max_moist = 100 }
+color = "#e8eef0"
+
+# ---- Features. `chance` is per cent of matching tiles. ----
+[[feature]]
+id = "forest"
+name = "Forest"
+yields = { production = 1 }
+rough = true
+blocks_sight = true
+defense = 3
+terrains = ["grassland", "plains", "tundra"]
+chance = 24
+clear_requires = "clears_forest"
+clear_production = 20
+[[feature]]
+id = "jungle"
+name = "Rainforest"
+yields = { food = 1 }
+rough = true
+blocks_sight = true
+defense = 3
+harsh = true
+terrains = ["grassland"]
+chance = 16
+clear_requires = "clears_jungle"
+clear_production = 15
+max_lat = 38
+[[feature]]
+id = "marsh"
+name = "Marsh"
+yields = { food = 1 }
+rough = true
+harsh = true
+terrains = ["grassland"]
+chance = 5
+clear_requires = "clears_jungle"
+[[feature]]
+id = "floodplain"
+name = "Floodplain"
+yields = { food = 2 }
+river_only = true
+terrains = ["desert", "grassland", "plains"]
+chance = 40
+[[feature]]
+id = "oasis"
+name = "Oasis"
+yields = { food = 3, gold = 1 }
+terrains = ["desert"]
+chance = 4
+[[feature]]
+id = "reef"
+name = "Reef"
+yields = { food = 1, production = 1 }
+water_only = true
+defense = 3
+terrains = ["coast"]
+chance = 7
+
+[[feature]]
+id = "kelp"
+name = "Kelp Forest"
+yields = { food = 1 }
+water_only = true
+terrains = ["coast"]
+chance = 9
+min_lat = 30
+[[feature]]
+id = "atoll"
+name = "Atoll"
+yields = { food = 1, culture = 1 }
+water_only = true
+defense = 3
+terrains = ["ocean", "coast"]
+chance = 2
+max_lat = 45
+[[feature]]
+id = "ice"
+name = "Sea Ice"
+rough = true
+water_only = true
+terrains = ["ocean", "coast"]
+chance = 95
+min_lat = 91
+[[feature]]
+id = "scrubland"
+name = "Scrubland"
+yields = { gold = 1 }
+terrains = ["desert", "plains"]
+chance = 9
+[[feature]]
+id = "geothermal"
+name = "Hot Springs"
+yields = { science = 1 }
+terrains = ["tundra", "grassland", "plains"]
+chance = 1
+
+# ---- Natural wonders. One of each at most; `aura` is added to every neighbouring tile. ----
+[[feature]]
+id = "emberhorn"
+name = "The Emberhorn"
+terrains = ["grassland", "plains", "desert", "tundra"]
+chance = 0
+natural_wonder = { desc = "A mountain that never quite went out.", elevation = "mountain", aura = { production = 2, science = 1 }, first = { science = 40, influence = 20 }, color = "#ff7a3c" }
+[[feature]]
+id = "veil_falls"
+name = "Veil Falls"
+yields = { food = 2, culture = 2 }
+rough = true
+terrains = ["grassland", "plains"]
+chance = 0
+natural_wonder = { desc = "You hear it a day before you see it.", elevation = "hill", aura = { food = 2, culture = 1 }, first = { culture = 40, influence = 20 }, color = "#8fd6ee" }
+[[feature]]
+id = "glass_flats"
+name = "The Glass Flats"
+yields = { gold = 3, science = 1 }
+terrains = ["desert", "plains"]
+chance = 0
+natural_wonder = { desc = "The sky, lying down.", elevation = "flat", aura = { gold = 2, science = 1 }, first = { gold = 80, influence = 15 }, color = "#e9f3f6" }
+[[feature]]
+id = "weeping_stones"
+name = "The Weeping Stones"
+yields = { culture = 3 }
+rough = true
+terrains = ["desert", "plains"]
+chance = 0
+natural_wonder = { desc = "Arches carved by nobody.", elevation = "flat", aura = { culture = 2 }, first = { culture = 50, influence = 20 }, color = "#d9875a" }
+[[feature]]
+id = "lantern_grove"
+name = "The Lantern Grove"
+yields = { culture = 2, influence = 2 }
+rough = true
+blocks_sight = true
+terrains = ["grassland"]
+chance = 0
+natural_wonder = { desc = "The trees are lit from within.", elevation = "flat", aura = { culture = 1, influence = 1 }, first = { influence = 50 }, color = "#ffd87a" }
+[[feature]]
+id = "steaming_terraces"
+name = "The Steaming Terraces"
+yields = { food = 2, science = 2 }
+rough = true
+terrains = ["tundra", "snow"]
+chance = 0
+natural_wonder = { desc = "Warm water in a cold country.", elevation = "hill", aura = { food = 2, science = 1 }, first = { science = 40, influence = 20 }, color = "#7fd8c8" }
+[[feature]]
+id = "aurora_spire"
+name = "The Aurora Spire"
+terrains = ["tundra", "snow"]
+chance = 0
+natural_wonder = { desc = "Its shadow points at the pole star.", elevation = "mountain", aura = { influence = 1, culture = 1 }, first = { influence = 40, culture = 20 }, color = "#9fe8c0" }
+[[feature]]
+id = "coral_crown"
+name = "The Coral Crown"
+yields = { food = 3, culture = 2, science = 1 }
+water_only = true
+terrains = ["coast"]
+chance = 0
+natural_wonder = { desc = "A city no one built.", elevation = "flat", aura = { food = 1, culture = 1 }, first = { culture = 40, gold = 40 }, color = "#ff8f9f" }
+[[feature]]
+id = "blue_eye"
+name = "The Blue Eye"
+yields = { science = 4 }
+water_only = true
+terrains = ["coast"]
+chance = 0
+natural_wonder = { desc = "No line has found the bottom.", elevation = "flat", aura = { science = 2 }, first = { science = 60 }, color = "#0f4f9c" }
+[[feature]]
+id = "giants_steps"
+name = "The Giant's Steps"
+yields = { production = 1, culture = 2 }
+terrains = ["grassland", "plains"]
+chance = 0
+natural_wonder = { desc = "Someone was going somewhere.", elevation = "flat", aura = { production = 1, culture = 1 }, first = { culture = 30, gold = 30 }, color = "#6f747c" }
+
+# ---- Resources ----
+[[resource]]
+id = "wheat"
+name = "Wheat"
+kind = "bonus"
+yields = { food = 1 }
+terrains = ["plains", "grassland", "desert"]
+features = ["floodplain"]
+improvement = "farm"
+weight = 12
+icon = "wheat"
+[[resource]]
+id = "cattle"
+name = "Cattle"
+kind = "bonus"
+yields = { food = 1 }
+terrains = ["grassland", "plains"]
+improvement = "pasture"
+weight = 11
+icon = "cattle"
+[[resource]]
+id = "deer"
+name = "Deer"
+kind = "bonus"
+yields = { production = 1 }
+terrains = ["tundra", "grassland"]
+features = ["forest"]
+improvement = "camp"
+weight = 9
+icon = "deer"
+[[resource]]
+id = "stone"
+name = "Stone"
+kind = "bonus"
+yields = { production = 1 }
+terrains = ["grassland", "plains"]
+hills = true
+improvement = "quarry"
+weight = 9
+icon = "stone"
+[[resource]]
+id = "fish"
+name = "Fish"
+kind = "bonus"
+yields = { food = 2 }
+terrains = ["coast"]
+improvement = "fishing_boats"
+weight = 26
+icon = "fish"
+[[resource]]
+id = "silk"
+name = "Silk"
+kind = "luxury"
+yields = { culture = 1 }
+terrains = ["grassland"]
+features = ["forest", "jungle"]
+improvement = "plantation"
+weight = 6
+icon = "silk"
+[[resource]]
+id = "spices"
+name = "Spices"
+kind = "luxury"
+yields = { food = 1, gold = 1 }
+terrains = ["grassland"]
+features = ["jungle"]
+improvement = "plantation"
+weight = 6
+icon = "spices"
+[[resource]]
+id = "wine"
+name = "Wine"
+kind = "luxury"
+yields = { culture = 1, gold = 1 }
+terrains = ["plains", "grassland"]
+improvement = "plantation"
+weight = 6
+icon = "wine"
+[[resource]]
+id = "furs"
+name = "Furs"
+kind = "luxury"
+yields = { gold = 2 }
+terrains = ["tundra"]
+features = ["forest"]
+improvement = "camp"
+weight = 7
+icon = "furs"
+[[resource]]
+id = "gems"
+name = "Gems"
+kind = "luxury"
+yields = { gold = 3 }
+terrains = ["grassland", "plains", "desert"]
+hills = true
+improvement = "mine"
+weight = 5
+icon = "gems"
+[[resource]]
+id = "incense"
+name = "Incense"
+kind = "luxury"
+yields = { culture = 1, influence = 1 }
+terrains = ["desert"]
+improvement = "plantation"
+weight = 7
+icon = "incense"
+[[resource]]
+id = "marble"
+name = "Marble"
+kind = "luxury"
+yields = { culture = 1, production = 1 }
+terrains = ["plains", "desert", "tundra"]
+hills = true
+improvement = "quarry"
+weight = 5
+icon = "marble"
+[[resource]]
+id = "pearls"
+name = "Pearls"
+kind = "luxury"
+yields = { gold = 2 }
+terrains = ["coast"]
+improvement = "fishing_boats"
+weight = 8
+icon = "pearls"
+[[resource]]
+id = "horses"
+name = "Horses"
+kind = "strategic"
+yields = { production = 1 }
+terrains = ["grassland", "plains"]
+improvement = "pasture"
+reveal = "reveals_horses"
+weight = 9
+icon = "horses"
+early = true
+[[resource]]
+id = "iron"
+name = "Iron"
+kind = "strategic"
+yields = { production = 1 }
+terrains = ["grassland", "plains", "desert", "tundra"]
+hills = true
+improvement = "mine"
+reveal = "reveals_iron"
+weight = 9
+icon = "iron"
+early = true
+[[resource]]
+id = "coal"
+name = "Coal"
+kind = "strategic"
+yields = { production = 2 }
+terrains = ["grassland", "plains", "tundra"]
+hills = true
+improvement = "mine"
+reveal = "reveals_coal"
+weight = 7
+icon = "coal"
+[[resource]]
+id = "oil"
+name = "Oil"
+kind = "strategic"
+yields = { production = 3 }
+terrains = ["desert", "tundra", "snow", "coast"]
+improvement = "oil_well"
+reveal = "reveals_oil"
+weight = 9
+icon = "oil"
+[[resource]]
+id = "sheep"
+name = "Sheep"
+kind = "bonus"
+yields = { food = 1 }
+terrains = ["grassland", "plains"]
+hills = true
+improvement = "pasture"
+weight = 9
+icon = "sheep"
+[[resource]]
+id = "bison"
+name = "Bison"
+kind = "bonus"
+yields = { production = 1 }
+terrains = ["plains", "tundra"]
+improvement = "camp"
+weight = 7
+icon = "bison"
+[[resource]]
+id = "rice"
+name = "Rice"
+kind = "bonus"
+yields = { food = 1 }
+terrains = ["grassland"]
+features = ["marsh", "floodplain"]
+improvement = "farm"
+weight = 12
+icon = "rice"
+[[resource]]
+id = "bananas"
+name = "Bananas"
+kind = "bonus"
+yields = { food = 2 }
+terrains = ["grassland"]
+features = ["jungle"]
+improvement = "plantation"
+weight = 10
+icon = "bananas"
+[[resource]]
+id = "copper"
+name = "Copper"
+kind = "bonus"
+yields = { gold = 2 }
+terrains = ["grassland", "plains", "desert", "tundra"]
+hills = true
+improvement = "mine"
+weight = 10
+icon = "copper"
+[[resource]]
+id = "crabs"
+name = "Crabs"
+kind = "bonus"
+yields = { food = 1, gold = 1 }
+terrains = ["coast"]
+improvement = "fishing_boats"
+weight = 16
+icon = "crabs"
+[[resource]]
+id = "tuna"
+name = "Tuna"
+kind = "bonus"
+yields = { food = 2, gold = 1 }
+terrains = ["ocean"]
+improvement = "fishing_boats"
+weight = 16
+icon = "tuna"
+[[resource]]
+id = "gold_ore"
+name = "Gold"
+kind = "luxury"
+yields = { gold = 4 }
+terrains = ["plains", "desert", "grassland"]
+hills = true
+improvement = "mine"
+weight = 5
+icon = "gold_ore"
+[[resource]]
+id = "silver"
+name = "Silver"
+kind = "luxury"
+yields = { gold = 2, culture = 1 }
+terrains = ["tundra", "desert", "plains"]
+hills = true
+improvement = "mine"
+weight = 5
+icon = "silver"
+[[resource]]
+id = "ivory"
+name = "Ivory"
+kind = "luxury"
+yields = { production = 1, gold = 1 }
+terrains = ["plains"]
+improvement = "camp"
+weight = 6
+icon = "ivory"
+[[resource]]
+id = "coffee"
+name = "Coffee"
+kind = "luxury"
+yields = { science = 1, gold = 1 }
+terrains = ["grassland"]
+features = ["jungle"]
+improvement = "plantation"
+weight = 6
+icon = "coffee"
+[[resource]]
+id = "sugar"
+name = "Sugar"
+kind = "luxury"
+yields = { food = 1, gold = 1 }
+terrains = ["grassland"]
+features = ["marsh", "floodplain"]
+improvement = "plantation"
+weight = 7
+icon = "sugar"
+[[resource]]
+id = "cotton"
+name = "Cotton"
+kind = "luxury"
+yields = { gold = 2 }
+terrains = ["plains", "grassland"]
+improvement = "plantation"
+weight = 6
+icon = "cotton"
+[[resource]]
+id = "dyes"
+name = "Dyes"
+kind = "luxury"
+yields = { culture = 2 }
+terrains = ["grassland", "plains"]
+features = ["forest"]
+improvement = "plantation"
+weight = 5
+icon = "dyes"
+[[resource]]
+id = "salt"
+name = "Salt"
+kind = "luxury"
+yields = { food = 1, gold = 1 }
+terrains = ["desert", "plains", "tundra"]
+improvement = "quarry"
+weight = 6
+icon = "salt"
+[[resource]]
+id = "amber"
+name = "Amber"
+kind = "luxury"
+yields = { culture = 1, gold = 1 }
+terrains = ["tundra"]
+improvement = "camp"
+weight = 6
+icon = "amber"
+[[resource]]
+id = "coral"
+name = "Coral"
+kind = "luxury"
+yields = { culture = 2 }
+terrains = ["coast"]
+features = ["reef"]
+improvement = "fishing_boats"
+weight = 7
+icon = "coral"
+[[resource]]
+id = "whales"
+name = "Whales"
+kind = "luxury"
+yields = { food = 1, production = 1, gold = 1 }
+terrains = ["ocean", "coast"]
+improvement = "fishing_boats"
+weight = 7
+icon = "whales"
+[[resource]]
+id = "niter"
+name = "Niter"
+kind = "strategic"
+yields = { production = 1, food = 1 }
+terrains = ["desert", "plains", "grassland"]
+improvement = "quarry"
+reveal = "reveals_niter"
+weight = 7
+icon = "niter"
+[[resource]]
+id = "aluminum"
+name = "Aluminum"
+kind = "strategic"
+yields = { production = 2 }
+terrains = ["desert", "plains"]
+hills = true
+improvement = "mine"
+reveal = "reveals_aluminum"
+weight = 9
+icon = "aluminum"
+[[resource]]
+id = "uranium"
+name = "Uranium"
+kind = "strategic"
+yields = { production = 2, science = 1 }
+terrains = ["desert", "tundra", "snow", "plains"]
+hills = true
+improvement = "mine"
+reveal = "reveals_uranium"
+weight = 7
+icon = "uranium"
+
+# ---- Improvements ----
+[[improvement]]
+id = "farm"
+name = "Farm"
+requires = "builds_farms"
+terrains = ["grassland", "plains", "desert"]
+features = ["floodplain"]
+yields = { food = 1 }
+bonus = [{ cap = "farm_rotation", yields = { food = 1 } }, { cap = "farm_mechanized", yields = { food = 1 } }, { cap = "farm_hybrid", yields = { food = 1 } }, { cap = "farm_irrigation", yields = { food = 1 } }, { cap = "farm_fertilizer", yields = { food = 1 } }]
+icon = "farm"
+[[improvement]]
+id = "mine"
+name = "Mine"
+requires = "builds_mines"
+hills_only = true
+yields = { production = 1 }
+bonus = [{ cap = "mine_deep", yields = { production = 1 } }, { cap = "mine_machinery", yields = { production = 1 } }, { cap = "mine_explosives", yields = { production = 1 } }]
+icon = "mine"
+[[improvement]]
+id = "lumber_mill"
+name = "Lumber Mill"
+requires = "builds_lumber_mills"
+features = ["forest"]
+yields = { production = 1 }
+bonus = [{ cap = "lumber_sawmills", yields = { production = 1 } }, { cap = "mine_machinery", yields = { production = 1 } }]
+icon = "lumber"
+[[improvement]]
+id = "pasture"
+name = "Pasture"
+requires = "builds_pastures"
+resource_only = true
+yields = { production = 1 }
+bonus = [{ cap = "pasture_breeding", yields = { production = 1 } }, { cap = "farm_fertilizer", yields = { food = 1 } }]
+icon = "pasture"
+[[improvement]]
+id = "camp"
+name = "Camp"
+requires = "builds_camps"
+resource_only = true
+yields = { gold = 2 }
+icon = "camp"
+bonus = [{ cap = "camp_traps", yields = { production = 1 } }]
+
+[[improvement]]
+id = "plantation"
+name = "Plantation"
+requires = "builds_plantations"
+resource_only = true
+yields = { gold = 2 }
+bonus = [{ cap = "plantation_calendar", yields = { gold = 1 } }, { cap = "plantation_exotics", yields = { food = 1 } }, { cap = "farm_fertilizer", yields = { food = 1 } }]
+icon = "plantation"
+[[improvement]]
+id = "quarry"
+name = "Quarry"
+requires = "builds_quarries"
+resource_only = true
+yields = { production = 1, gold = 1 }
+bonus = [{ cap = "quarry_cranes", yields = { production = 1 } }, { cap = "mine_explosives", yields = { production = 1 } }]
+icon = "quarry"
+[[improvement]]
+id = "fishing_boats"
+name = "Fishing Boats"
+requires = "builds_fishing_boats"
+resource_only = true
+yields = { food = 1 }
+bonus = [{ cap = "boats_nets", yields = { food = 1 } }, { cap = "boats_trawlers", yields = { food = 1 } }, { cap = "can_cross_deep_ocean", yields = { gold = 2 } }]
+icon = "boats"
+[[improvement]]
+id = "oil_well"
+name = "Oil Well"
+requires = "reveals_oil"
+resource_only = true
+yields = { production = 2 }
+icon = "oil_well"
+[[improvement]]
+id = "fort"
+name = "Fort"
+requires = "builds_forts"
+terrains = ["grassland", "plains", "desert", "tundra", "snow"]
+tags = ["fort", "engineer_only", "depot"]
+defense = 5
+icon = "fort"

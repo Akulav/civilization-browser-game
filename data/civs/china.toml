@@ -1,0 +1,127 @@
+# Tang Dynasty: science / growth.
+id = "china"
+name = "Tang Dynasty"
+adjective = "Chinese"
+leader = "Emperor Taizong"
+title = "Emperor"
+archetype = "Science / Growth"
+desc = "Invented it already, wrote it down, and filed it under the correct river."
+trait_name = "Mandate of Heaven"
+trait_desc = "Cities grow 6% faster, +4% Science, buildings cost 3% less."
+color = "#19a35e"
+color2 = "#f4c430"
+motif = "diamonds"
+style = "imperial"
+roof = "#d8a126"
+temper = "Never in a hurry. Has a drawer for each of your mistakes."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#f3bf2a' d='M0 0h30v20H0z'/><path fill='none' stroke='#b3261e' stroke-width='.8' d='M1 1h28v18H1z'/><circle cx='23.500' cy='6' r='2.300' fill='#d8301f'/><path fill='none' stroke='#1f6f5a' stroke-width='2.100' stroke-linecap='round' d='M4 14c2 3 5 2 5.500-1S13 8 15 10.500s3 5 6 3 1-5-1.500-5'/><path fill='#1f6f5a' d='M17.500 6.200l4.500-.400-1.300 1.700 1.800 1.500-3.200.900-2.200-1.300z'/><circle cx='19.600' cy='7.400' r='.45' fill='#fff'/><path fill='none' stroke='#1f6f5a' stroke-width='.7' stroke-linecap='round' d='M8 13.500l-1 3M10.500 12l1.800 2M16.500 13l-.800 2.600M20.500 14.500l1.500 2'/></svg>"
+modifiers = [{ stat = "growth", pct = 6 }, { stat = "science", pct = 4 }, { stat = "building_cost", pct = -3 }]
+cities = ["Chang'an", "Luoyang", "Yangzhou", "Chengdu", "Guangzhou", "Hangzhou", "Suzhou", "Kaifeng", "Nanjing", "Quanzhou", "Dunhuang", "Taiyuan", "Xiangyang", "Wuhan"]
+
+[bias]
+river = 26
+terrains = { grassland = 4, plains = 2 }
+
+[personality]
+expansion = 55
+military = 50
+science = 80
+culture = 70
+gold = 60
+espionage = 55
+naval = 30
+aggression = 30
+loyalty = 75
+army = { ranged = 35, pike = 20 }
+
+[voice]
+hello = "You have travelled far. We have been expecting you since the spring census."
+war = "The river does not hate the bank. It only arrives."
+peace = "Seal it in red. Let the scribes sleep tonight."
+fall = "Heaven has withdrawn its hand. The ledgers are in order."
+triumph = "Ten thousand years, and the tea is still warm."
+
+[music]
+scale = [0, 2, 4, 7, 9]
+root = 196
+beat = 640
+lead = "koto"
+drone = false
+pulse = [2, 0, 0, 1, 0, 0, 2, 0]
+theme = [[4, -1, 3, 2, 4, 5, 4, -1], [3, 2, 1, 2, 0, -1, -1, -1]]
+
+[flavor.gunpowder]
+name = "Fire Medicine"
+desc = "They were looking for eternal life."
+
+[flavor.printing_press]
+name = "Woodblock Printing"
+
+[flavor.weaving]
+name = "The Silk Worm"
+desc = "One thread, one mile long, and one very well kept secret."
+
+[flavor.philosophy]
+name = "The Book of Rites"
+
+[[replace]]
+id = "imperial_examinations"
+base = "cryptography"
+name = "Imperial Examinations"
+desc = "Replaces Cryptography. Three days in a cell with a brush: +5% Science, +1 loyalty."
+icon = "cryptography"
+cost = 225
+grants = ["unlocks_spy_network", "builds_intelligence"]
+modifiers = [{ stat = "science", pct = 5 }, { stat = "loyalty", add = 1 }]
+
+[[branch]]
+id = "grand_canal"
+name = "The Grand Canal"
+desc = "Two rivers that had never met: +8% growth, +5% Gold."
+icon = "boats"
+era = 2
+cost = 215
+prereqs = ["civil_service"]
+modifiers = [{ stat = "growth", pct = 8 }, { stat = "gold", pct = 5 }]
+
+[[branch]]
+id = "porcelain"
+name = "Porcelain"
+desc = "Thin enough to read through: trade yields +12%."
+icon = "pottery"
+era = 2
+cost = 200
+prereqs = ["glassblowing"]
+modifiers = [{ stat = "trade_yield", pct = 12 }]
+
+[[unit]]
+id = "chu_ko_nu"
+name = "Chu-Ko-Nu"
+look = "repeater"
+class = "ranged"
+desc = "Ten bolts in fifteen seconds. Aim is somebody else's problem."
+era = 2
+cost = 142
+upkeep = 3
+strength = 29
+ranged = 41
+range = 2
+moves = 2
+requires = ["trains_crossbowmen"]
+obsolete = "trains_riflemen"
+upgrades_to = "field_gun"
+replaces = "crossbowman"
+modifiers = [{ stat = "combat", add = 4, when = ["defending"] }]
+
+[[building]]
+id = "rammed_earth_wall"
+name = "The Long Wall"
+desc = "Replaces the Walls. It goes over that hill, too."
+kind = "building"
+era = 0
+cost = 68
+replaces = "walls"
+requires = ["builds_walls"]
+yields = { culture = 1 }
+modifiers = [{ stat = "city_strength", add = 5 }, { stat = "loyalty", add = 1 }]
+walls = 95

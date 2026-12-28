@@ -1,0 +1,125 @@
+# Abbasid Caliphate: science / academy.
+id = "abbasids"
+name = "Abbasid Caliphate"
+adjective = "Abbasid"
+leader = "Caliph al-Ma'mun"
+title = "Caliph"
+archetype = "Science / Academy"
+desc = "A round city where a good translation is worth its weight in gold, literally."
+trait_name = "House of Wisdom"
+trait_desc = "+5% Science, +1 Science per library, great people arrive 20% faster."
+color = "#2f3542"
+color2 = "#e8c25a"
+motif = "orbits"
+style = "cubes"
+roof = "#2f8fa3"
+temper = "Would rather win the argument than the war, but is prepared for both."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#15171c' d='M0 0h30v20H0z'/><path fill='none' stroke='#e2b84a' stroke-width='.6' d='M1.200 1.200h27.600v17.600H1.200z'/><g fill='none' stroke='#e2b84a' stroke-width='.8'><path d='M10.400 5.400h9.200v9.200h-9.200z'/><path transform='rotate(45 15 10)' d='M10.400 5.400h9.200v9.200h-9.200z'/><circle cx='15' cy='10' r='2.900'/></g><circle cx='15' cy='10' r='1.200' fill='#e2b84a'/></svg>"
+modifiers = [{ stat = "science", pct = 5 }, { stat = "science", add = 1, when = ["building:library"] }, { stat = "science", add = 1, when = ["building:bayt_al_hikma"] }, { stat = "great_points", pct = 20 }]
+cities = ["Baghdad", "Samarra", "Basra", "Kufa", "Raqqa", "Mosul", "Merv", "Damascus", "Wasit", "Nishapur", "Rayy", "Fustat", "Harran", "Anbar"]
+
+[bias]
+river = 16
+terrains = { desert = 3, plains = 3 }
+
+[personality]
+expansion = 45
+military = 40
+science = 95
+culture = 55
+gold = 60
+espionage = 40
+naval = 30
+aggression = 25
+loyalty = 65
+# Extra liking for these unit classes when raising an army.
+army = { siege = 20, cavalry = 15 }
+
+[voice]
+hello = "Peace be upon you. Have you brought any books? We pay by weight."
+war = "I had hoped for a debate. Very well: the engineers have prepared their answer."
+peace = "Good. Now, about that manuscript you were defending."
+fall = "Hide the books first. Then the crown."
+triumph = "We solved for the unknown, and it was you."
+
+[music]
+scale = [0, 2, 3, 5, 7, 8, 10]
+root = 147
+beat = 620
+lead = "lute"
+drone = true
+pulse = [2, 0, 1, 2, 0, 1, 2, 0]
+theme = [[0, 2, 3, 4, 3, 2, 3, -1], [4, 5, 4, 3, 2, 1, 0, -1]]
+
+[flavor.writing]
+name = "Paper Mills"
+desc = "Learned from prisoners, perfected by clerks."
+
+[flavor.philosophy]
+name = "Falsafa"
+
+[flavor.biology]
+name = "Canon of Medicine"
+
+[[replace]]
+id = "madrasas"
+base = "education"
+name = "Madrasas"
+desc = "Replaces Education. Universities, and +1 Great Person point in every city with a House of Wisdom."
+icon = "education"
+cost = 210
+grants = ["builds_universities"]
+modifiers = [{ stat = "great_points", add = 1, when = ["building:bayt_al_hikma"] }]
+
+[[branch]]
+id = "al_jabr"
+name = "Al-Jabr"
+desc = "The reunion of broken parts: +4% Science."
+icon = "mathematics"
+era = 2
+cost = 210
+prereqs = ["mathematics"]
+modifiers = [{ stat = "science", pct = 4 }]
+
+[[branch]]
+id = "translation_movement"
+name = "Translation Movement"
+desc = "Every language under one roof: technologies cost 6% less."
+icon = "printing_press"
+era = 3
+cost = 420
+prereqs = ["al_jabr", "education"]
+modifiers = [{ stat = "tech_cost", pct = -6 }]
+
+[[unit]]
+id = "naffatun"
+name = "Naffatun"
+look = "naphtha"
+class = "siege"
+desc = "Fire throwers in soaked felt: ready to strike at once, and terrible against walls."
+era = 1
+cost = 102
+upkeep = 2
+strength = 22
+ranged = 32
+range = 2
+moves = 2
+requires = ["trains_catapults"]
+obsolete = "trains_cannons"
+upgrades_to = "cannon"
+replaces = "catapult"
+tags = ["no_setup"]
+modifiers = [{ stat = "combat", add = 4, when = ["attacking", "vs_city"] }]
+
+[[building]]
+id = "bayt_al_hikma"
+name = "House of Wisdom"
+desc = "Replaces the Library. Stronger science and a trickle of great minds."
+kind = "district"
+era = 0
+cost = 62
+upkeep = 1
+requires = ["builds_libraries"]
+replaces = "library"
+yields = { science = 4 }
+modifiers = [{ stat = "science", pct = 12 }, { stat = "great_points", add = 1 }]

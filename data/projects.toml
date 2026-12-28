@@ -1,0 +1,159 @@
+# Mega projects: works so large that the whole empire has to share the load. The game looks for
+# places where one makes sense and offers it; the ruler decides how much of all production it may take.
+
+# Works one empire may have under way at a time, and the most of its production they may take together (%).
+max_active = 2
+share_max = 80
+# Night shifts: more work for the same production, unhappier cities, and now and then an accident.
+shift_work_pct = 35
+shift_unhappy = 2
+shift_accident_pct = 5
+accident_loss_pct = 4
+# What a broken work costs to put right again, and what a raider undoes at a building site (% of the whole).
+repair_pct = 35
+raid_loss_pct = 12
+# Extra strength for the defenders of a bulwark.
+bulwark_defense = 5
+
+# `site` says what to look for:
+#   strait   water between two shores          -> land units walk across, ships pass beneath
+#   range    mountains between two valleys     -> a road straight through
+#   isthmus  land between two seas             -> ships sail through
+#   ring     the land around a city            -> a wall of earth and stone, enemies stop at it
+#   network  gaps between your cities' roads   -> all of them paved, a stretch at a time
+#   fields   dry flat land around a city with fresh water
+#   haven    shallow water beside a coastal city
+#   peak     a mountain inside your borders
+#   sands    a stretch of open desert
+# `limit` is how many one empire may ever begin.
+# `size` is the shortest and longest it may be, in tiles; `longer` adds to that with a capability.
+
+[[work]]
+id = "great_road"
+name = "The Royal Road"
+desc = "One paved road that ties every city together. Each finished stretch can be used at once."
+site = "network"
+requires = ["unlocks_trade_routes", "unlocks_roads"]
+size = [5, 60]
+limit = 1
+cost = 420
+per_tile = 24
+city_yields = { gold = 4 }
+empire = [{ stat = "trade_yield", pct = 12 }, { stat = "trade_capacity", add = 1 }]
+appeal = { gold = 1, expansion = 1 }
+
+[[work]]
+id = "waterways"
+name = "The Great Waterways"
+desc = "Channels, sluices and terraces carry the river to every field around the city."
+site = "fields"
+requires = ["farm_irrigation", "builds_aqueducts"]
+size = [4, 7]
+limit = 2
+cost = 750
+per_tile = 50
+tile_yields = { food = 1 }
+city_yields = { food = 2 }
+city = [{ stat = "growth", pct = 15 }]
+appeal = { expansion = 1, culture = 1 }
+
+[[work]]
+id = "bulwark"
+name = "The Ring of Bastions"
+desc = "Earthworks, towers and a ditch on every side of the city. Enemies must stop at it, and defenders fight stronger on it."
+site = "ring"
+requires = ["builds_castles"]
+size = [3, 6]
+limit = 2
+cost = 1000
+per_tile = 90
+walls = 150
+city = [{ stat = "city_strength", add = 12 }, { stat = "city_hp", add = 60 }, { stat = "loyalty", add = 3 }]
+appeal = { military = 1, loyalty = 1 }
+
+[[work]]
+id = "colossus_peak"
+name = "The Mountain King"
+desc = "The face of your people, cut into a mountain for everyone who will ever live."
+site = "peak"
+requires = ["builds_castles", "mine_machinery"]
+size = [1, 1]
+limit = 1
+cost = 1900
+city_yields = { culture = 6, influence = 2 }
+empire = [{ stat = "happiness", add = 1 }, { stat = "pressure", pct = 15 }]
+appeal = { culture = 2 }
+
+[[work]]
+id = "grand_haven"
+name = "The Grand Haven"
+desc = "A sea wall, deep quays and a great light turn an open shore into the harbour of a continent."
+site = "haven"
+requires = ["builds_shipyards"]
+size = [1, 1]
+limit = 1
+cost = 1700
+city_yields = { gold = 8, food = 3 }
+city = [{ stat = "unit_cost", pct = -15, when = ["domain:sea"] }]
+empire = [{ stat = "trade_capacity", add = 1 }, { stat = "trade_yield", pct = 10 }]
+appeal = { naval = 1, gold = 1 }
+
+[[work]]
+id = "great_bridge"
+name = "The Great Bridge"
+desc = "Stone piers, then steel, across open water. Armies and caravans walk over it while ships sail beneath."
+site = "strait"
+requires = ["builds_bridges", "builds_castles"]
+size = [1, 2]
+longer = [{ cap = "mine_deep", by = 1 }, { cap = "builds_stations", by = 1 }, { cap = "builds_power_plants", by = 2 }]
+limit = 2
+cost = 900
+per_tile = 650
+city_yields = { gold = 5, culture = 2 }
+empire = [{ stat = "trade_yield", pct = 8 }]
+appeal = { gold = 1, expansion = 1 }
+
+[[work]]
+id = "ship_canal"
+name = "The Ship Canal"
+desc = "A cut from sea to sea. Fleets and freighters no longer have to sail around the continent."
+site = "isthmus"
+requires = ["builds_star_forts", "can_cross_deep_ocean"]
+size = [1, 2]
+longer = [{ cap = "mine_explosives", by = 1 }]
+limit = 1
+cost = 1600
+per_tile = 900
+city_yields = { gold = 10, production = 2 }
+empire = [{ stat = "trade_yield", pct = 12 }, { stat = "trade_capacity", add = 1 }]
+appeal = { naval = 1, gold = 1 }
+
+[[work]]
+id = "mountain_tunnel"
+name = "The Mountain Tunnel"
+desc = "Blasted through living rock. The range that walled you in becomes an afternoon's march."
+site = "range"
+requires = ["mine_explosives"]
+size = [1, 2]
+longer = [{ cap = "builds_stations", by = 1 }, { cap = "builds_power_plants", by = 1 }]
+limit = 2
+cost = 2100
+per_tile = 1100
+city_yields = { production = 8, gold = 4 }
+empire = [{ stat = "building_cost", pct = -4 }]
+appeal = { expansion = 1, military = 1 }
+
+[[work]]
+id = "sun_field"
+name = "The Field of the Sun"
+desc = "Ten thousand mirrors turn an empty desert toward a single tower of light."
+site = "sands"
+requires = ["builds_wind_farms"]
+size = [2, 5]
+limit = 1
+cost = 4200
+per_tile = 800
+tile_yields = { production = 3 }
+city_yields = { science = 8 }
+empire = [{ stat = "production", pct = 4 }]
+appeal = { science = 1 }

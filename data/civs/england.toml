@@ -1,0 +1,147 @@
+# Kingdom of England: maritime / trade.
+id = "england"
+name = "Kingdom of England"
+adjective = "English"
+leader = "Queen Elizabeth I"
+title = "Sovereign"
+archetype = "Maritime / Trade"
+desc = "A damp island with excellent archers and an unreasonable number of ships."
+trait_name = "Sceptred Isle"
+trait_desc = "+1 trade route, trade yields +20%, ships move 1 further, coastal cities +2 Production and +3 Gold."
+color = "#dcd8ce"
+color2 = "#b3202a"
+motif = "diamonds"
+style = "gabled"
+roof = "#8a4b3a"
+temper = "Polite, thrifty and impossible to invade. Keeps a pirate on retainer."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#fff' d='M0 0h30v20H0z'/><path fill='#ce1124' d='M13 0h4v20h-4zM0 8h30v4H0z'/></svg>"
+modifiers = [{ stat = "trade_capacity", add = 1 }, { stat = "moves", add = 1, when = ["domain:sea"] }, { stat = "gold", add = 3, when = ["coastal"] }, { stat = "production", add = 2, when = ["coastal"] }, { stat = "trade_yield", pct = 20 }]
+cities = ["London", "York", "Bristol", "Plymouth", "Norwich", "Dover", "Canterbury", "Oxford", "Portsmouth", "Exeter", "Newcastle", "Lincoln", "Winchester", "Hastings"]
+
+[bias]
+coast = 40
+river = 4
+terrains = { grassland = 2 }
+
+[personality]
+expansion = 55
+military = 45
+science = 55
+culture = 45
+gold = 80
+espionage = 45
+naval = 95
+aggression = 30
+loyalty = 70
+# Extra liking for these unit classes when raising an army.
+army = { ranged = 30, raider = 25, line_ship = 25 }
+
+[voice]
+hello = "How charming to meet you. Do keep to your side of the water."
+war = "We have the wind, the guns and the weather. You have our sympathy."
+peace = "Let us have peace, and shipping lanes."
+fall = "The island remains. It only needs a new tenant."
+triumph = "God blew, and they were scattered. The navy also helped."
+
+[music]
+scale = [0, 2, 4, 5, 7, 9, 11]
+root = 196
+beat = 560
+lead = "lute"
+drone = false
+pulse = [2, 0, 1, 0, 2, 0, 1, 1]
+theme = [[0, -1, 2, 3, 4, -1, 2, 4], [5, 4, 3, 1, 0, -1, -1, -1]]
+
+[flavor.archery]
+name = "Yew Bows"
+desc = "Two hours of practice every Sunday, by law."
+
+[flavor.compass]
+name = "Rutters"
+desc = "Every rock on the coast, and who it drowned."
+
+[flavor.steam_power]
+name = "Coal and Kettles"
+
+[[replace]]
+id = "wooden_walls"
+base = "square_rigging"
+name = "Wooden Walls"
+desc = "Replaces Square Rigging. Oak and discipline: ships cost 15% less."
+icon = "square_rigging"
+cost = 425
+grants = ["trains_frigates", "trains_privateers"]
+modifiers = [{ stat = "unit_cost", pct = -15, when = ["domain:sea"] }]
+
+[[branch]]
+id = "common_law"
+name = "Common Law"
+desc = "Twelve neighbours and an argument: +1 happiness, +1 loyalty."
+icon = "civil_service"
+era = 2
+cost = 210
+prereqs = ["civil_service"]
+modifiers = [{ stat = "happiness", add = 1 }, { stat = "loyalty", add = 1 }]
+
+[[branch]]
+id = "chartered_companies"
+name = "Chartered Companies"
+desc = "Merchants with a flag of their own: +1 trade route, +8% Gold."
+icon = "banking"
+era = 3
+cost = 400
+prereqs = ["banking"]
+modifiers = [{ stat = "trade_capacity", add = 1 }, { stat = "gold", pct = 8 }]
+
+[[unit]]
+id = "longbowman"
+name = "Longbowman"
+look = "longbow"
+class = "ranged"
+desc = "Outranges every other archer of its age."
+era = 2
+cost = 142
+upkeep = 2
+strength = 26
+ranged = 37
+range = 3
+moves = 2
+requires = ["trains_crossbowmen"]
+obsolete = "trains_riflemen"
+upgrades_to = "field_gun"
+replaces = "crossbowman"
+
+[[unit]]
+id = "sea_dog"
+name = "Sea Dog"
+look = ""
+class = "raider"
+desc = "A privateer with a royal licence: faster, and richer from plunder."
+era = 3
+cost = 235
+upkeep = 2
+strength = 42
+ranged = 47
+range = 1
+moves = 6
+requires = ["trains_privateers"]
+obsolete = "trains_destroyers"
+upgrades_to = "destroyer"
+replaces = "privateer"
+modifiers = [{ stat = "pillage_gold", pct = 50 }]
+
+[[building]]
+id = "royal_dockyard"
+name = "Royal Dockyard"
+desc = "Replaces the Harbour. Dry docks, rope walks and one more trade route."
+kind = "district"
+era = 1
+cost = 98
+upkeep = 0
+requires = ["builds_harbors"]
+needs = ["coast"]
+replaces = "harbor"
+yields = { food = 2, gold = 4 }
+modifiers = [{ stat = "unit_cost", pct = -20, when = ["domain:sea"] }]
+empire = [{ stat = "trade_capacity", add = 1 }]
+tags = ["harbor"]

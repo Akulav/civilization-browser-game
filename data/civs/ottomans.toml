@@ -1,0 +1,124 @@
+# Ottoman Turks: siege / gunpowder.
+id = "ottomans"
+name = "Ottoman Turks"
+adjective = "Ottoman"
+leader = "Sultan Mehmed II"
+title = "Sultan"
+archetype = "Siege / Gunpowder"
+desc = "A house of tents that dreamed of a city, and then took it."
+trait_name = "Gunpowder Empire"
+trait_desc = "Siege units +3 strength, captured and founded cities +2 loyalty, +8% Gold, +3% Production."
+color = "#1fa39a"
+color2 = "#ffffff"
+motif = "waves"
+style = "ottoman"
+roof = "#6f8b93"
+temper = "Curious, cultured and utterly certain. Reads your poets while measuring your walls."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#c8102e' d='M0 0h30v20H0z'/><circle cx='12.500' cy='10' r='5.600' fill='#fff'/><circle cx='14.100' cy='10' r='4.500' fill='#c8102e'/><path fill='#fff' transform='translate(20 10) rotate(-18)' d='M0-3l.7 2.030h2.150L1.120.33l.65 2.090L0 1.150-1.770 2.420l.65-2.090L-2.850-.97H-.7z'/></svg>"
+modifiers = [{ stat = "combat", add = 3, when = ["class:siege"] }, { stat = "loyalty", add = 2 }, { stat = "gold", pct = 8 }, { stat = "production", pct = 3 }]
+cities = ["Istanbul", "Bursa", "Edirne", "Konya", "Ankara", "Izmir", "Trabzon", "Amasya", "Sivas", "Kayseri", "Manisa", "Antalya", "Erzurum", "Diyarbakir"]
+
+[bias]
+coast = 8
+hills = 4
+terrains = { plains = 4 }
+
+[personality]
+expansion = 75
+military = 85
+science = 55
+culture = 50
+gold = 60
+espionage = 40
+naval = 45
+aggression = 75
+loyalty = 55
+# Extra liking for these unit classes when raising an army.
+army = { siege = 45, vanguard = 20, cavalry = 15 }
+
+[voice]
+hello = "Sit, drink coffee. We were just admiring a map that has your city on it."
+war = "Your walls are old. My cannons are new. Let us introduce them."
+peace = "The drums are quiet. Come to the garden and let us be neighbours again."
+fall = "So a dream can also be woken from."
+triumph = "Either I take the city, or the city takes me. It seems I have it."
+
+[music]
+scale = [0, 1, 4, 5, 7, 8, 11]
+root = 156
+beat = 470
+lead = "reed"
+drone = true
+pulse = [3, 0, 2, 1, 3, 2, 0, 2]
+theme = [[0, 1, 2, 3, 2, 1, 2, -1], [4, 3, 2, 1, 0, -1, 1, 0]]
+
+[flavor.horseback_riding]
+name = "Akıncı Raiders"
+desc = "They arrive before the news does."
+
+[flavor.banking]
+name = "Covered Bazaar"
+
+[flavor.astronomy]
+name = "Taqi al-Din's Observatory"
+
+[[replace]]
+id = "topcu_ocagi"
+base = "gunpowder"
+name = "Topçu Ocağı"
+desc = "Replaces Gunpowder. The imperial foundry: siege units cost 20% less."
+icon = "gunpowder"
+cost = 395
+grants = ["trains_musketmen", "reveals_niter"]
+modifiers = [{ stat = "unit_cost", pct = -20, when = ["class:siege"] }]
+
+[[branch]]
+id = "millet_system"
+name = "Millet System"
+desc = "Each community keeps its own law: +2 loyalty, +1 happiness."
+icon = "civil_service"
+era = 2
+cost = 215
+prereqs = ["civil_service"]
+modifiers = [{ stat = "loyalty", add = 2 }, { stat = "happiness", add = 1 }]
+
+[[branch]]
+id = "great_bombards"
+name = "Great Bombards"
+desc = "Sixty oxen to move it, one shot to be remembered: +20% damage to cities."
+icon = "metallurgy"
+era = 3
+cost = 430
+prereqs = ["metallurgy"]
+modifiers = [{ stat = "city_damage", pct = 20 }]
+
+[[unit]]
+id = "janissary"
+name = "Janissary"
+look = "janissary"
+class = "vanguard"
+desc = "The household infantry: stronger than a Musketman, and +5 when storming cities."
+era = 3
+cost = 222
+upkeep = 3
+strength = 52
+moves = 2
+requires = ["trains_musketmen"]
+obsolete = "trains_riflemen"
+upgrades_to = "rifleman"
+replaces = "musketman"
+modifiers = [{ stat = "combat", add = 5, when = ["attacking", "vs_city"] }]
+
+[[building]]
+id = "kulliye"
+name = "Külliye"
+desc = "Replaces the Temple. A mosque with a school, a kitchen and a hospital around it."
+kind = "building"
+era = 1
+cost = 95
+upkeep = 1
+requires = ["builds_temples"]
+replaces = "temple"
+yields = { culture = 2, influence = 1, food = 2, science = 1 }
+modifiers = [{ stat = "happiness", add = 1 }, { stat = "doctrine_pressure", pct = 50 }]
+tags = ["temple"]

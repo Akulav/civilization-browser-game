@@ -1,0 +1,118 @@
+# A complete example civilization. Copy to data/civs/solvane.toml and restart the server.
+# The file name must equal `id`. Loaded by the test `the_example_sixth_civ_is_playable`.
+id = "solvane"
+name = "Solvane Pilgrimage"
+adjective = "Solvane"
+leader = "Mother Ansa Reth"
+title = "Mother"             # a player called Ana becomes "Mother Ana"
+archetype = "Faith / Desert"
+desc = "They follow the sun until it tells them to stop."
+trait_name = "The Long Procession"
+trait_desc = "Religious pressure +25%, trade routes yield 10% more."
+color = "#d9782d"            # banner, borders, crest
+color2 = "#fff1d6"           # lettering on the banner
+motif = "orbits"             # waves | orbits | knots | chevrons | diamonds
+# From here to `roof` everything is optional.
+temper = "Patient as noon. Will pray for you, loudly, from your side of the border."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#d9782d' d='M0 0h30v20H0z'/><circle cx='15' cy='10' r='5' fill='#fff1d6'/><path fill='#fff1d6' d='M0 9h7v2H0zM23 9h7v2h-7z'/></svg>"
+style = "adobe"              # roman | ottoman | conical | timber | gabled | lagoon | slate | cubes | pagoda | adobe
+roof = "#d8a05a"
+modifiers = [
+  { stat = "doctrine_pressure", pct = 25 },
+  { stat = "trade_yield", pct = 10 },
+]
+# At least 8. The first is the capital.
+cities = ["Solvane", "Reth", "Noonwell", "Ambergate", "Saint's Rest", "Dunemere", "Lanternfall", "Osk", "Vigil", "Tamarin"]
+
+# What the start balancer looks for: coast, river, hills, terrains and features, any weight.
+[bias]
+river = 2
+terrains = { desert = 4, plains = 2 }
+
+# 0..100, read by the bots.
+[personality]
+expansion = 55
+military = 40
+science = 45
+culture = 80
+gold = 60
+espionage = 25
+naval = 20
+aggression = 30
+loyalty = 70
+# Extra liking for these unit classes when raising an army.
+army = { recon = 25, pike = 15 }
+
+# What the leader says at first contact, war, peace, defeat and victory.
+[voice]
+hello = "Walk with us a while. The sun is going your way too."
+war = "Then we shall pray for you, and march."
+peace = "Even the noon sun must set. Sit, there is water."
+fall = "The procession ends here. Someone, please carry the lamp."
+triumph = "It stopped. It truly stopped. We are here."
+
+# Notes are steps of `scale` above `root` (in Hz); -1 is a rest. `beat` is in milliseconds.
+[music]
+scale = [0, 1, 4, 5, 7, 8, 10]
+root = 156
+beat = 660
+lead = "reed"                # lute | harp | koto | horn | pipe | reed | duduk | strings
+drone = true
+pulse = [3, 0, 1, 0, 2, 0, 0, 1]
+theme = [[0, 2, 4, -1, 3, 2, 1, 0], [4, 5, 4, 3, 1, -1, 0, -1]]
+
+# 1. Flavour: new words for a base technology. Everything else about it stays the same.
+[flavor.pottery]
+name = "Votive Clay"
+desc = "Every house keeps a small god on the shelf."
+
+# 2. Replacement: takes the place of `base`. It must grant everything the base tech grants.
+[[replace]]
+id = "sun_liturgy"
+base = "philosophy"
+name = "Sun Liturgy"
+desc = "Replaces Philosophy. Temples and shrines come with an audience: +1 Culture in every city."
+icon = "philosophy"
+era = 1
+cost = 120
+grants = ["unlocks_religion", "builds_temples"]
+modifiers = [{ stat = "culture", add = 1 }]
+
+# 3. Branch: a technology nobody else has. Replacements and branches together: 2 to 4.
+[[branch]]
+id = "pilgrim_roads"
+name = "Pilgrim Roads"
+desc = "+1 trade route, and units heal 5 more."
+icon = "the_wheel"
+era = 2
+cost = 200
+prereqs = ["sun_liturgy"]
+modifiers = [{ stat = "trade_capacity", add = 1 }, { stat = "heal", add = 5 }]
+
+[[unit]]
+id = "sunstrider"
+name = "Sunstrider"
+class = "recon"
+desc = "Replaces the Scout. Sees further and holds its own in a scrap."
+era = 0
+cost = 28
+strength = 14
+moves = 3
+sight = 4
+obsolete = "trains_musketmen"
+upgrades_to = "ranger"
+replaces = "scout"
+look = ""                    # a figure from web/src/world/figures.ts; empty means the usual one for its class and era
+
+[[building]]
+id = "sun_cistern"
+name = "Sun Cistern"
+desc = "Replaces the Granary. Keeps a city fed and faithful."
+kind = "building"
+era = 0
+cost = 45
+replaces = "granary"
+requires = ["stores_grain"]
+yields = { food = 2, culture = 1 }
+modifiers = [{ stat = "growth", pct = 10 }, { stat = "loyalty", add = 1 }]
+tags = ["famine_relief"]

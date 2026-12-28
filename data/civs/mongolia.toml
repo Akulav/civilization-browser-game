@@ -1,0 +1,125 @@
+# Mongol Horde: cavalry / conquest.
+id = "mongolia"
+name = "Mongol Horde"
+adjective = "Mongol"
+leader = "Genghis Khan"
+title = "Khagan"
+archetype = "Cavalry / Conquest"
+desc = "Weather, with horses."
+trait_name = "The Endless Steppe"
+trait_desc = "Cavalry moves 1 further, wars tire the people 25% less, trade yields +10%."
+color = "#7a4a24"
+color2 = "#6ec6e8"
+motif = "chevrons"
+style = "yurt"
+roof = "#efe6d2"
+temper = "Asks one question, once. Has already decided what the second answer means."
+flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#1f6fb0' d='M0 0h30v20H0z'/><path fill='#b8282c' d='M0 0h9v20H0zM21 0h9v20h-9z'/><g fill='#f4cf4e'><path d='M15 2.500c1.500 1.500 1.700 2.600.900 3.900.700-.300 1-.800 1-1.500.900 1.300.300 3.100-1.900 3.100s-2.800-1.800-1.900-3.100c0 .700.300 1.200 1 1.500-.800-1.300-.600-2.400.900-3.900z'/><circle cx='15' cy='10' r='1.500'/><path d='M12 9.800a3 3 0 0 0 6 0 3.300 3.300 0 1 1-6 0zM11.500 15h7v1h-7zM11.500 17h7v1h-7z'/></g></svg>"
+modifiers = [{ stat = "moves", add = 1, when = ["class:cavalry"] }, { stat = "war_weariness", pct = -25 }, { stat = "trade_yield", pct = 10 }]
+cities = ["Karakorum", "Avarga", "Khovd", "Dalanzadgad", "Ulaangom", "Bayankhongor", "Tsetserleg", "Uliastai", "Darkhan", "Erdenet", "Choibalsan", "Murun", "Sainshand", "Arvaikheer"]
+
+[bias]
+terrains = { plains = 6, grassland = 3 }
+hills = 2
+
+[personality]
+expansion = 70
+military = 85
+science = 35
+culture = 35
+gold = 55
+espionage = 45
+naval = 15
+aggression = 75
+loyalty = 50
+army = { cavalry = 65 }
+
+[voice]
+hello = "You may keep your hat on. We will be quick."
+war = "The grass is high. That is all the reason a horse needs."
+peace = "Turn the horses. They are tired of your roads."
+fall = "The steppe does not have an end. You have found nothing."
+triumph = "From sea to sea, and every well between them."
+
+[music]
+scale = [0, 2, 4, 7, 9]
+root = 110
+beat = 460
+lead = "reed"
+drone = true
+pulse = [3, 0, 1, 3, 0, 1, 2, 1]
+theme = [[0, 2, 3, 2, 4, 3, 2, -1], [4, 5, 4, 2, 0, -1, 0, -1]]
+
+[flavor.horseback_riding]
+name = "Born in the Saddle"
+desc = "They learn to walk later, and never like it."
+
+[flavor.archery]
+name = "Composite Bows"
+desc = "Horn, sinew and birch, and a winter of patience."
+
+[flavor.civil_service]
+name = "The Yam"
+desc = "Fresh horse, hot soup, next station."
+
+[[replace]]
+id = "arrow_riders"
+base = "stirrups"
+name = "Arrow Riders"
+desc = "Replaces Stirrups. A thousand moving as one flag: cavalry +2 strength."
+icon = "stirrups"
+cost = 185
+grants = ["trains_knights"]
+modifiers = [{ stat = "combat", add = 2, when = ["class:cavalry"] }]
+
+[[branch]]
+id = "yassa"
+name = "The Yassa"
+desc = "One law for the whole horde, and it is short: +2 loyalty."
+icon = "code_of_laws"
+era = 2
+cost = 200
+prereqs = ["stirrups"]
+modifiers = [{ stat = "loyalty", add = 2 }]
+
+[[branch]]
+id = "pax_mongolica"
+name = "Pax Mongolica"
+desc = "A girl with a gold plate could walk it alone: +1 trade route, +12% trade yields."
+icon = "trade"
+era = 2
+cost = 220
+prereqs = ["civil_service"]
+modifiers = [{ stat = "trade_capacity", add = 1 }, { stat = "trade_yield", pct = 12 }]
+
+[[unit]]
+id = "keshig"
+name = "Keshig"
+look = "horse_archer"
+class = "cavalry"
+desc = "Rides at you, thinks better of it, and is still shooting as it leaves."
+era = 2
+cost = 168
+upkeep = 3
+strength = 39
+ranged = 41
+range = 1
+moves = 5
+requires = ["trains_knights"]
+obsolete = "trains_cuirassiers"
+upgrades_to = "cuirassier"
+resource = "horses"
+replaces = "knight"
+modifiers = [{ stat = "withdraw_chance", add = 20 }]
+
+[[building]]
+id = "ordo"
+name = "Ordo"
+desc = "Replaces the Barracks. The camp is the capital, and it moves."
+kind = "district"
+era = 0
+cost = 58
+replaces = "barracks"
+requires = ["builds_barracks"]
+yields = { production = 2, food = 2 }
+modifiers = [{ stat = "xp", pct = 25 }, { stat = "unit_cost", pct = -10, when = ["class:cavalry"] }, { stat = "city_strength", add = 2 }]

@@ -1,0 +1,388 @@
+# Global balance. Every number the simulation uses that is not tied to one piece of content.
+# Yields/gold are whole points here; the simulation works in hundredths internally.
+schema_version = 1
+version = "1.0.0"
+
+[turns]
+war_first_mover = "defender"          # strict anti-double-move: the attacked side moves first
+sequential_wars_include_bots = false
+snapshot_interval = 10
+war_lock_on_declare = true
+afk_grace_seconds = 60
+afk_defensive_turns = 8
+
+[pacing]
+era_cost_pct = [100, 130, 205, 290, 350, 380, 380]
+known_by_others_pct = 8
+known_by_others_max_pct = 32
+overflow_pct = 100
+
+[economy]
+start_gold = 60
+start_influence = 10
+rush_gold_per_production = 5
+rush_minimum = 30
+free_unit_upkeep = 4
+era_upkeep_pct = 15
+bankrupt_disband_below = -50
+tile_base_cost = 40
+tile_distance_cost = 15
+tile_owned_cost = 4
+upgrade_gold_per_production = 2
+upgrade_base = 15
+resource_per_source = 2
+settler_cost_step_pct = 20
+sell_unit_pct = 25
+# Yield bonuses past this many per cent add only `pct_over` per cent of themselves.
+pct_soft_cap = 30
+pct_over = 45
+
+[city]
+base_yields = {}
+center_minimum = { food = 2, production = 2, gold = 1 }
+per_pop = { science = 45, culture = 25, gold = 45 }
+capital_yields = { production = 2, gold = 3, science = 2, culture = 1, influence = 1 }
+food_per_pop = 2
+growth_base = 14
+growth_linear = 7
+growth_quadratic = 1
+work_radius = 3
+border_radius = 5
+min_distance = 4
+hp = 200
+base_strength = 14
+strength_per_era = 6
+hill_strength = 3
+garrison_share_pct = 30
+heal_per_turn = 12
+wall_heal_per_turn = 6
+strike_range = 2
+border_base = 12
+border_linear = 7
+capture_pop_loss = 1
+occupied_yield_pct = 50
+occupied_turns = 8
+
+[happiness]
+base = 4
+per_luxury = 1
+pop_per_unhappy = 3
+free_cities = 4
+per_extra_city = 1
+weariness_per_unhappy = 25
+deficit_penalty = 3
+bands = [
+  { at_least = 4, name = "Ecstatic", yield_pct = 115, growth_pct = 125, loyalty = 4 },
+  { at_least = 1, name = "Happy", yield_pct = 105, growth_pct = 110, loyalty = 2 },
+  { at_least = -1, name = "Content", yield_pct = 100, growth_pct = 100, loyalty = 0 },
+  { at_least = -4, name = "Restless", yield_pct = 88, growth_pct = 60, loyalty = -3 },
+  { at_least = -999, name = "Revolting", yield_pct = 70, growth_pct = 20, loyalty = -7 },
+]
+
+[loyalty]
+max = 100
+after_capture = 55
+radius = 8
+own_bonus = 3
+capital_bonus = 12
+garrison_bonus = 3
+max_pressure = 16
+same_doctrine = 2
+foreign_doctrine = -2
+occupation_penalty = -4
+spy_unrest_loss = 22
+free_city_grace_turns = 10
+
+[combat]
+base_damage = 30
+roll_min = 85
+roll_max = 115
+hp_penalty_per_10 = 1
+hill_defense = 3
+river_penalty = 5
+amphibious_penalty = 8
+flank_bonus = 2
+support_bonus = 2
+fortify_per_turn = 3
+fortify_max = 6
+fatigue_penalty = 3
+fatigue_max = 4
+embarked_strength = 10
+formation_bonus = [0, 9, 16]
+formation_cap = ["forms_corps", "forms_armies"]
+wall_melee_pct = 20
+wall_ranged_pct = 50
+heal_friendly = 15
+heal_neutral = 10
+heal_enemy = 5
+heal_city = 20
+pillage_heal = 25
+aura_radius = 2
+flanked_siege_penalty = 6
+intercept_range = 2
+capture_gold_per_pop = 12
+
+[xp]
+attack = 5
+defend = 4
+ranged = 3
+kill = 5
+pillage = 3
+explore_tiles_per_xp = 12
+site = 8
+garrison_per_turn = 1
+garrison_max_level = 2
+survive_bombard = 3
+level_step = 15
+max_level = 8
+elite_level = 5
+upgrade_carry_levels = 5
+xp_per_reserve = 20
+reserve_max = 3
+
+[supply]
+land_range = 5
+road_cost = 50
+naval_range = 12
+depot_range = 3
+fatigue_recover = 2
+attrition_harsh = 6
+attrition_exhausted = 8
+
+[movement]
+rough_cost = 100
+river_cost = 100
+road_cost = 50
+embarked_moves = 3
+rail_cost = 25
+rail_cap = "unlocks_railroads"
+
+[diplomacy]
+peace_until_turn = 25
+spawn_buffer_radius = 3
+spawn_buffer_turns = 40
+min_war_turns = 5
+truce_turns = 20
+deal_turns = 20
+proposal_expires = 3
+grievance_decay = 1
+grievance_war = 50
+grievance_city_taken = 30
+grievance_border = 8
+grievance_border_radius = 4
+grievance_pillage = 3
+grievance_break_treaty = 40
+grievance_spy = 15
+weariness_per_war_turn = 1
+weariness_per_loss = 4
+weariness_peace_decay = 4
+weariness_max = 200
+vassal_tribute_pct = 20
+research_agreement_pct = 8
+dmz_radius = 5
+# A denunciation allows a formal war this many turns later, and stays good this long.
+denounce_from = 5
+denounce_until = 40
+# Infamy: what the world holds against an aggressor (the rungs are in diplomacy.toml).
+infamy_city = 9
+infamy_raze = 25
+infamy_minor = 14
+infamy_decay = 1
+
+[trade]
+cap = "unlocks_trade_routes"
+range_land = 15
+range_sea = 25
+duration = 20
+base_gold = 1
+gold_per_10_distance = 1
+foreign_gold = 2
+domestic_food = 2
+domestic_production = 2
+catchup_science_per_tech = 1
+catchup_culture_per_civic = 1
+catchup_max = 6
+plunder_gold = 40
+blockade_ships = 2
+
+[espionage]
+cap = "unlocks_spy_network"
+travel_turns = 2
+level_bonus = 8
+max_level = 4
+defender_level_penalty = 10
+expelled_turns = 6
+min_chance = 5
+max_chance = 95
+
+[congress]
+cap = "unlocks_congress"
+first_after = 90
+interval = 20
+vote_cost = 10
+duration = 20
+points_for_winning = 2
+points_for_suzerain = 1
+
+[great_people]
+base_cost = 60
+step = 50
+unit_pool = ["great_scholar", "great_artist", "great_merchant", "great_engineer"]
+
+[doctrine]
+found_cost = 40
+pressure_radius = 9
+pressure_per_turn = 100
+holy_city_mult = 3
+trade_pressure = 150
+convert_threshold = 600
+max_religions_divisor = 2
+
+[mapgen]
+land_pct = 42
+hill_pct = 24
+mountain_pct = 7
+river_per_1000_land = 28
+sites_per_1000_land = 16
+resource_density_pct = 21
+water_density_pct = 17
+min_start_distance = 9
+min_minor_distance = 5
+start_radius = 3
+start_luxuries = 2
+start_strategics = 1
+start_fertility_tolerance_pct = 12
+start_units = ["settler", "warrior", "scout"]
+minor_start_units = ["warrior", "archer"]
+
+# A silent fortress nobody built. Not every world has one.
+[stronghold]
+chance_pct = 40
+min_start_distance = 8
+moat = 3
+name = "???"
+true_name = "Unmoored"
+desc = "No banner, no smoke, no answer. The walls are of a stone no quarry gives, and they are warm at night."
+terrain = "tundra"
+building = "sleeping_engine"
+guard = "sentinel"
+guards = 3
+calm_distance = 5
+prize = { gold = 400, influence = 60, science = 600, culture = 400 }
+
+[ai]
+path_nodes_per_search = 700
+path_nodes_per_turn = 14000
+candidate_targets = 10
+max_commands_per_turn = 220
+# war_from: earliest turn a bot opens a war (at standard speed). war_edge: extra % of strength it wants
+# first. piles_on: whether it attacks someone who is already fighting another war.
+# Bots earn, pay and see exactly what a person would. Difficulty changes only how well they think.
+difficulty = [
+  { id = "settler", name = "Relaxed", budget_pct = 40, mistake_pct = 45, foresight = 0, war_from = 150, war_edge = 80, piles_on = false },
+  { id = "prince", name = "Standard", budget_pct = 100, mistake_pct = 8, foresight = 1, war_from = 90, war_edge = 25, piles_on = false },
+  { id = "emperor", name = "Ruthless", budget_pct = 200, mistake_pct = 0, foresight = 3, war_from = 75, war_edge = 0, piles_on = true },
+]
+
+[[speed]]
+id = "quick"
+name = "Quick"
+cost_pct = 62
+turn_limit = 200
+[[speed]]
+id = "standard"
+name = "Standard"
+cost_pct = 100
+turn_limit = 320
+[[speed]]
+id = "epic"
+name = "Epic"
+cost_pct = 150
+turn_limit = 480
+
+# Shape and climate of the world. The lobby also offers `random`.
+[[map_type]]
+id = "continents"
+name = "Continents"
+desc = "Two or three great landmasses with open ocean between them."
+split = 2
+[[map_type]]
+id = "pangaea"
+name = "One Land"
+desc = "Everyone shares a single supercontinent. Expect neighbours."
+pull = 100
+land_pct = 40
+[[map_type]]
+id = "archipelago"
+name = "Archipelago"
+desc = "Hundreds of islands. Whoever rules the waves rules."
+cell = 6
+land_pct = 36
+min_landmass = 12
+[[map_type]]
+id = "inland_sea"
+name = "Inland Sea"
+desc = "Land all around a warm central sea."
+pull = -110
+land_pct = 56
+[[map_type]]
+id = "highlands"
+name = "Highlands"
+desc = "Peaks, passes and narrow valleys that armies must squeeze through."
+land_pct = 56
+mountain_pct = 15
+hill_pct = 38
+[[map_type]]
+id = "great_lakes"
+name = "Great Lakes"
+desc = "Green country dotted with lakes and rivers."
+cell = 6
+land_pct = 64
+moist = 14
+[[map_type]]
+id = "ice_age"
+name = "Ice Age"
+desc = "Long winters. The good land is thin and everyone wants it."
+split = 2
+temp = -26
+land_pct = 46
+[[map_type]]
+id = "dustlands"
+name = "Dustlands"
+desc = "Deserts and dry plains, with life along the rivers."
+land_pct = 52
+cell = 10
+moist = -24
+temp = 8
+[[map_size]]
+id = "duel"
+name = "Duel"
+width = 40
+height = 26
+max_players = 2
+minors = 3
+natural_wonders = 3
+[[map_size]]
+id = "small"
+name = "Small"
+width = 54
+height = 34
+max_players = 4
+minors = 5
+natural_wonders = 4
+[[map_size]]
+id = "standard"
+name = "Standard"
+width = 68
+height = 42
+max_players = 6
+minors = 8
+natural_wonders = 6
+[[map_size]]
+id = "large"
+name = "Large"
+width = 84
+height = 52
+max_players = 10
+minors = 12
+natural_wonders = 8

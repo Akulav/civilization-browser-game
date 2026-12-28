@@ -1,0 +1,296 @@
+# Account achievements. Judged by the server from match events and state, never by clients.
+# Not part of the ruleset hash: they reward play, they do not change it.
+#
+# scope  "match"  goal must be met inside one match
+#        "career" progress adds up across matches
+# test   kind = "event"  counts events you caused (optional `data` field must equal `equals`)
+#        kind = "stat"   reads a figure at each turn: cities, pop, techs, civics, wonders, gold, routes,
+#                        kills, era, missions, best_unit_level, pacts, suzerain, resources
+#        kind = "win"    a victory; optional condition, civ, difficulty, min_humans, before_turn, max_cities
+
+[[achievement]]
+id = "first_city"
+name = "Here Will Do"
+desc = "Found your first city."
+icon = "city"
+tier = "bronze"
+test = { kind = "event", event = "founded" }
+
+[[achievement]]
+id = "ruin_reader"
+name = "Ruin Reader"
+desc = "Search 25 ruins."
+icon = "relic"
+tier = "bronze"
+scope = "career"
+goal = 25
+test = { kind = "event", event = "site" }
+
+[[achievement]]
+id = "five_cities"
+name = "A Proper Realm"
+desc = "Hold 6 cities at once."
+icon = "city"
+tier = "bronze"
+goal = 6
+test = { kind = "stat", stat = "cities" }
+
+[[achievement]]
+id = "twelve_cities"
+name = "The Sun Rarely Sets"
+desc = "Hold 12 cities at once."
+icon = "crown"
+tier = "gold"
+goal = 12
+test = { kind = "stat", stat = "cities" }
+
+[[achievement]]
+id = "metropolis"
+name = "Standing Room Only"
+desc = "Grow a city to 15 citizens."
+icon = "people"
+tier = "silver"
+goal = 15
+test = { kind = "stat", stat = "pop" }
+
+[[achievement]]
+id = "first_wonder"
+name = "Look Upon My Works"
+desc = "Complete a wonder."
+icon = "wonder"
+tier = "bronze"
+test = { kind = "event", event = "wonder" }
+
+[[achievement]]
+id = "five_wonders"
+name = "Grand Tour"
+desc = "Complete 5 wonders in one match."
+icon = "wonder"
+tier = "gold"
+goal = 5
+test = { kind = "stat", stat = "wonders" }
+
+[[achievement]]
+id = "scholar"
+name = "Footnotes Included"
+desc = "Know 30 technologies in one match."
+icon = "science"
+tier = "silver"
+goal = 30
+test = { kind = "stat", stat = "techs" }
+
+[[achievement]]
+id = "orbit"
+name = "Leaving the Cradle"
+desc = "Reach the final era."
+icon = "rocket"
+tier = "silver"
+goal = 6
+test = { kind = "stat", stat = "era" }
+
+[[achievement]]
+id = "treasury"
+name = "Dragon's Bed"
+desc = "Hold 5,000 Gold."
+icon = "gold"
+tier = "silver"
+goal = 5000
+test = { kind = "stat", stat = "gold" }
+
+[[achievement]]
+id = "caravans"
+name = "All Roads"
+desc = "Run 6 trade routes at once."
+icon = "trade"
+tier = "silver"
+goal = 6
+test = { kind = "stat", stat = "routes" }
+
+[[achievement]]
+id = "safe_home"
+name = "Regular Service"
+desc = "Bring 50 trade routes safely home."
+icon = "trade"
+tier = "silver"
+scope = "career"
+goal = 50
+test = { kind = "event", event = "route_done" }
+
+[[achievement]]
+id = "first_conquest"
+name = "Under New Management"
+desc = "Capture a city."
+icon = "sword"
+tier = "bronze"
+test = { kind = "event", event = "city_captured" }
+
+[[achievement]]
+id = "capital_taker"
+name = "Straight to the Top"
+desc = "Capture a capital."
+icon = "crown"
+tier = "silver"
+test = { kind = "event", event = "city_captured", data = "capital", equals = true }
+
+[[achievement]]
+id = "liberator"
+name = "Returned With Thanks"
+desc = "Liberate a city to its founder."
+icon = "dove"
+tier = "silver"
+test = { kind = "event", event = "liberated" }
+
+[[achievement]]
+id = "hundred_kills"
+name = "Old Campaigner"
+desc = "Destroy 250 units."
+icon = "skull"
+tier = "gold"
+scope = "career"
+goal = 250
+test = { kind = "stat", stat = "kills" }
+
+[[achievement]]
+id = "legend"
+name = "Songs About This One"
+desc = "Raise a unit to level 6."
+icon = "star"
+tier = "silver"
+goal = 6
+test = { kind = "stat", stat = "best_unit_level" }
+
+[[achievement]]
+id = "flip"
+name = "They Asked Nicely"
+desc = "Have a city join you out of loyalty."
+icon = "culture"
+tier = "silver"
+test = { kind = "event", event = "flip" }
+
+[[achievement]]
+id = "first_spy"
+name = "Nothing to See"
+desc = "Complete an espionage mission."
+icon = "mask"
+tier = "bronze"
+test = { kind = "event", event = "spy_success" }
+
+[[achievement]]
+id = "spymaster"
+name = "Everyone Works for Me"
+desc = "Complete 40 espionage missions."
+icon = "mask"
+tier = "gold"
+scope = "career"
+goal = 40
+test = { kind = "event", event = "spy_success" }
+
+[[achievement]]
+id = "friends_abroad"
+name = "Good Company"
+desc = "Be suzerain of 3 city-states at once."
+icon = "influence"
+tier = "silver"
+goal = 3
+test = { kind = "stat", stat = "suzerain" }
+
+[[achievement]]
+id = "prophet"
+name = "Word Gets Around"
+desc = "Found a religion."
+icon = "faith"
+tier = "bronze"
+test = { kind = "event", event = "religion" }
+
+[[achievement]]
+id = "win_any"
+name = "One for the Histories"
+desc = "Win a match."
+icon = "laurel"
+tier = "bronze"
+test = { kind = "win" }
+
+[[achievement]]
+id = "win_science"
+name = "Starward"
+desc = "Win by Science."
+icon = "rocket"
+tier = "silver"
+test = { kind = "win", condition = "science" }
+
+[[achievement]]
+id = "win_culture"
+name = "Everyone Hums It"
+desc = "Win by Culture."
+icon = "culture"
+tier = "silver"
+test = { kind = "win", condition = "culture" }
+
+[[achievement]]
+id = "win_domination"
+name = "The Whole Map"
+desc = "Win by Domination."
+icon = "sword"
+tier = "silver"
+test = { kind = "win", condition = "domination" }
+
+[[achievement]]
+id = "win_economic"
+name = "Paid in Full"
+desc = "Win by Economic Primacy."
+icon = "gold"
+tier = "silver"
+test = { kind = "win", condition = "economic" }
+
+[[achievement]]
+id = "win_diplomatic"
+name = "Motion Carried"
+desc = "Win as World Leader."
+icon = "influence"
+tier = "silver"
+test = { kind = "win", condition = "diplomatic" }
+
+[[achievement]]
+id = "win_ruthless"
+name = "No Mercy Requested"
+desc = "Win against a Ruthless bot."
+icon = "skull"
+tier = "gold"
+test = { kind = "win", difficulty = "emperor" }
+
+[[achievement]]
+id = "win_small"
+name = "Small Is Beautiful"
+desc = "Win with 3 cities or fewer."
+icon = "laurel"
+tier = "gold"
+secret = true
+test = { kind = "win", max_cities = 3 }
+
+[[achievement]]
+id = "win_people"
+name = "Best in the Room"
+desc = "Win 10 matches against other people."
+icon = "laurel"
+tier = "gold"
+scope = "career"
+goal = 10
+test = { kind = "win", min_humans = 2 }
+
+[[achievement]]
+id = "win_all_civs"
+name = "Five Crowns"
+desc = "Win with every civilization."
+icon = "crown"
+tier = "gold"
+scope = "career"
+goal = 5
+test = { kind = "win", distinct = "civ" }
+
+[[achievement]]
+id = "what_the_sea_kept"
+name = "What the Sea Kept"
+desc = "Take the unknown fortress."
+icon = "relic"
+tier = "gold"
+test = { kind = "event", event = "stronghold_taken" }

@@ -1,0 +1,100 @@
+envoy_cost = 25
+envoy_influence = 20
+suzerain_threshold = 60
+# A challenger must lead the sitting suzerain by this much, so the title does not flip every turn.
+suzerain_margin = 15
+decay_per_turn = 1
+quest_reward = 35
+quest_turns = 25
+attack_penalty = 60
+
+[[kind]]
+id = "mercantile"
+name = "Mercantile"
+color = "#d9b44a"
+friend = [{ stat = "gold", add = 3, when = ["capital"] }]
+suzerain = [{ stat = "gold", pct = 6 }, { stat = "happiness", add = 1 }]
+[[kind]]
+id = "scholarly"
+name = "Scholarly"
+color = "#5fa8d3"
+friend = [{ stat = "science", add = 2, when = ["capital"] }]
+suzerain = [{ stat = "science", pct = 6 }]
+[[kind]]
+id = "cultured"
+name = "Cultured"
+color = "#b678c4"
+friend = [{ stat = "culture", add = 2, when = ["capital"] }]
+suzerain = [{ stat = "culture", pct = 6 }]
+[[kind]]
+id = "militant"
+name = "Militant"
+color = "#cf5c4c"
+friend = [{ stat = "xp", pct = 10 }]
+suzerain = [{ stat = "combat", add = 2 }, { stat = "unit_cost", pct = -5 }]
+
+[[city]]
+name = "Port Sorrel"
+kind = "mercantile"
+[[city]]
+name = "Vael"
+kind = "scholarly"
+[[city]]
+name = "Ostrava Mor"
+kind = "militant"
+[[city]]
+name = "Lumière"
+kind = "cultured"
+[[city]]
+name = "Quillon"
+kind = "scholarly"
+[[city]]
+name = "Saffron Quay"
+kind = "mercantile"
+[[city]]
+name = "Hask"
+kind = "militant"
+[[city]]
+name = "Isolde"
+kind = "cultured"
+[[city]]
+name = "Tamarind"
+kind = "mercantile"
+[[city]]
+name = "Orrery"
+kind = "scholarly"
+[[city]]
+name = "Brannock"
+kind = "militant"
+[[city]]
+name = "Celadon"
+kind = "cultured"
+
+[[quest]]
+id = "trade_with_us"
+desc = "Send us a trade route."
+test = "trade_route"
+[[quest]]
+id = "show_wisdom"
+desc = "Research 2 more technologies."
+test = "tech_count"
+amount = 2
+[[quest]]
+id = "show_culture"
+desc = "Develop 2 more civics."
+test = "civic_count"
+amount = 2
+[[quest]]
+id = "prove_strength"
+desc = "Defeat 2 enemy units."
+test = "kill_count"
+amount = 2
+[[quest]]
+id = "share_faith"
+desc = "Bring your religion to our city."
+test = "same_doctrine"
+[[quest]]
+id = "grow_realm"
+desc = "Grow your realm by one city."
+test = "city_count"
+amount = 1
