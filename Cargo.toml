@@ -1,3 +1,20 @@
+# The program itself, so that a plain `cargo build --release` at the top makes ./target/release/tesserae.
+[package]
+name = "tesserae"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "tesserae"
+path = "crates/server/src/main.rs"
+
+[dependencies]
+server = { path = "crates/server" }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+
 [workspace]
 resolver = "2"
 members = ["crates/sim_core", "crates/ai_bots", "crates/server"]

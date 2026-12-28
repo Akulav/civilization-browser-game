@@ -18,7 +18,8 @@ The game is free, open source and still being worked on.
 
 ## Play
 
-You need [Rust](https://rustup.rs) (stable) and [Node.js](https://nodejs.org) 22 or newer. On Windows, Rust also needs the Visual Studio C++ build tools, which its installer offers. 
+You need [Rust](https://rustup.rs) (stable). On Windows, Rust also needs the Visual Studio C++ build tools, which its installer offers.
+
 ```powershell
 git clone https://github.com/Akulav/civilization-browser-game.git
 ```
@@ -29,13 +30,7 @@ cd civilization-browser-game
 Then, from the project folder:
 
 ```powershell
-npm --prefix web install
-```
-```powershell
-npm --prefix web run build
-```
-```powershell
-cargo run --release -p server
+cargo run --release
 ```
 
 Open <http://localhost:8080>, make an account, and pick **Play solo**.
@@ -43,10 +38,14 @@ Open <http://localhost:8080>, make an account, and pick **Play solo**.
 Only this computer can connect by default. To let others on your network in, start the server like this and give them your computer's address:
 
 ```powershell
-$env:CIV_HOST='0.0.0.0'; cargo run --release -p server
+$env:CIV_HOST='0.0.0.0'; cargo run --release
 ```
 
-On the open internet, put the server behind a reverse proxy that provides HTTPS, and set `CIV_TRUST_PROXY=1` so that player addresses are read correctly.
+### On a server
+
+`cargo build --release` at the top of the project makes one program, `./target/release/tesserae`. Start it from the project folder, where it finds `data` and `web`. Nothing else has to be installed: the built client is in the repository. It listens on `127.0.0.1` and the port in `PORT`.
+
+Put it behind a reverse proxy that provides HTTPS and passes WebSockets on (`/ws`), and set `CIV_TRUST_PROXY=1` so that player addresses are read correctly. Accounts and matches are in `civ.db`: back it up, and keep it when you update.
 
 ### Setting up a table
 
@@ -81,10 +80,22 @@ On the open internet, put the server behind a reverse proxy that provides HTTPS,
 
 ## Develop
 
+The client needs [Node.js](https://nodejs.org) 22 or newer:
+
+```powershell
+npm --prefix web install
+```
+
 Run the server, and beside it the client with hot reload on <http://localhost:5173>:
 
 ```powershell
 npm --prefix web run dev
+```
+
+After changing the client, build it and commit `web/dist` with your change:
+
+```powershell
+npm --prefix web run build
 ```
 
 `CIV_SERVER` points the dev client at another server (default `http://localhost:8080`).

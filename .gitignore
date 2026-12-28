@@ -1,7 +1,10 @@
 # Built by cargo and npm
 /target
 node_modules
-/web/dist
+# The built client is kept, so that a server without Node.js can run it; its pictures and music are served from web/public.
+/web/dist/*
+!/web/dist/index.html
+!/web/dist/assets
 .vite
 *.tsbuildinfo
 

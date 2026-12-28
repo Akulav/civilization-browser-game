@@ -52,7 +52,8 @@ pub fn router(app: Arc<App>) -> Router {
     Router::new()
         .nest("/api", api)
         .route("/ws", get(ws::upgrade))
-        .fallback_service(ServeDir::new(&app.cfg.web).fallback(ServeFile::new(index)))
+        // Music, textures and the like may lie beside the built client instead of being copied into it.
+        .fallback_service(ServeDir::new(&app.cfg.web).fallback(ServeDir::new(app.cfg.web.join("../public")).fallback(ServeFile::new(index))))
         .layer(CompressionLayer::new())
         .layer(SetResponseHeaderLayer::if_not_present(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(CSP)))
         .layer(SetResponseHeaderLayer::if_not_present(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff")))
