@@ -165,6 +165,9 @@ schema! {
         known_by_others_pct: i64,
         known_by_others_max_pct: i64,
         overflow_pct: i64,
+        /// Per cent added to every cost for each city beyond `city_cost_free`.
+        #[serde(default)] city_cost_pct: i64,
+        #[serde(default)] city_cost_free: i64,
     }
     struct EconomyRules {
         start_gold: i64,

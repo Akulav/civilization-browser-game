@@ -49,6 +49,10 @@ When a turn ends, seven phases run in this order:
 6. **Movement and combat.** Queued moves run in a seat order that rotates each turn, then by unit. The first to arrive keeps the tile.
 7. **World.** Borders, disasters, visibility, elimination, victory.
 
+**Long marches.** A move to a tile beyond this turn's reach becomes a standing order (`Order::Goto`). For people at peace it goes on as the new turn opens; in a war between people it goes on in phase 6, because moving first is what the war order decides. Bots plan each march afresh. A march stops with a `halt` event when an enemy comes into view, sleepers wake for the same reason (`alarmed` remembers what they already knew), and `Order::Heal` ends when the wounds have closed.
+
+**Size has a price.** Each city beyond `city_cost_free` adds `city_cost_pct` to every research and civic cost (`Game::sprawl`), so settling on is a choice and not simply better.
+
 Goods offered in a deal are reserved when it is accepted, so nothing can be promised twice.
 
 ## Randomness and bots

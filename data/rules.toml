@@ -16,6 +16,9 @@ era_cost_pct = [100, 130, 205, 290, 350, 380, 380]
 known_by_others_pct = 8
 known_by_others_max_pct = 32
 overflow_pct = 100
+# A wide realm learns slower: every city beyond the free ones adds this many per cent to each cost.
+city_cost_pct = 3
+city_cost_free = 5
 
 [economy]
 start_gold = 60

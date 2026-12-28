@@ -444,27 +444,64 @@ impl Game {
         if u.moves > 0 {
             self.walk(id, &path.steps);
         }
+        if self.s.units.contains_key(&id) {
+            let near = !self.foes_near(id, 4).is_empty();
+            self.s.units.get_mut(&id).unwrap().alarmed = near;
+        }
         Ok(())
     }
 
     /// Phase 6 continuation of a queued move.
     pub fn continue_order(&mut self, id: UnitId) {
-        let Some(u) = self.s.units.get(&id) else { return };
+        let Some(u) = self.s.units.get(&id).cloned() else { return };
         if u.moves <= 0 {
             return;
         }
         let to = match u.order {
-            Some(Order::Goto { to }) => to,
+            Some(Order::Goto { to }) => {
+                // Nobody who cannot fight walks on by itself with an enemy at hand.
+                let near = !self.foes_near(id, 4).is_empty();
+                let news = near && (!u.alarmed || self.uclass(&u).layer != Layer::Military);
+                self.s.units.get_mut(&id).unwrap().alarmed = near;
+                if news {
+                    return self.halt(id);
+                }
+                to
+            }
             Some(Order::Explore) => return self.explore_step(id),
             Some(Order::Automate { .. }) => return self.automate_step(id),
             Some(Order::Road { .. }) => return self.road_step(id),
             _ => return,
         };
         let occ = self.occupancy(Some(u.owner));
-        match self.find_path(u, to, &occ, &mut Budget::unlimited(), false) {
-            Some(p) => self.walk(id, &p.steps),
+        match self.find_path(&u, to, &occ, &mut Budget::unlimited(), false) {
+            Some(p) => {
+                let known = self.foes_near(id, 4);
+                self.march(id, &p.steps, Some(&known))
+            }
             None => self.s.units.get_mut(&id).unwrap().order = None,
         }
+    }
+
+    /// Enemy fighters this unit's owner can see within a few tiles of it.
+    pub(crate) fn foes_near(&self, id: UnitId, range: i32) -> std::collections::BTreeSet<UnitId> {
+        let u = &self.s.units[&id];
+        self.s
+            .units
+            .values()
+            .filter(|o| self.s.at_war(u.owner, o.owner) && self.uclass(o).layer == Layer::Military)
+            .filter(|o| self.s.grid.distance(o.tile, u.tile) <= range && self.unit_visible_to(u.owner, o))
+            .map(|o| o.id)
+            .collect()
+    }
+
+    /// Ends a standing order and says why.
+    pub(crate) fn halt(&mut self, id: UnitId) {
+        let u = self.s.units.get_mut(&id).unwrap();
+        u.order = None;
+        let (owner, tile, kind) = (u.owner, u.tile, u.kind.clone());
+        let text = format!("{}: enemy in sight.", self.rs.unit(&kind).name);
+        self.emit(Ev::new("halt", text).by(owner).at(tile).with("unit", id).private());
     }
 
     /// Closest tile worth scouting: a visible ruin, else the edge of the known world.
@@ -536,6 +573,12 @@ impl Game {
 
     /// Executes as many steps as this turn's moves allow. Stops early on surprises.
     pub(crate) fn walk(&mut self, id: UnitId, steps: &[TileId]) {
+        self.march(id, steps, None)
+    }
+
+    /// With `known`, the walk also ends when an enemy comes into view who is not among them:
+    /// nobody is watching a march that goes on between turns.
+    fn march(&mut self, id: UnitId, steps: &[TileId], known: Option<&std::collections::BTreeSet<UnitId>>) {
         let u = self.s.units[&id].clone();
         let m = Mover { truth: true, ..self.mover(&u) };
         // Plan against ground truth: ambushers we could not see still block the way.
@@ -562,11 +605,16 @@ impl Game {
         }
         plan.truncate(stop_at);
         let mut walked = vec![u.tile];
+        let mut sighted = false;
         for (t, left) in plan {
             if !self.step_unit(id, t, left) {
                 break;
             }
             walked.push(t);
+            if known.is_some_and(|k| !self.foes_near(id, 4).is_subset(k)) {
+                sighted = true;
+                break;
+            }
         }
         let Some(u) = self.s.units.get_mut(&id) else { return };
         let done = matches!(u.order, Some(Order::Goto { to }) if to == u.tile);
@@ -580,6 +628,9 @@ impl Game {
             let stealthy = self.unit_has(&self.s.units[&id], "stealth");
             let ev = Ev::new("move", format!("{name} moves.")).by(owner).at(walked[0]).to(tile).with("unit", id).with("path", walked);
             self.emit(if stealthy { ev.private() } else { ev });
+        }
+        if sighted && !done {
+            self.halt(id);
         }
     }
 

@@ -7,7 +7,7 @@ title = "Sovereign"
 archetype = "Maritime / Trade"
 desc = "A damp island with excellent archers and an unreasonable number of ships."
 trait_name = "Sceptred Isle"
-trait_desc = "+1 trade route, trade yields +20%, ships move 1 further, coastal cities +2 Production and +3 Gold."
+trait_desc = "+1 trade route, ships move 1 further, +1 Food in every city, coastal cities +2 Production and +1 Gold, +6% Science."
 color = "#dcd8ce"
 color2 = "#b3202a"
 motif = "diamonds"
@@ -15,7 +15,7 @@ style = "gabled"
 roof = "#8a4b3a"
 temper = "Polite, thrifty and impossible to invade. Keeps a pirate on retainer."
 flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#fff' d='M0 0h30v20H0z'/><path fill='#ce1124' d='M13 0h4v20h-4zM0 8h30v4H0z'/></svg>"
-modifiers = [{ stat = "trade_capacity", add = 1 }, { stat = "moves", add = 1, when = ["domain:sea"] }, { stat = "gold", add = 3, when = ["coastal"] }, { stat = "production", add = 2, when = ["coastal"] }, { stat = "trade_yield", pct = 20 }]
+modifiers = [{ stat = "trade_capacity", add = 1 }, { stat = "moves", add = 1, when = ["domain:sea"] }, { stat = "gold", add = 1, when = ["coastal"] }, { stat = "production", add = 2, when = ["coastal"] }, { stat = "science", pct = 6 }, { stat = "food", add = 1 }]
 cities = ["London", "York", "Bristol", "Plymouth", "Norwich", "Dover", "Canterbury", "Oxford", "Portsmouth", "Exeter", "Newcastle", "Lincoln", "Winchester", "Hastings"]
 
 [bias]
@@ -86,12 +86,12 @@ modifiers = [{ stat = "happiness", add = 1 }, { stat = "loyalty", add = 1 }]
 [[branch]]
 id = "chartered_companies"
 name = "Chartered Companies"
-desc = "Merchants with a flag of their own: +1 trade route, +8% Gold."
+desc = "Merchants with a flag of their own: +1 trade route, +4% Gold."
 icon = "banking"
 era = 3
 cost = 400
 prereqs = ["banking"]
-modifiers = [{ stat = "trade_capacity", add = 1 }, { stat = "gold", pct = 8 }]
+modifiers = [{ stat = "trade_capacity", add = 1 }, { stat = "gold", pct = 4 }]
 
 [[unit]]
 id = "longbowman"
@@ -141,7 +141,7 @@ upkeep = 0
 requires = ["builds_harbors"]
 needs = ["coast"]
 replaces = "harbor"
-yields = { food = 2, gold = 4 }
+yields = { food = 2, gold = 2 }
 modifiers = [{ stat = "unit_cost", pct = -20, when = ["domain:sea"] }]
 empire = [{ stat = "trade_capacity", add = 1 }]
 tags = ["harbor"]

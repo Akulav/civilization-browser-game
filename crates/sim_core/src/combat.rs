@@ -566,7 +566,7 @@ impl Game {
         }
         if v_lives {
             let w = self.s.units.get_mut(&v.id).unwrap();
-            w.order = w.order.take().filter(|o| matches!(o, Order::Fortify));
+            w.order = w.order.take().filter(|o| matches!(o, Order::Fortify | Order::Heal));
             self.grant_xp(v.id, if pv.ranged { x.survive_bombard } else { x.defend } + if u_lives { 0 } else { x.kill });
         }
     }
@@ -837,12 +837,15 @@ impl Game {
     pub fn cmd_stance(&mut self, p: PlayerId, id: UnitId, order: Option<Order>) -> Res {
         self.own_unit(p, id)?;
         ensure!(!matches!(order, Some(Order::Goto { .. })), "use the move command");
-        let fortify = matches!(order, Some(Order::Fortify));
+        let fortify = matches!(order, Some(Order::Fortify | Order::Heal));
+        ensure!(order != Some(Order::Heal) || self.s.units[&id].hp < 100, "this unit has no wounds");
+        let alarmed = !self.foes_near(id, 3).is_empty();
         let u = self.s.units.get_mut(&id).unwrap();
         if fortify && u.fortified == 0 && !u.acted {
             u.fortified = 1;
         }
         u.order = order;
+        u.alarmed = alarmed;
         Ok(())
     }
 
@@ -981,7 +984,7 @@ impl Game {
             } else if resting && (supplied || hardy) && u.hp < 100 {
                 u.hp = (u.hp + heal).min(100);
             }
-            if resting && u.order == Some(Order::Fortify) {
+            if resting && matches!(u.order, Some(Order::Fortify | Order::Heal)) {
                 u.fortified = (u.fortified + 1).min(3);
             }
             if in_garrison && major && level <= r.xp.garrison_max_level && self.s.turn % 3 == 0 {
@@ -996,6 +999,23 @@ impl Game {
             u.moves = moves;
             u.attacks = 0;
             u.acted = false;
+            // Whoever rests is woken when there is something to know.
+            let (fit, name) = (u.order == Some(Order::Heal) && u.hp >= 100, u.kind.clone());
+            let sleeps = matches!(u.order, Some(Order::Heal | Order::Sleep));
+            if fit {
+                u.order = None;
+                let tile = u.tile;
+                let text = format!("{} is fit to fight again.", self.rs.unit(&name).name);
+                self.emit(Ev::new("healed", text).by(p).at(tile).with("unit", id).private());
+            } else if sleeps {
+                let near = !self.foes_near(id, 3).is_empty();
+                let u = self.s.units.get_mut(&id).unwrap();
+                if near && !std::mem::replace(&mut u.alarmed, near) {
+                    self.halt(id);
+                } else {
+                    u.alarmed = near;
+                }
+            }
         }
     }
 }

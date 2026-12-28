@@ -4,7 +4,7 @@
 law_cooldown = 5
 crisis_from = 14
 crisis_turns = 4
-crisis_gap = 11
+crisis_gap = 20
 
 [[charter]]
 id = "justice"

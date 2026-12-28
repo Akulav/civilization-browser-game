@@ -236,6 +236,21 @@ impl Game {
         }
         let season = self.season().name.clone();
         self.emit(Ev::new("turn", format!("Turn {} — {season}.", self.s.turn)).everyone().with("season", season));
+        // Long marches set out as the turn opens, so nobody stares at a column that stands still. At war
+        // they wait for the end of the turn as before: moving first is what the war order decides.
+        if self.s.outcome.is_none() {
+            for k in 0..n {
+                let Some(&p) = majors.get((k + self.s.turn as usize) % n) else { continue };
+                // A bot plans every march afresh, so it is not walked on before it has looked.
+                if self.s.player(p).phase != TurnPhase::PeaceSimultaneous || self.s.player(p).bot_controlled {
+                    continue;
+                }
+                let ids: Vec<UnitId> = self.s.units_of(p).filter(|u| matches!(u.order, Some(Order::Goto { .. }))).map(|u| u.id).collect();
+                for u in ids {
+                    self.continue_order(u);
+                }
+            }
+        }
     }
 
     /// Bankrupt empires lose their most expensive unit each turn.

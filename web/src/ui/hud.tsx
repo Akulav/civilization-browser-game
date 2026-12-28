@@ -97,11 +97,11 @@ export function Left() {
 }
 
 // ---------- news ----------
-const NEWS_ICON: Record<string, string> = { war: "sword", peace: "dove", combat: "sword", city_captured: "sword", unit_lost: "skull", founded: "city", built: "hammer", trained: "helmet", wonder: "wonder", era: "crown", tech: "science", civic: "culture", disaster: "flame", deal_offer: "influence", congress: "globe", promoted: "star", route: "trade", route_done: "trade", religion: "faith", convert: "faith", great_person: "star4", quest: "scroll", quest_done: "scroll", victory_soon: "laurel", blockade: "ship", pillage: "flame", improved: "gear", site: "relic", contact: "people", suzerain: "influence", envoy: "influence", starve: "food", bankrupt: "gold", revolt: "flame", flip: "loyalty", mega_offer: "w_great_bridge", mega_start: "w_great_bridge", mega_stage: "w_great_bridge", mega_done: "w_great_bridge", mega_halt: "flame", mega_accident: "skull", mega_drop: "skull" };
+const NEWS_ICON: Record<string, string> = { war: "sword", halt: "eye", healed: "heart", peace: "dove", combat: "sword", city_captured: "sword", unit_lost: "skull", founded: "city", built: "hammer", trained: "helmet", wonder: "wonder", era: "crown", tech: "science", civic: "culture", disaster: "flame", deal_offer: "influence", congress: "globe", promoted: "star", route: "trade", route_done: "trade", religion: "faith", convert: "faith", great_person: "star4", quest: "scroll", quest_done: "scroll", victory_soon: "laurel", blockade: "ship", pillage: "flame", improved: "gear", site: "relic", contact: "people", suzerain: "influence", envoy: "influence", starve: "food", bankrupt: "gold", revolt: "flame", flip: "loyalty", mega_offer: "w_great_bridge", mega_start: "w_great_bridge", mega_stage: "w_great_bridge", mega_done: "w_great_bridge", mega_halt: "flame", mega_accident: "skull", mega_drop: "skull" };
 export const newsIcon = (k: string) => NEWS_ICON[k] ?? (k.startsWith("spy") ? "mask" : "scroll");
 export const goTo = (e: { tile?: number; to?: number }) => { const t = e.to ?? e.tile; if (t !== undefined && t !== null) world.value?.lookAt(t); };
 /** News about other people that is still worth a line. */
-const LOUD = new Set(["war", "peace", "city_captured", "wonder", "religion", "congress", "victory_soon", "quest", "deal_offer", "standing", "omen", "eliminated", "mega_done"]);
+const LOUD = new Set(["war", "peace", "city_captured", "wonder", "religion", "congress", "victory_soon", "quest", "deal_offer", "standing", "omen", "eliminated", "mega_done", "halt", "healed"]);
 function News() {
   const g = game.value!, dull = new Set(["improved", "road", "route", "envoy", "controller", "treaty_end", "effect", "ability", "queue"]);
   // What touches you comes first; the rest of the world after.
@@ -135,19 +135,28 @@ export function selectUnit(id: number | null, look = false) {
   aim.value = null; selCity.value = null; selUnit.value = id;
   if (id !== null) play("select");
   world.value?.select({ unit: id });
-  world.value?.setPath(null);
+  world.value?.setPath(null); world.value?.setRoute(null);
   if (id === null) { reach.value = null; world.value?.setMarks({}); return; }
   if (look && g?.view.units[id]) world.value?.lookAt(g.view.units[id].tile);
   void loadReach();
 }
+/** Orders that keep a unit where it is or hand it over to itself: a stray click on the map must not march it off. */
+export const settled = (u?: { order?: { t: string } | null } | null) => !!u?.order && u.order.t !== "goto";
+/** The rest of a march already ordered, drawn until the unit arrives. */
+async function loadRoute(id: number) {
+  const u = game.value?.view.units[id], to = u?.order?.t === "goto" ? u.order.to : undefined;
+  if (to == null) return world.value?.setRoute(null);
+  try { const p = await query<{ steps: number[]; turns: number }>({ type: "path", unit: id, to }); if (selUnit.value === id) world.value?.setRoute([u!.tile, ...p.steps.filter((s) => s !== u!.tile)], p.turns); } catch { world.value?.setRoute(null); }
+}
 export async function loadReach() {
   const id = selUnit.value;
   if (id === null) return;
+  void loadRoute(id);
   try {
     const r = await query<Reach>({ type: "reach", unit: id });
     if (selUnit.value !== id) return;
     reach.value = r;
-    if (!picking.value) world.value?.setMarks({ reach: r.tiles, attack: r.targets });
+    if (!picking.value) world.value?.setMarks({ reach: settled(game.value?.view.units[id]) ? [] : r.tiles, attack: r.targets });
   } catch { /* the unit is gone; the next update clears the selection */ }
 }
 /** The next click on the map says where the road should lead. */
@@ -155,7 +164,7 @@ export function pickRoad() {
   world.value?.setPath(null); world.value?.setMarks({});
   picking.value = { hint: "Where should the road lead? Rivers on the way get a bridge.", done: (to) => { picking.value = null; void unitOrder({ type: "road_to", to }); } };
 }
-/** Gives the selected unit an order and moves on when it is spent. */
+/** Marching and fighting pass the turn on to the next unit once this one is spent. Any other order keeps it selected. */
 export async function unitOrder(c: Record<string, unknown>, sound?: Parameters<typeof play>[0]) {
   const id = selUnit.value;
   if (id === null) return;
@@ -164,7 +173,8 @@ export async function unitOrder(c: Record<string, unknown>, sound?: Parameters<t
   setTimeout(() => {
     const u = game.value?.view.units[id];
     if (selUnit.value !== id) return;
-    if (prefs.value.autoNext && (!u || (u.moves ?? 0) <= 0 || u.order)) { const g = game.value; if (g && idleUnits(g).length) nextUnit(id); else if (!u) selectUnit(null); else void loadReach(); } else void loadReach();
+    const passes = !u || ((c.type === "move" || c.type === "attack") && ((u.moves ?? 0) <= 0 || u.order));
+    if (prefs.value.autoNext && passes) { const g = game.value; if (g && idleUnits(g).length) nextUnit(id); else if (!u) selectUnit(null); else void loadReach(); } else void loadReach();
     // Stay long enough to see the blow land.
   }, c.type === "attack" ? 1900 : c.type === "move" ? 650 : 260);
 }
@@ -184,7 +194,7 @@ export function UnitPanel() {
     </div>}
     {mine && combat && <div class="small"><div class="row"><span class="mute">Experience</span><Bar pct={(100 * (u.xp ?? 0)) / Math.max(1, u.xp_next ?? 1)} /><span class="num">{u.xp}/{u.xp_next}</span></div></div>}
     {mine && !!u.choices?.length && <Btn kind="main" small icon="star" data-tip="promote" onClick={() => { panel.value = "promote"; }}>Choose a promotion</Btn>}
-    {mine && u.order && <div class="doing"><Icon id={({ goto: "arrow", sleep: "sleep", fortify: "shield", explore: "compass", automate: "gear", road: "road" } as Record<string, string>)[u.order.t] ?? "play"} size={16} /><span>{({ goto: "On the way", sleep: "Resting until woken", fortify: "Dug in and healing", explore: "Exploring by itself", road: "Laying a road, tile by tile", automate: u.order.to != null ? "Working by itself, on the way to its next job" : "Working by itself" } as Record<string, string>)[u.order.t] ?? "Busy"}</span></div>}
+    {mine && u.order && <div class="doing"><Icon id={({ goto: "arrow", sleep: "sleep", fortify: "shield", heal: "heart", explore: "compass", automate: "gear", road: "road" } as Record<string, string>)[u.order.t] ?? "play"} size={16} /><span>{({ goto: "On the way, and it goes on every turn", sleep: "Resting until woken", fortify: u.hp < 100 ? "Dug in and healing" : "Dug in", heal: "Dug in until every wound has closed", explore: "Exploring by itself", road: "Laying a road, tile by tile", automate: u.order.to != null ? "Working by itself, on the way to its next job" : "Working by itself" } as Record<string, string>)[u.order.t] ?? "Busy"}</span></div>}
     {mine && <div class="acts">
       {d.class === "settler" && act("city", "Found city", { type: "found" }, "B", "main", r?.settle)}
       {d.abilities?.map((a) => <span key={a.id}>{act("star4", a.name, { type: "ability", ability: a.id }, "", "main")}</span>)}
@@ -196,12 +206,12 @@ export function UnitPanel() {
       {builds && roads && d.charges === 0 && <Btn small icon="road" title="Pick a tile and this worker paves the whole way there (L)" data-tip="road_to" onClick={pickRoad}>Road to…</Btn>}
       {d.class === "trader" && <Btn small kind="main" icon="trade" data-tip="trade" onClick={() => { panel.value = "routes"; }}>Start a trade route</Btn>}
       {(has("setup") || d.class === "siege") && !u.setup && act("target", "Set up", { type: "setup" })}
-      {combat && u.order?.t !== "fortify" && act("shield", "Fortify", { type: "fortify" }, "F")}{!combat && u.order?.t !== "sleep" && act("sleep", "Sleep", { type: "sleep" }, "Z")}
+      {combat && u.order?.t !== "fortify" && act("shield", "Fortify", { type: "fortify" }, "F")}{u.hp < 100 && u.order?.t !== "heal" && act("heart", "Heal until fit", { type: "heal" }, "E")}{!combat && u.order?.t !== "sleep" && act("sleep", "Sleep", { type: "sleep" }, "Z")}
       {(d.class === "recon" || combat) && u.order?.t !== "explore" && act("compass", "Explore", { type: "explore" }, "X")}
       {combat && (tile[4] >= 0 || tile[6] === 1) && tile[8] >= 0 && tile[8] !== g.seat && act("flame", "Pillage", { type: "pillage" }, "P", "danger")}
       {near.length > 0 && combat && u.formation < 2 && act("people", u.formation ? "Form army" : "Form corps", { type: "merge", with: near[0].id })}
       {u.upgrade && act("arrow", `Upgrade to ${b.units.get(u.upgrade.to)?.name} for ${u.upgrade.cost} Gold`, { type: "upgrade" })}
-      {u.order && act("play", ({ automate: "Take back control", explore: "Take back control", fortify: "Break camp", goto: "Stop here", road: "Stop here" } as Record<string, string>)[u.order.t] ?? "Wake", { type: "wake" }, "", u.order.t === "automate" ? "main" : "plain")}
+      {u.order && act("play", ({ automate: "Take back control", explore: "Take back control", fortify: "Break camp", heal: "Break camp", goto: "Stop here", road: "Stop here" } as Record<string, string>)[u.order.t] ?? "Wake", { type: "wake" }, "", u.order.t === "automate" ? "main" : "plain")}
       <Btn small kind="ghost" icon="next" title="Next unit (N)" onClick={() => nextUnit(u.id)}>Next</Btn>
       <Disband id={u.id} name={d.name} />
     </div>}

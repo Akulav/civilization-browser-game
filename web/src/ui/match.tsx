@@ -7,7 +7,7 @@ import { atWarWith, aim, game, go, joinError, joinMatch, leaveMatch, online, pan
 import type { Preview } from "../types";
 import { type Pick, World } from "../world/world";
 import { Btn, Guard, Icon } from "./bits";
-import { CityPanel, closeCity, cityStep, doNext, EndTurn, hovered, Leaders, Left, loadReach, Minimap, nextUnit, Odds, openCity, PauseBar, picking, reach, pickRoad, selectUnit, stackAt, TileCard, Top, unitOrder, UnitPanel, world } from "./hud";
+import { CityPanel, closeCity, cityStep, doNext, EndTurn, hovered, Leaders, Left, loadReach, Minimap, nextUnit, Odds, openCity, PauseBar, picking, reach, pickRoad, selectUnit, settled, stackAt, TileCard, Top, unitOrder, UnitPanel, world } from "./hud";
 import { Advisor } from "./advisor";
 import { artMarkup, hasArt } from "./art";
 import { watchLand } from "./land";
@@ -39,15 +39,17 @@ function onPick(p: Pick) {
   if (p.unit !== undefined && g.view.units[p.unit]?.owner === g.seat) { selectUnit(p.unit); return; }
   if (p.city !== undefined) { openCity(p.city); return; }
   const stack = stackAt(g, p.tile);
-  if (stack.length && (!mine || mine.tile === p.tile || !r?.tiles.includes(p.tile))) {
+  if (stack.length && (!mine || settled(mine) || mine.tile === p.tile || !r?.tiles.includes(p.tile))) {
     const i = stack.findIndex((x) => x.id === selUnit.value);
     // Clicking a garrisoned city again opens the city itself.
     if (i === stack.length - 1 && city?.owner === g.seat) openCity(city.id);
     else selectUnit(stack[(i + 1) % stack.length].id);
     return;
   }
-  if (mine && r?.tiles.includes(p.tile)) { void unitOrder({ type: "move", to: p.tile }); return; }
+  if (mine && !settled(mine) && r?.tiles.includes(p.tile)) { void unitOrder({ type: "move", to: p.tile }); return; }
   if (city) { openCity(city.id); return; }
+  // Too far for this turn: it sets out now and goes on by itself every turn.
+  if (mine && !settled(mine) && p.tile !== mine.tile && p.tile >= 0) { void unitOrder({ type: "move", to: p.tile }); return; }
   if (selCity.value !== null) closeCity(); else selectUnit(null);
 }
 /** The pointer says what a click would do: a blade over a target, a hand over what can be picked or walked to. */
@@ -55,10 +57,10 @@ let blade = "";
 function point(tile: number) {
   const g = game.value, el = document.querySelector<HTMLElement>(".map-gl");
   if (!g || !el) return;
-  const id = selUnit.value, mine = id !== null && g.view.units[id]?.owner === g.seat, r = reach.value;
+  const id = selUnit.value, mine = id !== null && g.view.units[id]?.owner === g.seat, free = mine && !settled(g.view.units[id!]), r = reach.value;
   if (!blade && hasArt("sword")) blade = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 24 24">${artMarkup("sword")}</svg>`)}") 17 17, crosshair`;
   el.style.cursor = picking.value ? (!picking.value.tiles || picking.value.tiles.includes(tile) ? "pointer" : "not-allowed") : mine && r?.targets.includes(tile) ? blade || "crosshair"
-    : (mine && r?.tiles.includes(tile)) || stackAt(g, tile).length || Object.values(g.view.cities).some((c) => c.tile === tile) ? "pointer" : "";
+    : (free && r?.tiles.includes(tile)) || stackAt(g, tile).length || Object.values(g.view.cities).some((c) => c.tile === tile) ? "pointer" : "";
 }
 let hoverTimer = 0;
 function onHover(tile: number) {
@@ -69,9 +71,9 @@ function onHover(tile: number) {
   w?.setPath(null);
   clearTimeout(hoverTimer);
   const u = id !== null ? g?.view.units[id] : null;
-  if (!w || !u || u.owner !== g!.seat || tile < 0 || tile === u.tile || picking.value || reach.value?.targets.includes(tile)) return;
+  if (!w || !u || u.owner !== g!.seat || settled(u) || tile < 0 || tile === u.tile || picking.value || reach.value?.targets.includes(tile)) return;
   hoverTimer = window.setTimeout(async () => {
-    try { const p = await query<{ steps: number[]; turns: number }>({ type: "path", unit: u.id, to: tile }); if (hovered.value === tile && selUnit.value === u.id && !aim.value) w.setPath([u.tile, ...p.steps.filter((s) => s !== u.tile)], p.turns); } catch { /* unreachable: no line */ }
+    try { const p = await query<{ steps: number[]; turns: number }>({ type: "path", unit: u.id, to: tile }); if (hovered.value === tile && selUnit.value === u.id && !aim.value) { w.setPath([u.tile, ...p.steps.filter((s) => s !== u.tile)], p.turns); const el = document.querySelector<HTMLElement>(".map-gl"); if (el && !el.style.cursor) el.style.cursor = "pointer"; } } catch { /* unreachable: no line */ }
   }, 70);
 }
 /** A pans the map, except with a worker selected, where it hands over the work. */
@@ -85,7 +87,7 @@ function onKey(e: KeyboardEvent) {
     Enter: () => (aim.value ? void unitOrder({ type: "attack", target: aim.value.tile }) : doNext()), n: () => nextUnit(), t: () => { panel.value = "tech"; }, c: () => { panel.value = "civic"; }, r: () => { panel.value = "diplomacy"; }, h: () => { const c = self.value?.capital, t = c ? game.value!.view.cities[c]?.tile : undefined; if (t !== undefined) world.value?.lookAt(t); },
     g: () => { prefs.value = { ...prefs.value, grid: !prefs.value.grid }; }, y: () => { prefs.value = { ...prefs.value, yields: !prefs.value.yields }; }, "[": () => cityStep(-1), "]": () => cityStep(1), "+": () => world.value?.zoom(0.8), "=": () => world.value?.zoom(0.8), "-": () => world.value?.zoom(1.25),
     Escape: () => { if (picking.value) { picking.value = null; void loadReach(); } else if (aim.value) { aim.value = null; world.value?.setPath(null); } else if (selCity.value !== null) closeCity(); else if (u) selectUnit(null); else panel.value = "menu"; },
-    ...(u ? { f: () => void unitOrder({ type: "fortify" }), z: () => void unitOrder({ type: "sleep" }), x: () => void unitOrder({ type: "explore" }), b: () => void unitOrder({ type: "found" }), p: () => void unitOrder({ type: "pillage" }), ...(document.querySelector('[data-tip="road_to"]') ? { l: pickRoad } : {}), ...(automates() ? { a: () => void unitOrder({ type: "automate" }) } : {}) } : {}),
+    ...(u ? { f: () => void unitOrder({ type: "fortify" }), e: () => void unitOrder({ type: "heal" }), z: () => void unitOrder({ type: "sleep" }), x: () => void unitOrder({ type: "explore" }), b: () => void unitOrder({ type: "found" }), p: () => void unitOrder({ type: "pillage" }), ...(document.querySelector('[data-tip="road_to"]') ? { l: pickRoad } : {}), ...(automates() ? { a: () => void unitOrder({ type: "automate" }) } : {}) } : {}),
   };
   const f = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (f) { e.preventDefault(); f(); }

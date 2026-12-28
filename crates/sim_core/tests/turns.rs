@@ -126,3 +126,70 @@ fn contested_tile_goes_to_the_first_in_initiative_order() {
     };
     assert_eq!(run(), run());
 }
+
+#[test]
+fn a_long_march_goes_on_by_itself_until_an_enemy_shows() {
+    let mut g = arena(2);
+    let u = put(&mut g, 0, "warrior", 10, 10);
+    let goal = at(&g, 22, 10);
+    g.apply(0, &Move { unit: u, to: goal }).unwrap();
+    assert_eq!(g.s.units[&u].order, Some(Order::Goto { to: goal }));
+    let mut left = g.s.grid.distance(g.s.units[&u].tile, goal);
+    for _ in 0..2 {
+        end_all(&mut g);
+        let now = g.s.grid.distance(g.s.units[&u].tile, goal);
+        assert!(now < left, "it stood still");
+        left = now;
+    }
+    // An enemy steps into view: the march waits for a word.
+    let spot = g.s.units[&u].tile;
+    let foe = put(&mut g, 1, "warrior", 22, 10);
+    force_war(&mut g, 0, 1);
+    for _ in 0..20 {
+        if g.s.units[&u].order.is_none() {
+            break;
+        }
+        end_all(&mut g);
+    }
+    let me = &g.s.units[&u];
+    assert!(me.order.is_none() && me.tile != spot);
+    assert!((2..=4).contains(&g.s.grid.distance(me.tile, g.s.units[&foe].tile)), "it walked right up to them");
+}
+
+#[test]
+fn a_march_reaches_its_goal() {
+    let mut g = arena(2);
+    let u = put(&mut g, 0, "scout", 10, 10);
+    let goal = at(&g, 20, 12);
+    g.apply(0, &Move { unit: u, to: goal }).unwrap();
+    for _ in 0..12 {
+        end_all(&mut g);
+    }
+    assert_eq!((g.s.units[&u].tile, &g.s.units[&u].order), (goal, &None));
+}
+
+#[test]
+fn the_wounded_rest_until_fit_and_sleepers_wake_for_an_enemy() {
+    let mut g = arena(2);
+    city(&mut g, 0, 12, 12);
+    let (hurt, asleep) = (put(&mut g, 0, "warrior", 10, 10), put(&mut g, 0, "warrior", 16, 10));
+    assert!(g.apply(0, &Heal { unit: hurt }).is_err());
+    g.s.units.get_mut(&hurt).unwrap().hp = 80;
+    g.apply(0, &Heal { unit: hurt }).unwrap();
+    g.apply(0, &Sleep { unit: asleep }).unwrap();
+    end_all(&mut g);
+    assert_eq!(g.s.units[&hurt].order, Some(Order::Heal));
+    assert_eq!(g.s.units[&asleep].order, Some(Order::Sleep));
+    for _ in 0..10 {
+        end_all(&mut g);
+    }
+    assert_eq!((g.s.units[&hurt].hp, &g.s.units[&hurt].order), (100, &None));
+    force_war(&mut g, 0, 1);
+    put(&mut g, 1, "warrior", 18, 10);
+    end_all(&mut g);
+    assert_eq!(g.s.units[&asleep].order, None);
+    // Sent back to sleep with the same enemy still there, it stays asleep.
+    g.apply(0, &Sleep { unit: asleep }).unwrap();
+    end_all(&mut g);
+    assert_eq!(g.s.units[&asleep].order, Some(Order::Sleep));
+}

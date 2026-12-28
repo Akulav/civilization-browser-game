@@ -56,6 +56,8 @@ Put it behind a reverse proxy that provides HTTPS and passes WebSockets on (`/ws
 
 ### While you play
 
+- Click any tile, however far, and the selected unit walks there over as many turns as it takes. It stops if an enemy comes into view. A right click does the same for a unit that is dug in or asleep.
+- `F` digs a unit in, and `E` lets it rest until it is fully healed. It stays selected, but a left click on the map no longer moves it.
 - Press `A`, or the button on a builder, and it looks after your land by itself until you give it another order. Workers never wear out.
 - Press `L`, or "Road to…", and pick a tile: the worker paves the whole way there. Where a road meets a river it builds a bridge, in timber first and in stone once you know how.
 - **Laws last forever.** Now and then you write one into your charter, and every choice closes another. Crises ask for an answer within a few turns, and people remember what you promised.

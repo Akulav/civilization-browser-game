@@ -156,8 +156,8 @@ export class Labels {
     c.fillStyle = face; c.fill();
     this.art(icon, x, y, r * 1.62, rim);
   }
-  path(pts: ({ x: number; y: number } | null)[], turns: number, hostile: boolean) {
-    const c = this.ctx, col = hostile ? "#ff7a5c" : "#ffe9a8";
+  path(pts: ({ x: number; y: number } | null)[], turns: number, hostile: boolean, standing = false) {
+    const c = this.ctx, col = hostile ? "#ff7a5c" : standing ? "#9fe0d2" : "#ffe9a8";
     c.lineWidth = 3.5; c.lineCap = "round"; c.setLineDash([1, 9]); c.strokeStyle = col;
     c.beginPath();
     let on = false;

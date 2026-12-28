@@ -116,6 +116,8 @@ pub enum Order {
     Automate { to: Option<TileId> },
     /// A worker laying road all the way to a tile.
     Road { to: TileId },
+    /// Dug in like `Fortify`, but only until the wounds have closed.
+    Heal,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -146,6 +148,9 @@ pub struct Unit {
     pub reserve: u8,
     pub order: Option<Order>,
     pub acted: bool,
+    /// An enemy was already close when this unit was last looked at: a sleeper wakes only for news.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub alarmed: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

@@ -409,3 +409,170 @@ fn speed() {
         println!("{}", r.join().unwrap());
     }
 }
+
+/// Design probe: `DESIGN=1 cargo test --release -p ai_bots --test bots design -- --nocapture`
+/// How wars end, whether the map changes, and how often a turn brings nothing new.
+#[test]
+fn design() {
+    if std::env::var("DESIGN").is_err() {
+        return;
+    }
+    let runs: Vec<_> = (0..12u64)
+        .map(|seed| {
+            std::thread::spawn(move || {
+                let mut g = new_game(900 + seed, 5, "standard");
+                let mut n = std::collections::BTreeMap::<String, u32>::new();
+                let (mut wars, mut since) = (vec![], std::collections::BTreeMap::<(u8, u8), u32>::new());
+                let (mut quiet, mut turns, mut capped) = ([0u32; 7], [0u32; 7], [0u32; 2]);
+                let mut news = [0u32; 5];
+                let mut lands = vec![];
+                let mut met = std::collections::BTreeSet::new();
+                while g.s.outcome.is_none() && g.s.turn < 400 {
+                    let t = g.s.turn;
+                    for i in 0..5u8 {
+                        let p = (i + (t % 5) as u8) % 5;
+                        if g.s.turn == t && g.s.player(p).alive && !g.s.player(p).ready {
+                            run_turn(&mut g, p, &mut HeuristicPolicy, Stance::Full);
+                        }
+                    }
+                    for e in g.events.drain(..) {
+                        if let (Some(p), Some(id)) = (e.actor, e.data.get("crisis").and_then(|v| v.as_str()).filter(|_| e.kind == "crisis")) {
+                            let k = format!("crisis seen before: {}", !met.insert((p, id.to_string())));
+                            *n.entry(k).or_default() += 1;
+                        }
+                        if ["city_captured", "unit_lost", "razed", "liberated", "eliminated", "vassal", "peace", "war", "wonder", "great_person", "quest_done", "crisis"].contains(&e.kind.as_str()) {
+                            let who = |p: Option<u8>| if p.is_some_and(|p| p < 5) { "major" } else { "other" };
+                            let key = if ["city_captured", "war", "peace"].contains(&e.kind.as_str()) { format!("{} {}>{}", e.kind, who(e.actor), who(e.target)) } else { e.kind.clone() };
+                            *n.entry(key).or_default() += 1;
+                        }
+                        if let Some(p) = e.actor.filter(|&p| p < 5) {
+                            if ["tech", "civic", "built", "wonder", "founded", "crisis", "war", "era", "law", "great_person", "city_captured", "promoted", "quest_done"].contains(&e.kind.as_str()) {
+                                news[p as usize] += 1;
+                            }
+                        }
+                    }
+                    let band = (g.s.turn as usize / 50).min(6);
+                    for p in 0..5u8 {
+                        if !g.s.player(p).alive {
+                            continue;
+                        }
+                        turns[band] += 1;
+                        quiet[band] += (news[p as usize] == 0) as u32;
+                        capped[0] += (g.tech_count(p, TreeKind::Civic) >= 22) as u32;
+                        capped[1] += 1;
+                        for q in p + 1..5 {
+                            let at = g.s.at_war(p, q);
+                            if at { since.entry((p, q)).or_insert(t); } else if let Some(s) = since.remove(&(p, q)) { wars.push(t - s); }
+                        }
+                    }
+                    news = [0; 5];
+                    if g.s.turn % 60 == 0 {
+                        let land: Vec<_> = g.s.tiles.iter().filter(|t| !g.rs.terrain(t.terrain).water && t.elev != sim_core::state::Elevation::Mountain).collect();
+                        let free = land.iter().filter(|t| t.owner.is_none()).count();
+                        let towns = g.s.units.values().filter(|u| g.udef(u).class == "settler").count();
+                        lands.push(format!("t{} free {}% settlers {towns}", g.s.turn, 100 * free / land.len()));
+                    }
+                }
+                println!("land {lands:?}");
+                (n, wars, quiet, turns, capped, g.s.outcome.as_ref().map(|o| (o.condition.clone(), o.turn)), (0..5u8).map(|p| g.s.cities_of(p).count()).collect::<Vec<_>>())
+            })
+        })
+        .collect();
+    let mut sum = std::collections::BTreeMap::<String, u32>::new();
+    let (mut all, mut q, mut t, mut c) = (vec![], [0u32; 7], [0u32; 7], [0u32; 2]);
+    for r in runs {
+        let (n, w, a, b, k, end, cities) = r.join().unwrap();
+        println!("{end:?} cities {cities:?} wars {w:?}");
+        n.into_iter().for_each(|(k, v)| *sum.entry(k).or_default() += v);
+        all.extend(w);
+        (0..7).for_each(|i| { q[i] += a[i]; t[i] += b[i]; });
+        (0..2).for_each(|i| c[i] += k[i]);
+    }
+    println!("\nper game: {:?}", sum.iter().map(|(k, v)| format!("{k} {:.1}", *v as f64 / 12.0)).collect::<Vec<_>>());
+    println!("wars between empires per game {:.1}, mean length {:.0}", all.len() as f64 / 12.0, all.iter().sum::<u32>() as f64 / all.len().max(1) as f64);
+    println!("quiet turns by 50: {:?}", (0..7).map(|i| 100 * q[i] / t[i].max(1)).collect::<Vec<_>>());
+    println!("player turns with every civic known: {}%", 100 * c[0] / c[1].max(1));
+}
+
+/// The first turns through the eyes of one seat: `OPENING=1 cargo test --release -p ai_bots --test bots opening -- --nocapture`
+#[test]
+fn opening() {
+    if std::env::var("OPENING").is_err() {
+        return;
+    }
+    let (mut second, mut third, mut fifth, mut gaps, mut first) = (vec![], vec![], vec![], vec![], vec![]);
+    for seed in 0..16u64 {
+        let mut g = new_game(1300 + seed, 5, "standard");
+        let mut at = [[0u32; 6]; 5];
+        let mut last = [1u32; 5];
+        while g.s.turn <= 60 {
+            let t = g.s.turn;
+            for p in 0..5u8 {
+                if g.s.turn == t && !g.s.player(p).ready { run_turn(&mut g, p, &mut HeuristicPolicy, Stance::Full); }
+            }
+            for e in std::mem::take(&mut g.events) {
+                let Some(p) = e.actor.filter(|&p| p < 5).map(|p| p as usize) else { continue };
+                if ["tech", "civic", "built", "wonder", "founded", "crisis", "trained", "city_captured", "site", "contact", "quest_done"].contains(&e.kind.as_str()) {
+                    if seed == 0 && p == 1 {
+                        println!("  t{} {} {}", e.turn, e.kind, e.text);
+                    }
+                    if e.turn > last[p] { gaps.push(e.turn - last[p]); last[p] = e.turn; }
+                }
+            }
+            for p in 0..5 {
+                let n = g.s.cities_of(p as u8).count().min(5);
+                if at[p][n] == 0 { at[p][n] = g.s.turn; }
+            }
+        }
+        for a in at { first.push(a[1]); second.push(a[2]); third.push(a[3]); fifth.push(a[5]); }
+    }
+    let mid = |v: &mut Vec<u32>| { v.sort(); v[v.len() / 2] };
+    gaps.sort();
+    println!("median turn of city 1: {}, 2: {}, 3: {}, 5: {}; longest waits {:?}, median wait {}", mid(&mut first), mid(&mut second), mid(&mut third), mid(&mut fifth), &gaps[gaps.len() - 12..], gaps[gaps.len() / 2]);
+}
+
+/// What the gold of a whole game adds up to, with the economic victory switched off:
+/// `FORTUNE=1 cargo test --release -p ai_bots --test bots fortune -- --nocapture`
+#[test]
+fn fortune() {
+    if std::env::var("FORTUNE").is_err() {
+        return;
+    }
+    let all: Vec<String> = rules().src.civs.keys().cloned().collect();
+    let runs: Vec<_> = (0..12usize)
+        .map(|k| {
+            let table: Vec<String> = (0..5).map(|i| all[(k * 5 + i * 7) % all.len()].clone()).collect();
+            std::thread::spawn(move || {
+                let names: Vec<&str> = table.iter().map(String::as_str).collect();
+                let mut cfg = game_of(1700 + k as u64, 5, "standard", &names).s.config.clone();
+                cfg.disabled_victories.extend(["economic", "diplomatic", "culture", "ideological", "science"].map(String::from));
+                let mut g = Game::new(rules(), cfg).unwrap();
+                let mut out = vec![];
+                for stop in [160, 200, 240, 260, 280, 300, 315] {
+                    play(&mut g, stop);
+                    if stop == 240 {
+                        for p in 0..5u8 {
+                            let routes: Vec<_> = g.s.routes.values().filter(|r| r.owner == p).collect();
+                            let tiles: i64 = g.s.cities_of(p).flat_map(|c| &c.worked).map(|&t| g.tile_yields(p, t).gold).sum();
+                            println!("{:>10} cities {} trade {} on {} routes, tiles {tiles}, upkeep {}, units {}", table[p as usize], g.s.cities_of(p).count(), routes.iter().map(|r| r.yields.gold / 100).sum::<i64>(), routes.len(), g.s.player(p).upkeep / 100, g.s.units_of(p).count());
+                        }
+                    }
+                    out.push((0..5u8).map(|p| (g.s.player(p).lifetime.gold / 100, g.s.player(p).income.gold / 100)).collect::<Vec<_>>());
+                }
+                (table, out)
+            })
+        })
+        .collect();
+    let mut by = std::collections::BTreeMap::<String, Vec<Vec<(i64, i64)>>>::new();
+    for r in runs {
+        let (t, o) = r.join().unwrap();
+        for (i, c) in t.into_iter().enumerate() {
+            by.entry(c).or_default().push(o.iter().map(|x| x[i]).collect());
+        }
+    }
+    println!("lifetime gold (income) on turns 160 200 240 260 280 300 315");
+    for (c, v) in by {
+        let mean = |k: usize| (v.iter().map(|x| x[k].0).sum::<i64>() / v.len() as i64, v.iter().map(|x| x[k].1).sum::<i64>() / v.len() as i64);
+        println!("{c:>10} {:?}", (0..7).map(mean).collect::<Vec<_>>());
+    }
+}

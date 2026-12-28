@@ -617,7 +617,8 @@ fn best_item(c: &mut BotCtx, id: CityId) -> Option<(i64, Item)> {
                 let cl = g.rs.class_of(u);
                 match d.class.as_str() {
                     "settler" => {
-                        let max = 2 + w.expansion as i64 / 14 + sight * 2;
+                        // Empty land is worth taking for as long as there is any.
+                        let max = 2 + w.expansion as i64 / 14 + sight * 2 + late as i64 / 16;
                         if !room || n_cities + class_count("settler") >= max || threatened || class_count("settler") >= 1 + sight.min(2) || city.happiness < 0 { 0 } else { 380 + w.expansion as i64 * 3 }
                     }
                     "builder" => if class_count("builder") * (4 - sight / 3) < n_cities * 2 + 1 { 240 } else { 0 },
@@ -692,10 +693,18 @@ fn best_item(c: &mut BotCtx, id: CityId) -> Option<(i64, Item)> {
 
 fn spend(c: &mut BotCtx) {
     let me = c.me;
+    // A people of merchants whose fortune is made stops spending: a full treasury wins the match.
+    let saving = persona(c.game, me).gold >= 60
+        && c.game.active_victories().find(|v| v.kind == "economy").is_some_and(|v| {
+            let pl = c.game.s.player(me);
+            let need = |k: &str| v.params[k] * c.game.speed().cost_pct / 100;
+            let routes = c.game.s.routes.values().filter(|r| r.owner == me).count() as i64;
+            pl.lifetime.gold / SCALE >= need("lifetime_gold") && routes >= v.params["routes"]
+        });
     // Upgrades first, then emergencies, then a tile or a building.
     let ups: Vec<(i64, UnitId)> = c.game.s.units_of(me).filter_map(|u| Some((c.game.upgrade_price(u, c.game.upgrade_target(u)?), u.id))).collect();
     for (price, u) in ups {
-        if c.game.spendable(me) > price + 60 {
+        if !saving && c.game.spendable(me) > price + 60 {
             c.act(Command::Upgrade { unit: u }, "modernising");
         }
     }
@@ -704,6 +713,9 @@ fn spend(c: &mut BotCtx) {
         let city = &c.game.s.cities[&id];
         let danger = c.maps().threat.contains_key(&city.tile);
         let Some(item) = city.queue.first().cloned() else { continue };
+        if saving && !danger {
+            continue;
+        }
         let price = c.game.rush_price(city, &item);
         let settler = matches!(&item, Item::Unit(u) if c.game.rs.unit(u).class == "settler");
         let keep = if danger { 0 } else if settler { 30 } else { [420, 220, 120, 60][foresight(c.game, me).min(3) as usize] };

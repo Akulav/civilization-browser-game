@@ -87,7 +87,11 @@ impl Game {
         let next = match due {
             Some(i) => Some(self.s.player_mut(p).looming.remove(i).0),
             None if turn >= self.s.player(p).crisis_after.max(d.crisis_from) => {
-                let open: Vec<(Id, i32)> = d.crisis.iter().filter(|c| c.weight > 0 && self.crisis_ready(p, c)).map(|c| (c.id.clone(), c.weight)).collect();
+                // Something new as long as there is anything new. An old trouble returns only after that.
+                let faced = &self.s.player(p).faced;
+                let ready: Vec<&CrisisDef> = d.crisis.iter().filter(|c| c.weight > 0 && self.crisis_ready(p, c)).collect();
+                let fresh = ready.iter().any(|c| !faced.contains(&c.id));
+                let open: Vec<(Id, i32)> = ready.iter().filter(|c| !fresh || !faced.contains(&c.id)).map(|c| (c.id.clone(), c.weight)).collect();
                 let mut at = self.s.rng.below(open.iter().map(|x| x.1).sum::<i32>().max(1) as u32) as i32;
                 open.into_iter().find_map(|(id, w)| {
                     at -= w;

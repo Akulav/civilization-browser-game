@@ -170,8 +170,9 @@ fn trade_routes_teach_the_laggard() {
     let u = put(&mut g, 0, "trader", 5, 10);
     g.apply(0, &sim_core::Command::TradeRoute { unit: u, city: b }).unwrap();
     let r = g.s.routes.values().next().unwrap().clone();
-    // Three techs behind, plus England's +20% trade yields.
-    assert_eq!(r.yields.science, 3 * SCALE * 120 / 100);
+    // Three techs behind, and whatever this civilization adds to its trade.
+    let bonus: i64 = g.rs.src.civs[&g.s.player(0).civ].modifiers.iter().filter(|m| m.stat == sim_core::modifiers::Stat::TradeYield).map(|m| m.pct as i64).sum();
+    assert_eq!(r.yields.science, 3 * SCALE * (100 + bonus) / 100);
     assert!(r.yields.gold > 0 && r.partner_gold > 0);
     let (y, _) = g.route_yields(1, b, a, 9);
     assert_eq!(y.science, 0, "leaders learn nothing from laggards");

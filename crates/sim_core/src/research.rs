@@ -19,6 +19,12 @@ impl Game {
         self.rs.tree(&pl.civ, k).nodes.get(id).is_some_and(|n| !known.contains(id) && n.prereqs.iter().all(|r| known.contains(r)))
     }
 
+    /// Per cent that the size of the realm adds to every research and civic cost.
+    pub fn sprawl(&self, p: PlayerId) -> i64 {
+        let r = &self.rs.rules().pacing;
+        (self.s.cities_of(p).count() as i64 - r.city_cost_free).max(0) * r.city_cost_pct
+    }
+
     /// Whole points needed, after speed, era scaling, modifiers and the "known by others" discount.
     pub fn research_cost(&self, p: PlayerId, k: TreeKind, id: &str) -> i64 {
         let pl = self.s.player(p);
@@ -40,7 +46,7 @@ impl Game {
         let discount = (sharers * r.known_by_others_pct).min(r.known_by_others_max_pct);
         let stat = if k == TreeKind::Tech { Stat::TechCost } else { Stat::CivicCost };
         let pct = self.player_total(p, stat, &Ctx::default()).pct as i64;
-        (base * (100 - discount) / 100 * (100 + pct) / 100).max(1)
+        (base * (100 - discount) / 100 * (100 + pct) / 100 * (100 + self.sprawl(p)) / 100).max(1)
     }
 
     pub fn cmd_research(&mut self, p: PlayerId, k: TreeKind, id: &str) -> Res {

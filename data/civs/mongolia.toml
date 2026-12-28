@@ -7,7 +7,7 @@ title = "Khagan"
 archetype = "Cavalry / Conquest"
 desc = "Weather, with horses."
 trait_name = "The Endless Steppe"
-trait_desc = "Cavalry moves 1 further, wars tire the people 25% less, trade yields +10%, +1 Food in every city."
+trait_desc = "Cavalry moves 1 further, wars tire the people 25% less, trade yields +10%, +1 Food and +1 Production in every city."
 color = "#7a4a24"
 color2 = "#6ec6e8"
 motif = "chevrons"
@@ -15,7 +15,7 @@ style = "yurt"
 roof = "#efe6d2"
 temper = "Asks one question, once. Has already decided what the second answer means."
 flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#1f6fb0' d='M0 0h30v20H0z'/><path fill='#b8282c' d='M0 0h9v20H0zM21 0h9v20h-9z'/><g fill='#f4cf4e'><path d='M15 2.500c1.500 1.500 1.700 2.600.900 3.900.700-.300 1-.800 1-1.500.900 1.300.300 3.100-1.900 3.100s-2.800-1.800-1.900-3.100c0 .700.300 1.200 1 1.500-.800-1.300-.600-2.400.900-3.900z'/><circle cx='15' cy='10' r='1.500'/><path d='M12 9.800a3 3 0 0 0 6 0 3.300 3.300 0 1 1-6 0zM11.500 15h7v1h-7zM11.500 17h7v1h-7z'/></g></svg>"
-modifiers = [{ stat = "moves", add = 1, when = ["class:cavalry"] }, { stat = "war_weariness", pct = -25 }, { stat = "trade_yield", pct = 10 }, { stat = "food", add = 1 }]
+modifiers = [{ stat = "moves", add = 1, when = ["class:cavalry"] }, { stat = "war_weariness", pct = -25 }, { stat = "trade_yield", pct = 10 }, { stat = "food", add = 1 }, { stat = "production", add = 1 }]
 cities = ["Karakorum", "Avarga", "Khovd", "Dalanzadgad", "Ulaangom", "Bayankhongor", "Tsetserleg", "Uliastai", "Darkhan", "Erdenet", "Choibalsan", "Murun", "Sainshand", "Arvaikheer"]
 
 [bias]

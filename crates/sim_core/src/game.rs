@@ -689,6 +689,7 @@ impl Game {
             reserve: 0,
             order: None,
             acted: false,
+            alarmed: false,
         };
         u.moves = self.max_moves(&u);
         self.s.units.insert(id, u);

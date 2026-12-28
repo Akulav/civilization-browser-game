@@ -7,7 +7,7 @@ title = "Sapa Inca"
 archetype = "Mountains / Growth"
 desc = "An empire held together with rope bridges and an extraordinary number of potatoes."
 trait_name = "The Four Quarters"
-trait_desc = "+4 strength defending in rough ground, +1 Food in every city."
+trait_desc = "+3 strength defending in rough ground, +1 Food in every city."
 color = "#ffd84a"
 color2 = "#a3202c"
 motif = "chevrons"
@@ -15,7 +15,7 @@ style = "terrace"
 roof = "#b9985a"
 temper = "Looks down on you. It is mostly the altitude."
 flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#d8301f' d='M0 0.00h30v2.91H0z'/><path fill='#ee7d1c' d='M0 2.86h30v2.91H0z'/><path fill='#f6d32d' d='M0 5.71h30v2.91H0z'/><path fill='#3fa34a' d='M0 8.57h30v2.91H0z'/><path fill='#4cb8e6' d='M0 11.43h30v2.91H0z'/><path fill='#2456b0' d='M0 14.29h30v2.91H0z'/><path fill='#7a3f9a' d='M0 17.14h30v2.91H0z'/><path fill='#f8d75a' stroke='#8a3a12' stroke-width='.4' d='M15.00 3.80L16.04 6.14L18.10 4.63L17.83 7.17L20.37 6.90L18.86 8.96L21.20 10.00L18.86 11.04L20.37 13.10L17.83 12.83L18.10 15.37L16.04 13.86L15.00 16.20L13.96 13.86L11.90 15.37L12.17 12.83L9.63 13.10L11.14 11.04L8.80 10.00L11.14 8.96L9.63 6.90L12.17 7.17L11.90 4.63L13.96 6.14z'/><circle cx='15' cy='10' r='3.500' fill='#f8d75a' stroke='#8a3a12' stroke-width='.4'/><path fill='none' stroke='#8a3a12' stroke-width='.45' d='M13.300 9.300h1M15.700 9.300h1M15 9.500v1.300M13.600 11.800h2.800'/></svg>"
-modifiers = [{ stat = "combat", add = 4, when = ["defending", "rough"] }, { stat = "food", add = 1 }]
+modifiers = [{ stat = "combat", add = 3, when = ["defending", "rough"] }, { stat = "food", add = 1 }]
 cities = ["Cusco", "Machu Picchu", "Ollantaytambo", "Pisac", "Cajamarca", "Quito", "Tiwanaku", "Vilcabamba", "Huánuco", "Jauja", "Tumebamba", "Chinchero", "Choquequirao", "Moray"]
 
 [bias]

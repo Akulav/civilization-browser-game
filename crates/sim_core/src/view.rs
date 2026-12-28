@@ -309,6 +309,7 @@ impl Game {
             "bot": p.bot_controlled, "phase": p.phase, "ready": p.ready, "score": p.score, "era": self.era(p.id),
             "religion": p.religion, "tenets": p.tenets, "ideology": p.ideology, "overlord": p.overlord, "diplo_points": p.diplo_points,
             "cities": self.s.cities_of(p.id).count(), "might": p.might, "techs": self.tech_count(p.id, TreeKind::Tech), "team": self.s.team(p.id),
+            "sprawl": self.sprawl(p.id),
         });
         if p.kind == PlayerKind::Major {
             let luxuries: Vec<(&str, i64, i64)> = self

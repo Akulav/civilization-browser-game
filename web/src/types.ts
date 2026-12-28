@@ -28,6 +28,7 @@ export interface PlayerV {
   overlord: number | null; diplo_points: number; cities: number; victory: [Id, VictoryP][];
   minor?: { kind: Id; suzerain: number | null; influence: number; top: number; quests: { quest: Id; until: number; baseline: number }[] };
   gold?: number; reserved_gold?: number; influence?: number; income?: number[]; upkeep?: number; locked?: boolean; weariness?: number; lifetime?: number[];
+  /** Per cent that the size of the realm adds to every research cost. */ sprawl?: number;
   capital?: number | null; caps?: string[]; tech?: Research; civic?: Research; tech_costs?: Record<Id, number>; civic_costs?: Record<Id, number>;
   resources?: [Id, number, number][]; great_points?: number; great_cost?: number; trade_capacity?: number; trade_used?: number; spy_capacity?: number;
   timed?: { source: string; until: number; mods?: any[] }[]; infamy?: number; laws?: Record<Id, Id>; law_after?: number; charters?: Id[]; crisis?: { id: Id; until: number; blocked: (string | null)[] } | null; vows?: { text: string; until: number; now: number; need: number; kept: boolean }[]; openings?: Opening[]; work_share?: number; work_power?: number; stats?: Record<string, number>; space_steps?: number;

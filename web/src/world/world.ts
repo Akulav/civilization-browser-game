@@ -135,6 +135,8 @@ export class World {
   private settled = false;
   private dead = false;
   private hoverTile = -1;
+  /** Where the selected unit is already headed. */
+  private routeLine: { steps: number[]; turns: number } | null = null;
   private pathLine: { steps: number[]; turns: number; hostile: boolean } | null = null;
   selected: { unit: number | null; city: number | null } = { unit: null, city: null };
   showResources = true;
@@ -632,6 +634,7 @@ export class World {
   }
   /** What tiles yield, drawn over the land while somebody is choosing among them. */
   yields: Map<number, number[]> | null = null;
+  setRoute(steps: number[] | null, turns = 1) { this.routeLine = steps && steps.length > 1 ? { steps, turns } : null; }
   setPath(steps: number[] | null, turns = 1, hostile = false) { this.pathLine = steps && steps.length ? { steps, turns, hostile } : null; }
   select(s: { unit?: number | null; city?: number | null }) {
     this.selected = { unit: s.unit ?? null, city: s.city ?? null };
@@ -954,6 +957,7 @@ export class World {
         if (p && onScreen(p)) L.worth(y, p.x, p.y, s);
       }
     }
+    if (this.routeLine) L.path(this.routeLine.steps.map((t) => tilePt(t, 0.1)), this.routeLine.turns, false, true);
     if (this.pathLine) {
       const pts = this.pathLine.steps.map((t) => tilePt(t, 0.1));
       L.path(pts, this.pathLine.turns, this.pathLine.hostile);
@@ -965,7 +969,7 @@ export class World {
       const u = f.v, own = u.owner === me, def = this.figures.def(u.kind), cls = this.rs.src.units.class.find((c) => c.id === def?.class);
       const b: Badge = {
         id: u.id, icon: cls?.icon ?? "star", color: css(this.color(u.owner)), ink: inkOn(this.color(u.owner)), hp: u.hp, own, foe: this.foes.has(u.owner) || v.players[u.owner]?.kind === "free", idle: own && (u.moves ?? 1) <= 0,
-        order: u.order ? ({ goto: "arrow", sleep: "sleep", fortify: "shield", explore: "compass", automate: "gear", road: "road" } as Record<string, string>)[u.order.t] : u.fortified ? "shield" : null,
+        order: u.order ? ({ goto: "arrow", sleep: "sleep", fortify: "shield", heal: "heart", explore: "compass", automate: "gear", road: "road" } as Record<string, string>)[u.order.t] : u.fortified ? "shield" : null,
         stars: u.formation, selected: this.selected.unit === u.id, stack,
       };
       L.badge(b, x, y, r);

@@ -29,6 +29,9 @@ GitHub no-reply address, never a private one. `tools/dev-account.json` and the d
 
 All Rust suites, `npm test` and the type check pass. The owner has not judged any of this yet. Newest first:
 
+- Long moves by a plain click (`routeLine` in `world.ts` draws the rest), Fortify and the like keep the unit selected (`settled` in `hud.tsx`), Heal until fit (E),
+  sleepers wake for an enemy. Found with the `DESIGN=1` probe and fixed: more than half of all crises were repeats, civics ran out by turn 240,
+  bots left a third of the land empty, and size had no price (`city_cost_pct` in `rules.toml`).
 - Interface: yields on the map (`ui/land.ts`, for the open city, a settler or a worker; Y shows all), our own quick tooltips for
   every `title` (`ui/tips.tsx`), yields and shelter on the tile card, `[` and `]` step through cities, the browser tab says whose move it is.
 - Photographed materials on everything built (`skins.ts`, `wear()` in `shade.ts`), reflections in water, contact shadows, sharpening.
@@ -45,18 +48,22 @@ Open, or only partly known:
   card 7 to 10 ms a frame. Time it with `EXT_disjoint_timer_query_webgl2` and several draws per frame: the screen may be held at 30 Hz
   and the card clocked down, which hides the true cost.
 - **Fortress:** bots ignoring it was read in the code, not watched.
-- Idea to offer later: raiders (barbarians).
+- Ideas to offer later: raiders (barbarians); marching up to an enemy who is several turns away (today there is no route to an occupied tile).
 
 ## Balance
 
 `BALANCE=1 BALANCE_GAMES=108` with the `balance` probe (about 2.5 minutes). Even odds are 6 wins and a share of
-1.00 for each civ; chance alone moves the wins by about 2. Last run, 108 games, with the data as it is now: Inca 11, Rome 10,
-Venice 9, Abbasids, Hungary and Ottomans 8, Dacia 7, China, Japan and Mongolia 6, Armenia, England and Greece 5, Egypt and France 4, Mali 3,
-Poland 2, Norse 1. Shares run from 0.92 (Mali) to 1.13 (Inca) and 1.11 (Rome). Games end near turn 299: 44 by score, 38 diplomatic,
-12 economic, 9 science, 3 culture, 2 ideological, none by conquest. An empire finishes 6 mega projects in a game.
+1.00 for each civ; chance alone moves the wins by about 2. Last run, 108 games, with the data as it is now: Venice 13, England 12,
+Japan 9, Abbasids and China 8, Greece 7, Mali and Poland 6, Norse and Rome 5, Armenia, Dacia, Egypt, Hungary, Mongolia and Ottomans 4,
+Inca 3, France 2. Shares run from 0.88 (England) to 1.07 (China, Japan). Games end near turn 296: 41 by score, 30 diplomatic, 28 economic,
+6 science, 2 ideological, 1 culture, none by conquest. An empire has about 12 cities and finishes 6 mega projects.
+England and Venice win by gold while their score is low: bots cannot turn gold into score. The economic bar (170,000 earned, 14,000 held) was
+set with the `FORTUNE=1` probe; at the old 30,000 a player who simply saved could win by turn 180. Test a victory with a bot that tries for it.
 
 ## Working notes
 
+- `DESIGN=1`, `OPENING=1` and `FORTUNE=1` with the probes `design`, `opening` and `fortune` in `crates/ai_bots/tests/bots.rs` show wars, captures, free land, repeated crises and quiet turns.
+  Few cities more or less move the kind of victory a lot: with no price for size, 11 of 12 games ended in science.
 - Workers have no `charges` any more (0 means tireless); matches on an older ruleset keep theirs.
   `roads.rs` plans roads, `Order::Road` lays one tile by tile, `automate.rs` weighs it against other jobs.
 - World code by job: `stage.ts` units, marching and battles; `wild.ts` + `fauna.ts` animals and birds;

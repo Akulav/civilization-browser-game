@@ -36,7 +36,7 @@ name = "Economic Primacy"
 kind = "economy"
 desc = "Earn a fortune over the ages and hold a treasury to match."
 enabled = true
-params = { lifetime_gold = 30000, treasury = 6000, routes = 6 }
+params = { lifetime_gold = 170000, treasury = 14000, routes = 6 }
 hold_turns = 5
 [[condition]]
 id = "diplomatic"
