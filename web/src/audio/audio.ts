@@ -177,6 +177,11 @@ const RECIPES: Record<string, () => void> = {
   congress: () => { for (const at of [0, 0.3, 0.6]) { hiss({ at, len: 0.05, vol: 0.35, f: 900, q: 1.5, wet: 0.8 }); tone({ f: 190, to: 120, at, len: 0.12, vol: 0.25, wet: 0.7 }); } [N.D4, N.F4, N.A4].forEach((f) => brass(f, 0.95, 1.6, 0.06)); brass(N.D3, 0.95, 1.6, 0.08); },
   alarm: () => { for (const at of [0, 0.3]) { brass(N.A3, at, 0.2, 0.12, grit); brass(N.Eb4, at, 0.2, 0.09, grit); } taiko([[0, 0.55], [1, 0.55], [2, 0.7]], 0.3); },
   ready: () => { pluck(N.G4, 0, 0.08, 0.7); pluck(N.C5, 0.09, 0.08, 0.9); hiss({ len: 0.06, vol: 0.1, f: 1900, q: 2 }); },
+  // A pen across thick paper, and hot wax under a heavy seal.
+  quill: () => { for (let i = 0; i < 9; i++) hiss({ at: i * 0.105 + Math.random() * 0.04, len: 0.05 + Math.random() * 0.07, vol: 0.05 + Math.random() * 0.05, f: 3000 + Math.random() * 2600, to: 2200, q: 2.4, attack: 0.012, wet: 0.12 }); },
+  stamp: () => { drum(0, 0.95, 50); drum(0.02, 0.5, 34); hiss({ len: 0.09, vol: 0.34, f: 520, q: 0.7, wet: 0.7 }); hiss({ at: 0.06, len: 0.5, vol: 0.06, f: 4200, to: 1500, q: 0.6, wet: 0.6 }); [N.D3, N.A3, N.D4].forEach((f) => brass(f, 0.12, 1.5, 0.05, grit, 0.6)); bell(N.D3, 0.1, 0.08, 4); },
+  freeze: () => { hiss({ len: 4.6, vol: 0.34, f: 320, to: 900, q: 1.1, attack: 1.8, wet: 0.7 }); hiss({ at: 0.6, len: 3.4, vol: 0.07, f: 1500, to: 2300, q: 9, attack: 1.4, wet: 0.9 }); for (let i = 0; i < 9; i++) bell(2093 * 2 ** (Math.floor(Math.random() * 9) / 12), 0.5 + i * 0.27 + Math.random() * 0.12, 0.012, 1.6); [N.D3, N.F3, N.A3].forEach((f, i) => choir(f, 0.7 + i * 0.3, 4.2, 0.05)); drum(0.2, 0.5, 38); },
+  insight: () => { [N.E4, N.B4, N.E5].forEach((f, i) => { pluck(f, i * 0.09, 0.07, 1.5); bell(f * 2, 0.04 + i * 0.09, 0.02, 1.6); }); },
   chat: () => tone({ f: 880, to: 990, len: 0.12, vol: 0.06, wet: 0.2 }),
 };
 export type Sound = keyof typeof RECIPES | Fx;
@@ -196,6 +201,60 @@ export function play(id: Sound, vol = 1, side = 0) {
   const hush = HUSH[id];
   if (hush) { duck.gain.cancelScheduledValues(now); duck.gain.setTargetAtTime(0.18, now, 0.12); duck.gain.setTargetAtTime(1, now + hush, 0.9); }
   pan = 0; gain = 1;
+}
+
+// ---------- weather one can hear ----------
+let blow: GainNode | null = null, howled = 0;
+/** One wolf: up quickly, held with a tremble, and slowly down again. */
+function wolf(at: number, f: number, vol: number) {
+  const c = ctx!, t = c.currentTime + at, o = c.createOscillator(), o2 = c.createOscillator(), v = c.createOscillator(), a = c.createGain(), g = c.createGain(), lp = c.createBiquadFilter(), g2 = c.createGain(), len = 2.6 + Math.random() * 1.4;
+  o.type = "triangle"; o2.type = "sine"; g2.gain.value = 0.3; v.frequency.value = 5.2; a.gain.value = f * 0.012; v.connect(a); a.connect(o.frequency);
+  for (const [q, k] of [[o, 1], [o2, 2]] as const) { q.frequency.setValueAtTime(f * 0.62 * k, t); q.frequency.exponentialRampToValueAtTime(f * k, t + 0.55); q.frequency.setValueAtTime(f * k, t + len * 0.55); q.frequency.exponentialRampToValueAtTime(f * 0.7 * k, t + len); }
+  lp.type = "lowpass"; lp.frequency.value = 900; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.6); g.gain.setValueAtTime(vol, t + len * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(lp); o2.connect(g2).connect(lp); lp.connect(g).connect(out(effects, 1.4)); for (const q of [o, o2, v]) { q.start(t); q.stop(t + len + 0.1); }
+}
+/** The wind over the map, 0 to 1. In a cruel winter the ice groans and the wolves come down. Called every second or two. */
+export function gust(k: number, frost: number) {
+  if (!ctx || ctx.state !== "running") return;
+  const c = ctx, t = c.currentTime;
+  if (!blow) {
+    if (k < 0.04) return;
+    blow = c.createGain(); blow.gain.value = 0; blow.connect(out(effects, 0.5));
+    for (const [type, f, q, vol, hz, deep, sway] of [["bandpass", 390, 1.2, 0.3, 0.083, 210, 0.6], ["bandpass", 1120, 11, 0.05, 0.13, 460, 0.85], ["bandpass", 640, 14, 0.06, 0.059, 190, 0.9], ["lowpass", 150, 0.7, 0.24, 0.07, 50, 0.4]] as const) {
+      const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), a = c.createGain(), v = c.createGain();
+      s.buffer = noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = vol; o.frequency.value = hz; a.gain.value = deep; v.gain.value = vol * sway;
+      s.connect(b).connect(g).connect(blow); o.connect(a).connect(b.frequency); o.connect(v).connect(g.gain); s.start(t, Math.random()); o.start(t);
+    }
+  }
+  blow.gain.setTargetAtTime(k < 0.02 ? 0 : k * (0.7 + 0.3 * Math.random()), t, 1.6);
+  if (frost > 0.4 && t - howled > 40 && Math.random() < 0.03 * frost) { howled = t; const f = 330 + Math.random() * 60; wolf(0, f, 0.035); if (Math.random() < 0.7) wolf(1.3 + Math.random(), f * 1.19, 0.022); if (Math.random() < 0.4) wolf(2.4 + Math.random(), f * 0.89, 0.018); }
+  else if (frost > 0.4 && Math.random() < 0.05 * frost) { hiss({ len: 0.5 + Math.random() * 0.5, vol: 0.09, f: 210, to: 90, q: 7, attack: 0.03, wet: 1 }); hiss({ at: 0.08, len: 0.05, vol: 0.05, f: 2600, q: 4, wet: 0.9 }); } // ice under strain
+}
+/** A place that goes on sounding until the returned function is called: the air behind a crisis. */
+export function atmosphere(scene: string): () => void {
+  if (!ctx || ctx.state !== "running" || levels.muted || !levels.effects) return () => {};
+  const c = ctx, g = c.createGain(), parts: AudioScheduledSourceNode[] = [], timers: number[] = [], t = c.currentTime;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + 1.6); g.connect(out(effects, 0.4));
+  const air = (type: BiquadFilterType, f: number, q: number, vol: number, sway: [number, number, number] = [0, 0, 0]) => {
+    const s = c.createBufferSource(), b = c.createBiquadFilter(), k = c.createGain(); s.buffer = noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; k.gain.value = vol; s.connect(b).connect(k).connect(g); s.start(t, Math.random()); parts.push(s);
+    if (sway[0]) { const o = c.createOscillator(), a = c.createGain(), v = c.createGain(); o.frequency.value = sway[0]; a.gain.value = sway[1]; v.gain.value = vol * sway[2]; o.connect(a).connect(b.frequency); o.connect(v).connect(k.gain); o.start(t); parts.push(o); }
+  };
+  const every = (ms: number, f: () => void) => timers.push(window.setInterval(() => { if (c.state === "running") f(); }, ms));
+  const wind = (k: number) => { air("bandpass", 420, 1.3, 0.26 * k, [0.11, 230, 0.55]); air("bandpass", 1180, 9, 0.06 * k, [0.17, 420, 0.8]); air("lowpass", 160, 0.7, 0.2 * k, [0.07, 50, 0.4]); };
+  switch (scene) {
+    case "snow": wind(1.15); break;
+    case "grave": wind(0.6); every(5200, () => bell(N.D3, 0, 0.05, 5)); break;
+    case "fire": air("lowpass", 520, 0.6, 0.34, [0.6, 160, 0.3]); wind(0.4); every(90, () => { if (Math.random() < 0.6) hiss({ len: 0.03 + Math.random() * 0.05, vol: 0.05 + Math.random() * 0.12, f: 1400 + Math.random() * 3200, q: 1.4 }); }); break;
+    case "storm": case "flood": air("highpass", 2300, 0.5, 0.07); air("lowpass", 420, 0.6, 0.26, [0.13, 180, 0.5]); wind(scene === "storm" ? 0.9 : 0.4); if (scene === "storm") every(5600, () => { gain = 0.7; RECIPES.thunder(); gain = 1; }); break;
+    case "sea": air("lowpass", 480, 0.6, 0.3, [0.12, 260, 0.75]); wind(0.35); break;
+    case "war": case "siege": wind(0.35); air("bandpass", 330, 1.2, 0.09, [0.4, 90, 0.4]); every(1150, () => { drum(0, 0.34, 50); drum(0.58, 0.18, 66); }); break;
+    case "crowd": case "street": case "triumph": air("bandpass", 520, 1.6, 0.13, [0.9, 130, 0.4]); air("bandpass", 980, 2.4, 0.055, [1.7, 240, 0.5]); wind(0.2); break;
+    case "works": air("bandpass", 480, 1.2, 0.06, [0.8, 90, 0.4]); every(780, () => { if (Math.random() < 0.8) steel(Math.random() * 0.3, 0.05); }); break;
+    case "quake": air("lowpass", 90, 0.8, 0.5, [0.23, 30, 0.6]); wind(0.4); every(1700, () => hiss({ len: 0.5, vol: 0.12, f: 260, q: 0.8 })); break;
+    case "court": for (const f of [N.D3 / 2, N.A3 / 2, N.D3]) { const o = c.createOscillator(), b = c.createBiquadFilter(), k = c.createGain(); o.type = "sawtooth"; o.frequency.value = f * (1 + Math.random() * 0.004); b.type = "lowpass"; b.frequency.value = 330; k.gain.value = 0.035; o.connect(b).connect(k).connect(g); o.start(t); parts.push(o); } air("bandpass", 300, 0.8, 0.03); break;
+    default: wind(0.5); every(7300, () => bell(N.A3 / 2, 0, 0.04, 5));
+  }
+  return () => { timers.forEach(clearInterval); const e = c.currentTime; g.gain.cancelScheduledValues(e); g.gain.setTargetAtTime(0, e, 0.35); setTimeout(() => { parts.forEach((p) => p.stop()); g.disconnect(); }, 1800); };
 }
 
 // ---------- music ----------

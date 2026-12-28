@@ -19,6 +19,8 @@ overflow_pct = 100
 # A wide realm learns slower: every city beyond the free ones adds this many per cent to each cost.
 city_cost_pct = 3
 city_cost_free = 5
+# A technology costs this many per cent more until its groundwork is laid ([[practice]] in tech_base.toml).
+unpractised_pct = 50
 
 [economy]
 start_gold = 60
@@ -39,6 +41,7 @@ sell_unit_pct = 25
 # Yield bonuses past this many per cent add only `pct_over` per cent of themselves.
 pct_soft_cap = 30
 pct_over = 45
+building_upkeep_pct = 150
 
 [city]
 base_yields = {}
@@ -65,6 +68,10 @@ border_linear = 7
 capture_pop_loss = 1
 occupied_yield_pct = 50
 occupied_turns = 8
+# Building lots: a town cannot hold everything. An upgrade stands on the lot of what it grew out of.
+room_base = 3
+room_per_pop = 2
+hunger_turns = 3
 
 [happiness]
 base = 4
@@ -213,7 +220,10 @@ cap = "unlocks_spy_network"
 travel_turns = 2
 level_bonus = 8
 max_level = 4
-defender_level_penalty = 10
+defender_level_penalty = 8
+guard_base = 22
+guard_catch = 16
+alert_turns = 12
 expelled_turns = 6
 min_chance = 5
 max_chance = 95
@@ -282,10 +292,61 @@ max_commands_per_turn = 220
 # first. piles_on: whether it attacks someone who is already fighting another war.
 # Bots earn, pay and see exactly what a person would. Difficulty changes only how well they think.
 difficulty = [
+  { id = "novice", name = "Gentle", budget_pct = 25, mistake_pct = 75, foresight = 0, war_from = 1000, war_edge = 200, piles_on = false, keep_gold = 700 },
   { id = "settler", name = "Relaxed", budget_pct = 40, mistake_pct = 45, foresight = 0, war_from = 150, war_edge = 80, piles_on = false },
   { id = "prince", name = "Standard", budget_pct = 100, mistake_pct = 8, foresight = 1, war_from = 90, war_edge = 25, piles_on = false },
   { id = "emperor", name = "Ruthless", budget_pct = 200, mistake_pct = 0, foresight = 3, war_from = 75, war_edge = 0, piles_on = true },
+  { id = "immortal", name = "Merciless", budget_pct = 400, mistake_pct = 0, foresight = 4, war_from = 55, war_edge = -20, piles_on = true, keep_gold = 25, shrewd = true },
 ]
+
+# What a city lives for when nobody has given it anything to build. Chosen once, and it needs no more
+# clicks. `give` is what a hundred production turn into.
+[[purpose]]
+id = "treasury"
+name = "Fill the Treasury"
+desc = "Every idle hand works for the crown."
+icon = "currency"
+give = { gold = 45 }
+appeal = { gold = 6 }
+[[purpose]]
+id = "study"
+name = "Copy and Study"
+desc = "The long tables stay lit after dark."
+icon = "writing"
+requires = "builds_libraries"
+give = { science = 34 }
+appeal = { science = 6 }
+[[purpose]]
+id = "festivals"
+name = "Festivals"
+desc = "Music on the squares, and people who can hear it."
+icon = "drama"
+give = { culture = 26 }
+modifiers = [{ stat = "happiness", add = 1 }]
+appeal = { culture = 6, loyalty = 1 }
+[[purpose]]
+id = "larder"
+name = "Fill the Larders"
+desc = "Salt, smoke, and rows of jars. Winter will ask."
+icon = "agriculture"
+give = { food = 40 }
+appeal = { expansion = 4 }
+[[purpose]]
+id = "watch"
+name = "Stand Watch"
+desc = "Drill in the yard, torches on the wall."
+icon = "masonry"
+give = { gold = 12 }
+modifiers = [{ stat = "loyalty", add = 3 }, { stat = "city_strength", add = 6 }, { stat = "spy_defense", add = 15 }]
+appeal = { military = 5, loyalty = 2 }
+[[purpose]]
+id = "great_work"
+name = "Serve the Great Work"
+desc = "Everything goes to the mega project under way. With none, to the treasury."
+icon = "engineering"
+works = true
+give = { gold = 35 }
+appeal = { military = 2 }
 
 [[speed]]
 id = "quick"

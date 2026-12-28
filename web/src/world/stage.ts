@@ -2,7 +2,7 @@
 // A figure is an anchor travelling along a smooth road; everyone in it is steered on their own
 // toward a place in the formation, and their stride follows the ground they really cover.
 import * as THREE from "three";
-import type { GameEvent, Ruleset, UnitV, View } from "../types";
+import { BRIDGE, type GameEvent, type Ruleset, type UnitV, type View } from "../types";
 import { BODIES, propMaterial, unitMaterial, type Act } from "./shade.ts";
 import { type Actor, Builder, type Level } from "./kit.ts";
 import type { Figures } from "./figures.ts";
@@ -59,6 +59,7 @@ export interface Fig {
   mesh: THREE.Mesh; act: Act; v: UnitV; key: string; ride: Ride; style: number; main: boolean;
   x: number; z: number; y: number; yaw: number; /** Which way the ranks are drawn up, and whether the rear rank now leads. */ form: number; flip: 1 | -1; home: P; legs: Leg[]; busy: number; face: { yaw: number; till: number } | null;
   souls: Soul[]; dist: number; roll: number; pitch: number; hit: number; strike: { t0: number; dur: number } | null; air: boolean; sea: boolean; hidden: boolean;
+  /** Whether a land unit is on the water right now, which decides between boots and a boat. */ wet?: boolean;
   dieAt: number; rut: number; slain: boolean; wrecked: boolean; clash: [number, number]; step: number; orbit: number;
 }
 type Missile = "arrow" | "ball" | "rock" | "tracer" | "bomb";
@@ -110,12 +111,12 @@ export class Stage {
   }
   /** Fits a figure with the right model; people already standing keep their places. */
   dress(f: Fig) {
-    const u = f.v, men = Math.min(9, 4 + u.formation * 2), c = this.e.color(u.owner), key = `${u.kind}|${u.owner}|${men}|${u.embarked}|${c}|${this.level}`;
+    const u = f.v, afloat = f.wet ?? u.embarked, men = Math.min(9, 4 + u.formation * 2), c = this.e.color(u.owner), key = `${u.kind}|${u.owner}|${men}|${afloat}|${c}|${this.level}`;
     if (key === f.key) return;
     f.key = key;
-    const geo = this.e.figures.geometry(u.kind, c, men, u.embarked, this.level), cast = geo.userData.actors as Actor[];
+    const geo = this.e.figures.geometry(u.kind, c, men, afloat, this.level), cast = geo.userData.actors as Actor[];
     f.mesh.geometry = geo; f.main = geo.userData.main; f.style = geo.userData.style; f.act.uStyle.value = f.style > 3 ? 0 : f.style;
-    f.ride = f.air ? "air" : f.sea || u.embarked ? "ship" : f.main ? "wheel" : cast.some((a) => a.kind === 2) ? "horse" : "foot";
+    f.ride = f.air ? "air" : f.sea || afloat ? "ship" : f.main ? "wheel" : cast.some((a) => a.kind === 2) ? "horse" : "foot";
     f.act.uPivot.value = f.air ? 0.62 : 0;
     if (!f.souls.length) f.form = f.yaw;
     const c0 = Math.cos(f.form), s0 = Math.sin(f.form);
@@ -166,6 +167,15 @@ export class Stage {
         if (snap) { f.legs = []; f.x = x; f.z = z; f.busy = now; f.clash = [0, 0]; this.settle(f); }
       });
     }
+  }
+  /** Boats are for water and boots for land: whoever crosses the shore changes there, not at the end of the journey. */
+  private shore(f: Fig) {
+    if (f.air || f.sea) return;
+    const row = this.e.view().tiles[this.tileOf(f.x, f.z)]; if (!row) return;
+    const wet = this.e.rs.src.terrain.terrain[row[0]].water && ((row[10] ?? 0) & 7) !== BRIDGE;
+    if (f.wet === wet) return;
+    const first = f.wet === undefined; f.wet = wet; this.dress(f);
+    if (!first) { this.settle(f); for (let i = 0; i < 3; i++) this.e.puff("splash", f.x + rnd(-0.15, 0.15), f.z + rnd(-0.15, 0.15), { n: 5, k: 0.5, y: 0.02 }); }
   }
   /** Everyone straight to their places. */
   private settle(f: Fig) { const c = Math.cos(f.form) * f.flip, s = Math.sin(f.form) * f.flip; for (const m of f.souls) { m.x = f.x + m.hx * c + m.hz * s; m.z = f.z + m.hz * c - m.hx * s; m.vx = m.vz = 0; m.yaw = f.yaw; m.strikes = []; m.goal = null; } }
@@ -350,6 +360,7 @@ export class Stage {
       } else if (d > 0.03) f.legs.push({ pts: [[f.x + dx, f.z + dz]], t0: now, v: Math.min(p.v, 0.5 + d * 0.8) });
     }
     moved = Math.hypot(f.x - x0, f.z - z0);
+    if (moved > 0 || f.wet === undefined) this.shore(f);
     // Turning: a hull leans into it, a wing banks hard.
     let turn = 0;
     if (want !== null) { const d = wrap(want - f.yaw); turn = Math.sign(d) * Math.min(Math.abs(d), p.turn * dt * Math.min(1, 0.25 + Math.abs(d) * 1.6)); f.yaw += turn; }
@@ -482,9 +493,9 @@ export class Stage {
       live.add(r.id);
       const key = r.path.join(), old = this.carts.get(r.id);
       if (old?.key === key) continue;
-      const mid = v.tiles[r.path[Math.floor(r.path.length / 2)]], sea = !!mid && this.e.rs.src.terrain.terrain[mid[0]].water, pts: P[] = [];
+      const pts: P[] = [];
       for (const t of r.path) { const a = pts[pts.length - 1]; pts.push([a ? a[0] + g.dx(a[0], g.x(t)) : g.x(t), g.z(t)]); }
-      const f = old?.f ?? this.make({ id: 90000 + r.id, owner: r.owner, kind: "trader", tile: r.path[0], hp: 100, formation: 0, embarked: sea, fortified: false } as UnitV, r.path[0], this.now);
+      const f = old?.f ?? this.make({ id: 90000 + r.id, owner: r.owner, kind: "trader", tile: r.path[0], hp: 100, formation: 0, embarked: false, fortified: false } as UnitV, r.path[0], this.now);
       this.dress(f);
       this.carts.set(r.id, { f, road: new Road(pts), key, phase: old?.phase ?? hash(r.id, 7) * 40 });
     }
@@ -497,6 +508,7 @@ export class Stage {
       [f.x, f.z] = c.road.point(s);
       const moving = u < L, want = c.road.heading(s) + (back ? Math.PI : 0), d = wrap(want - f.yaw), turn = moving ? Math.sign(d) * Math.min(Math.abs(d), dt * 2.4) : 0; f.yaw += turn;
       const m = Math.hypot(f.x - x0, f.z - z0), speed = m > 1 ? 0 : m / Math.max(dt, 1e-3); f.dist += m > 1 ? 0 : m;
+      this.shore(f);
       if (m > 1) this.settle(f);
       this.pose(f, dt, speed, turn / Math.max(dt, 1e-3));
       const row = this.e.view().tiles[this.tileOf(f.x, f.z)];

@@ -115,6 +115,8 @@ export class Builder {
     f();
     this.o = p;
   }
+  /** Where the current frame has its middle. */
+  get origin(): [number, number] { return [this.o.x, this.o.z]; }
   /** Starts a new body at a place in the current frame: 1 walks, 2 rides, 0 stays put. */
   actor(x: number, z: number, kind: 0 | 1 | 2 = 1) {
     if (this.still) return 0;

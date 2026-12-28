@@ -174,7 +174,7 @@ impl Game {
             name,
             kind,
             civ,
-            difficulty: rs.rules().ai.difficulty[0].id.clone(),
+            difficulty: rs.rules().ai.difficulty.iter().find(|d| d.id == "settler").unwrap_or(&rs.rules().ai.difficulty[0]).id.clone(),
             human: false,
             bot_controlled: true,
             alive: true,
@@ -222,6 +222,10 @@ impl Game {
             infamy: 0,
             openings: vec![],
             offered: BTreeSet::new(),
+            practised: BTreeSet::new(),
+            alert: BTreeMap::new(),
+            faced_at: BTreeMap::new(),
+            struck: None,
         };
         let eco = &rs.rules().economy;
         let mut players = vec![];
@@ -400,6 +404,37 @@ impl Game {
             at -= len(s);
         }
         unreachable!("the remainder is smaller than the year")
+    }
+    /// How hard this season turned out. The same for everyone, drawn from the seed, one a year.
+    pub fn hardship(&self) -> Option<&HardshipDef> {
+        self.hardship_of(self.season(), self.year())
+    }
+    /// Whole years gone by.
+    pub fn year(&self) -> u32 {
+        let e = &self.rs.src.environment;
+        (self.s.turn - 1) / e.season.iter().map(|s| s.turns.unwrap_or(e.season_length).max(1)).sum::<u32>().max(1)
+    }
+    fn hardship_of<'a>(&self, s: &'a SeasonDef, year: u32) -> Option<&'a HardshipDef> {
+        let open: Vec<&HardshipDef> = s.hardship.iter().filter(|h| year >= h.from_year && h.weight > 0).collect();
+        let all = open.iter().map(|h| h.weight).sum::<i32>();
+        if all == 0 {
+            return None;
+        }
+        let mut at = crate::rng::Rng::fork(self.s.config.seed, "hardship", year as u64, 0).below(all as u32) as i32;
+        open.into_iter().find(|h| {
+            at -= h.weight;
+            at < 0
+        })
+    }
+    /// The hard season on its way and the turns left until it starts, once the signs can be read.
+    pub fn forecast(&self) -> Option<(&HardshipDef, u32)> {
+        let (now, left, _) = self.season_clock();
+        let e = &self.rs.src.environment;
+        let i = e.season.iter().position(|s| s.id == now.id)?;
+        let last = i + 1 == e.season.len();
+        let next = &e.season[(i + 1) % e.season.len()];
+        (left <= next.forecast).then_some(())?;
+        Some((self.hardship_of(next, self.year() + u32::from(last))?, left))
     }
     pub fn difficulty(&self, p: PlayerId) -> &DifficultyDef {
         let d = &self.rs.rules().ai.difficulty;

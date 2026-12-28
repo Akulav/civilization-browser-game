@@ -20,6 +20,12 @@ impl Game {
         self.s.omen.as_ref().and_then(|o| self.rs.src.environment.omen.iter().find(|d| d.id == o.0))
     }
 
+    /// Turns before a hard season on which the warning goes out.
+    fn warned_at(&self) -> u32 {
+        let e = &self.rs.src.environment;
+        e.season.iter().map(|s| s.forecast).max().unwrap_or(0)
+    }
+
     fn weather_fits(&self, w: &WeatherDef, t: TileId) -> bool {
         let ti = self.s.tile(t);
         w.terrains.is_empty() || w.terrains.contains(&self.rs.terrain(ti.terrain).id)
@@ -28,6 +34,11 @@ impl Game {
     /// One turn of sky: old fronts drift and die, new ones form, omens come and go.
     pub(crate) fn climate_step(&mut self) {
         let env = self.rs.src.environment.clone();
+        if let Some((h, left)) = self.forecast().filter(|f| f.1 == self.warned_at()) {
+            let text = format!("{} {} turns to fill the stores.", h.desc, left);
+            let (name, id) = (h.name.clone(), h.id.clone());
+            self.emit(Ev::new("forecast", format!("{name} is coming. {text}")).everyone().with("hardship", id));
+        }
         if env.weather.is_empty() || !self.s.config.disasters {
             return self.omen_step(&env);
         }
@@ -75,7 +86,12 @@ impl Game {
             .units
             .values()
             .filter(|u| self.s.city_at(u.tile).is_none())
-            .filter_map(|u| Some((u.id, self.weather_at(u.tile)?.unit_damage)))
+            .map(|u| {
+                // A hard season is felt by whoever sleeps outside their own borders.
+                let home = self.s.tile(u.tile).owner.is_some_and(|o| self.s.allied(o, u.owner)) || self.s.player(u.owner).kind != PlayerKind::Major || self.is_water(u.tile);
+                let cold = self.hardship().filter(|_| !home).map_or(0, |h| h.unit_damage);
+                (u.id, self.weather_at(u.tile).map_or(0, |w| w.unit_damage) + cold)
+            })
             .filter(|x| x.1 > 0)
             .collect();
         for (u, d) in hurt {

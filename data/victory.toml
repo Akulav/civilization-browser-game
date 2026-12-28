@@ -21,7 +21,7 @@ name = "Cultural Hegemony"
 kind = "culture_dominance"
 desc = "Accumulate enough Culture and out-create every rival by more than half again."
 enabled = true
-params = { minimum = 29000, lead_pct = 170 }
+params = { minimum = 45000, lead_pct = 155 }
 hold_turns = 5
 [[condition]]
 id = "domination"

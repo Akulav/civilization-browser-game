@@ -7,7 +7,7 @@ title = "King"
 archetype = "Sea Raiders / Exploration"
 desc = "Farmers for eight months of the year. It is the other four people talk about."
 trait_name = "Roads of the Whale"
-trait_desc = "Ships and embarked units move 1 further, pillaging pays 50% more, +2 strength landing from the sea. Coastal cities +2 Food, +2 Production, +1 Gold."
+trait_desc = "Ships and embarked units move 1 further, pillaging pays 50% more, +2 strength landing from the sea. Coastal cities +2 Food, +2 Production, +2 Gold, +1 Culture."
 color = "#27406e"
 color2 = "#e9dfc6"
 motif = "knots"
@@ -15,7 +15,7 @@ style = "longhall"
 roof = "#5d6b3c"
 temper = "Friendly, generous and always looking at your doors."
 flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#8f1f26' d='M0 0h30v20H0z'/><path fill='#f4ecda' d='M0 0h30L22 13 0 20z'/><path fill='#17171a' d='M4 11c2-3 4-3.500 6-3.500 1-2.500 3-3.500 5-3 .800.200 1.300.700 1.600 1.300l2.600.700-2.400.800c-.200 1.800-1.200 3-2.600 3.700l3 2.600-3.700-1 .400 2-2-1.700-1 1.600-.600-2.200L6 14l1.500-2.200z'/><circle cx='14.700' cy='6.200' r='.5' fill='#f4ecda'/></svg>"
-modifiers = [{ stat = "moves", add = 1, when = ["domain:sea"] }, { stat = "embarked_moves", add = 1 }, { stat = "food", add = 2, when = ["coastal"] }, { stat = "production", add = 2, when = ["coastal"] }, { stat = "gold", add = 1, when = ["coastal"] }, { stat = "pillage_gold", pct = 50 }, { stat = "combat", add = 2, when = ["amphibious"] }]
+modifiers = [{ stat = "moves", add = 1, when = ["domain:sea"] }, { stat = "embarked_moves", add = 1 }, { stat = "food", add = 2, when = ["coastal"] }, { stat = "production", add = 2, when = ["coastal"] }, { stat = "gold", add = 2, when = ["coastal"] }, { stat = "culture", add = 1, when = ["coastal"] }, { stat = "pillage_gold", pct = 50 }, { stat = "combat", add = 2, when = ["amphibious"] }]
 cities = ["Nidaros", "Bergen", "Oslo", "Stavanger", "Tromsø", "Hamar", "Kaupang", "Lofoten", "Tønsberg", "Ålesund", "Røros", "Skien", "Namsos", "Vardø"]
 
 [bias]

@@ -10,10 +10,11 @@ It is made for a private table: you against bots, friends together against bots,
 
 The game is free, open source and still being worked on.
 
-![An empire in winter, with the map, the research and the city labels](docs/pictures/map.jpg)
+![A cruel winter: pack ice closes the coast around a snowed-in Roman town](docs/pictures/map.jpg)
 
 | | |
 |---|---|
+| ![A town on a river with its streets, bridges and herds](docs/pictures/town.jpg) | ![War is declared: two armies under a low sun](docs/pictures/war.jpg) |
 | ![A great stone bridge over a strait, with soldiers crossing and a galley below](docs/pictures/bridge.jpg) | ![A grand haven with breakwaters and a lighthouse](docs/pictures/haven.jpg) |
 
 ## Play
@@ -60,7 +61,12 @@ Put it behind a reverse proxy that provides HTTPS and passes WebSockets on (`/ws
 - `F` digs a unit in, and `E` lets it rest until it is fully healed. It stays selected, but a left click on the map no longer moves it.
 - Press `A`, or the button on a builder, and it looks after your land by itself until you give it another order. Workers never wear out.
 - Press `L`, or "Road to…", and pick a tile: the worker paves the whole way there. Where a road meets a river it builds a bridge, in timber first and in stone once you know how.
-- **Laws last forever.** Now and then you write one into your charter, and every choice closes another. Crises ask for an answer within a few turns, and people remember what you promised.
+- **Laws last forever.** Now and then you write one into your charter, and every choice closes another. Crises ask for an answer within a few turns, mostly about what is happening to you right now, and people remember what you promised.
+- **Winters are long, and some are cruel.** The signs show nine turns ahead. Fill the stores, build granaries, and bring the army home: units freeze outside your borders, and fields give half or less.
+- **A city has only so much ground.** Buildings take lots, and more citizens make more lots. Tear one down to make room for another. When there is nothing to build, tell the city what to live for and it carries on by itself.
+- **Practice makes knowledge cheap.** The tree shows what to do first (work a mine, win a fight, reach the sea); without it a technology costs half as much again.
+- **Spies.** Agents set to Counter-Intelligence hunt foreign spies in their city every turn, and several together are far better than one.
+- **Five difficulties,** from Gentle to Merciless. Bots never get extra yields or sight. A harder bot thinks further ahead and makes fewer mistakes.
 - **War needs a reason.** Attacking without one earns infamy: first distrust, then international sanctions, then a world that may punish you freely. The diplomacy panel shows each reason and its price before you choose.
 - **Mega projects.** When your land and your knowledge allow it, the game offers something enormous: a bridge over a strait, a tunnel through a range, a ship canal, a ring of bastions round a city, a king carved into a mountain. You choose which to begin, and how much of your cities' production each one takes, and you can change that at any time. They rise on the map in stages, and enemies can wreck them.
 - Seasons are long, storms and droughts pass through, and very rarely the sky does something strange.

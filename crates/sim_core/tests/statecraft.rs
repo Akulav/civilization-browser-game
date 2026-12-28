@@ -41,7 +41,7 @@ fn laws_are_signed_once_and_for_good() {
 
 fn face(g: &mut Game, p: u8, id: &str) {
     let until = g.s.turn + 4;
-    g.s.player_mut(p).crisis = Some(Crisis { id: id.into(), until });
+    g.s.player_mut(p).crisis = Some(Crisis { id: id.into(), until, city: None, foe: None });
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn promises_are_remembered() {
         face(&mut g, 0, "war_weary");
         g.apply(0, &Decide { choice: 0 }).unwrap();
         assert_eq!(g.s.player(0).vows.len(), 1);
-        for _ in 0..12 {
+        for _ in 0..17 {
             end_all(&mut g);
         }
         let word = if keep { "Promise kept" } else { "Promise broken" };

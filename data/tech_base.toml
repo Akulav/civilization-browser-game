@@ -1247,3 +1247,523 @@ cost = 1500
 track = 3
 prereqs = ["networks", "rocketry", "automation"]
 grants = ["builds_orbital_modules"]
+
+# ---------- groundwork ----------
+# What a people has to have done before a technology comes at its fair price. Until then it costs
+# `pacing.unpractised_pct` more. `count` lists what is added up (see `Game::tally`); an entry named
+# twice counts double. Once laid, groundwork is never lost.
+[[practice]]
+node = "herb_lore"
+text = "Work 1 camp or pasture"
+count = ["imp:camp", "imp:pasture"]
+amount = 1
+[[practice]]
+node = "archery"
+text = "Win 1 fight or work 1 camp"
+count = ["kills", "imp:camp"]
+amount = 1
+[[practice]]
+node = "bronze_working"
+text = "Work 1 mine"
+count = ["imp:mine"]
+amount = 1
+[[practice]]
+node = "weaving"
+text = "Work 1 plantation or pasture"
+count = ["imp:plantation", "imp:pasture"]
+amount = 1
+[[practice]]
+node = "the_wheel"
+text = "Grow the realm to 4 citizens"
+count = ["pop"]
+amount = 4
+[[practice]]
+node = "carpentry"
+text = "Work 1 mine or quarry"
+count = ["imp:mine", "imp:quarry"]
+amount = 1
+[[practice]]
+node = "masonry"
+text = "Work 1 quarry or 2 mines"
+count = ["imp:quarry", "imp:quarry", "imp:mine"]
+amount = 2
+[[practice]]
+node = "nets_and_weirs"
+text = "Work 1 fishing ground"
+count = ["imp:fishing_boats"]
+amount = 1
+[[practice]]
+node = "writing"
+text = "Meet 1 other people"
+count = ["met"]
+amount = 1
+[[practice]]
+node = "selective_breeding"
+text = "Work 2 pastures or camps"
+count = ["imp:pasture", "imp:camp"]
+amount = 2
+[[practice]]
+node = "terracing"
+text = "Work 2 fields by a river"
+count = ["river_works"]
+amount = 2
+[[practice]]
+node = "irrigation"
+text = "Work 4 farms"
+count = ["imp:farm"]
+amount = 4
+[[practice]]
+node = "horseback_riding"
+text = "Work 1 pasture with horses"
+count = ["res:horses"]
+amount = 1
+[[practice]]
+node = "iron_working"
+text = "Work 1 iron mine, or win 3 fights"
+count = ["res:iron", "res:iron", "res:iron", "kills"]
+amount = 3
+[[practice]]
+node = "marching_camps"
+text = "Keep an army of 5"
+count = ["army"]
+amount = 5
+[[practice]]
+node = "weights_and_measures"
+text = "Work 2 kinds of luxury land: plantations, camps or quarries"
+count = ["imp:plantation", "imp:camp", "imp:quarry"]
+amount = 2
+[[practice]]
+node = "currency"
+text = "Build 1 market"
+count = ["bld:market"]
+amount = 1
+[[practice]]
+node = "glassblowing"
+text = "Send out 1 trade route"
+count = ["routes", "routes_done"]
+amount = 1
+[[practice]]
+node = "brickmaking"
+text = "Build 4 buildings"
+count = ["buildings"]
+amount = 4
+[[practice]]
+node = "engineering"
+text = "Lay 6 stretches of road"
+count = ["roads"]
+amount = 6
+[[practice]]
+node = "bath_houses"
+text = "Build 1 aqueduct, or grow to 14 citizens"
+count = ["bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "bld:aqueduct", "pop"]
+amount = 14
+[[practice]]
+node = "shipbuilding"
+text = "Work 2 fishing grounds"
+count = ["imp:fishing_boats"]
+amount = 2
+[[practice]]
+node = "lighthouses"
+text = "Build 1 harbour"
+count = ["bld:harbor"]
+amount = 1
+[[practice]]
+node = "philosophy"
+text = "Sign 1 law"
+count = ["laws"]
+amount = 1
+[[practice]]
+node = "mathematics"
+text = "Build 1 library"
+count = ["bld:library"]
+amount = 1
+[[practice]]
+node = "calendar"
+text = "Work 2 plantations or 5 farms"
+count = ["imp:plantation", "imp:plantation", "imp:plantation", "imp:farm"]
+amount = 5
+[[practice]]
+node = "crop_rotation"
+text = "Work 7 farms"
+count = ["imp:farm"]
+amount = 7
+[[practice]]
+node = "apothecaries"
+text = "Grow the realm to 20 citizens"
+count = ["pop"]
+amount = 20
+[[practice]]
+node = "stirrups"
+text = "Train 2 horsemen"
+count = ["cls:cavalry"]
+amount = 2
+[[practice]]
+node = "steel"
+text = "Work 5 mines"
+count = ["imp:mine"]
+amount = 5
+[[practice]]
+node = "siege_engines"
+text = "Build 2 walls, or own 2 siege engines"
+count = ["bld:walls", "cls:siege"]
+amount = 2
+[[practice]]
+node = "civil_service"
+text = "Sign 2 laws"
+count = ["laws"]
+amount = 2
+[[practice]]
+node = "ledger_books"
+text = "Build 3 markets"
+count = ["bld:market"]
+amount = 3
+[[practice]]
+node = "metal_casting"
+text = "Work 4 mines"
+count = ["imp:mine"]
+amount = 4
+[[practice]]
+node = "machinery"
+text = "Build 2 workshops"
+count = ["bld:workshop"]
+amount = 2
+[[practice]]
+node = "castles"
+text = "Build 3 walls"
+count = ["bld:walls"]
+amount = 3
+[[practice]]
+node = "gothic_vaults"
+text = "Build 2 temples"
+count = ["bld:temple"]
+amount = 2
+[[practice]]
+node = "compass"
+text = "Build 2 harbours or lighthouses"
+count = ["bld:harbor", "bld:lighthouse"]
+amount = 2
+[[practice]]
+node = "shipyards"
+text = "Keep 2 warships"
+count = ["cls:raider", "cls:line_ship"]
+amount = 2
+[[practice]]
+node = "education"
+text = "Build 3 libraries"
+count = ["bld:library"]
+amount = 3
+[[practice]]
+node = "cryptography"
+text = "Meet 4 other peoples"
+count = ["met"]
+amount = 4
+[[practice]]
+node = "optics"
+text = "Chart a quarter of the world"
+count = ["explored"]
+amount = 25
+[[practice]]
+node = "new_crops"
+text = "Work 4 plantations"
+count = ["imp:plantation"]
+amount = 4
+[[practice]]
+node = "anatomy"
+text = "Build 2 apothecaries, or bury 6 of your soldiers"
+count = ["bld:apothecary", "bld:apothecary", "bld:apothecary", "losses"]
+amount = 6
+[[practice]]
+node = "botany"
+text = "Work 10 farms and plantations"
+count = ["imp:farm", "imp:plantation"]
+amount = 10
+[[practice]]
+node = "gunpowder"
+text = "Win 8 fights, or keep an army of 12"
+count = ["kills", "kills", "kills", "army", "army"]
+amount = 24
+[[practice]]
+node = "metallurgy"
+text = "Own 2 siege engines"
+count = ["cls:siege"]
+amount = 2
+[[practice]]
+node = "drill"
+text = "Lead 3 veterans"
+count = ["veterans"]
+amount = 3
+[[practice]]
+node = "banking"
+text = "Finish 3 trade routes"
+count = ["routes_done"]
+amount = 3
+[[practice]]
+node = "insurance"
+text = "Run 2 trade routes at once"
+count = ["routes"]
+amount = 2
+[[practice]]
+node = "joint_stock"
+text = "Build 3 banks"
+count = ["bld:bank"]
+amount = 3
+[[practice]]
+node = "star_forts"
+text = "Build 2 castles"
+count = ["bld:castle"]
+amount = 2
+[[practice]]
+node = "sawmills"
+text = "Work 3 lumber mills"
+count = ["imp:lumber_mill"]
+amount = 3
+[[practice]]
+node = "navigation"
+text = "Build 3 harbours, or chart a third of the world"
+count = ["bld:harbor", "bld:harbor", "bld:harbor", "bld:harbor", "bld:harbor", "bld:harbor", "bld:harbor", "bld:harbor", "bld:harbor", "bld:harbor", "bld:harbor", "explored"]
+amount = 33
+[[practice]]
+node = "square_rigging"
+text = "Keep 3 warships"
+count = ["cls:raider", "cls:line_ship"]
+amount = 3
+[[practice]]
+node = "cartography"
+text = "Chart 40% of the world"
+count = ["explored"]
+amount = 40
+[[practice]]
+node = "astronomy"
+text = "Build 2 universities"
+count = ["bld:university"]
+amount = 2
+[[practice]]
+node = "printing_press"
+text = "Build 2 theatres or amphitheatres"
+count = ["bld:theatre", "bld:amphitheatre"]
+amount = 2
+[[practice]]
+node = "scientific_method"
+text = "Build 2 observatories"
+count = ["bld:observatory"]
+amount = 2
+[[practice]]
+node = "biology"
+text = "Work 12 farms and pastures"
+count = ["imp:farm", "imp:pasture"]
+amount = 12
+[[practice]]
+node = "vaccination"
+text = "Build 3 apothecaries or gardens"
+count = ["bld:apothecary", "bld:botanical_garden"]
+amount = 3
+[[practice]]
+node = "sanitation"
+text = "Grow the realm to 60 citizens"
+count = ["pop"]
+amount = 60
+[[practice]]
+node = "rifling"
+text = "Win 14 fights, or keep an army of 16"
+count = ["kills", "kills", "kills", "kills", "kills", "kills", "kills", "kills", "army", "army", "army", "army", "army", "army", "army"]
+amount = 112
+[[practice]]
+node = "military_science"
+text = "Lead 5 veterans"
+count = ["veterans"]
+amount = 5
+[[practice]]
+node = "dynamite"
+text = "Work 8 mines and quarries"
+count = ["imp:mine", "imp:quarry"]
+amount = 8
+[[practice]]
+node = "economics"
+text = "Build 4 banks"
+count = ["bld:bank"]
+amount = 4
+[[practice]]
+node = "textile_mills"
+text = "Work 3 pastures or plantations"
+count = ["imp:pasture", "imp:plantation"]
+amount = 3
+[[practice]]
+node = "telegraph"
+text = "Lay 30 stretches of road"
+count = ["roads"]
+amount = 30
+[[practice]]
+node = "industrialization"
+text = "Build 4 workshops"
+count = ["bld:workshop"]
+amount = 4
+[[practice]]
+node = "cast_iron"
+text = "Build 2 factories"
+count = ["bld:factory"]
+amount = 2
+[[practice]]
+node = "railroad"
+text = "Work 1 coal mine, or lay 40 stretches of road"
+count = ["res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "res:coal", "roads"]
+amount = 40
+[[practice]]
+node = "steam_power"
+text = "Build 2 shipyards"
+count = ["bld:shipyard"]
+amount = 2
+[[practice]]
+node = "dry_docks"
+text = "Keep 4 warships"
+count = ["cls:raider", "cls:line_ship"]
+amount = 4
+[[practice]]
+node = "natural_history"
+text = "Build 4 universities"
+count = ["bld:university"]
+amount = 4
+[[practice]]
+node = "chemistry"
+text = "Build 3 public schools"
+count = ["bld:public_school"]
+amount = 3
+[[practice]]
+node = "refrigeration"
+text = "Grow the realm to 80 citizens"
+count = ["pop"]
+amount = 80
+[[practice]]
+node = "mechanized_farming"
+text = "Work 16 farms"
+count = ["imp:farm"]
+amount = 16
+[[practice]]
+node = "replaceable_parts"
+text = "Build 3 factories"
+count = ["bld:factory"]
+amount = 3
+[[practice]]
+node = "machine_guns"
+text = "Win 20 fights, or keep an army of 20"
+count = ["kills", "army"]
+amount = 20
+[[practice]]
+node = "armor_plating"
+text = "Work 1 oil well"
+count = ["res:oil"]
+amount = 1
+[[practice]]
+node = "bunkers"
+text = "Build 3 star forts"
+count = ["bld:star_fort"]
+amount = 3
+[[practice]]
+node = "electricity"
+text = "Finish 1 mega project, or build 4 factories"
+count = ["works", "works", "works", "works", "bld:factory"]
+amount = 4
+[[practice]]
+node = "radio"
+text = "Build 3 theatres or museums"
+count = ["bld:theatre", "bld:museum"]
+amount = 3
+[[practice]]
+node = "department_stores"
+text = "Build 4 stock exchanges or textile mills"
+count = ["bld:stock_exchange", "bld:textile_mill"]
+amount = 4
+[[practice]]
+node = "combustion"
+text = "Build 3 train stations"
+count = ["bld:train_station"]
+amount = 3
+[[practice]]
+node = "skyscrapers"
+text = "Build 60 buildings"
+count = ["buildings"]
+amount = 60
+[[practice]]
+node = "hydropower"
+text = "Finish 2 mega projects"
+count = ["works"]
+amount = 2
+[[practice]]
+node = "oil_turbines"
+text = "Build 2 dry docks, or work 1 oil well"
+count = ["bld:dry_dock", "res:oil", "res:oil"]
+amount = 2
+[[practice]]
+node = "flight"
+text = "Build 5 public schools or observatories"
+count = ["bld:public_school", "bld:observatory"]
+amount = 5
+[[practice]]
+node = "naval_aviation"
+text = "Build 2 airfields"
+count = ["bld:airfield"]
+amount = 2
+[[practice]]
+node = "quantum_physics"
+text = "Build 5 public schools"
+count = ["bld:public_school"]
+amount = 5
+[[practice]]
+node = "penicillin"
+text = "Build 4 hospitals"
+count = ["bld:hospital"]
+amount = 4
+[[practice]]
+node = "green_revolution"
+text = "Work 20 farms"
+count = ["imp:farm"]
+amount = 20
+[[practice]]
+node = "ecology"
+text = "Build 5 gardens or sewers"
+count = ["bld:botanical_garden", "bld:sewers"]
+amount = 5
+[[practice]]
+node = "computers"
+text = "Build 4 power plants or broadcast towers"
+count = ["bld:power_plant", "bld:broadcast_tower"]
+amount = 4
+[[practice]]
+node = "networks"
+text = "Build 4 research labs"
+count = ["bld:research_lab"]
+amount = 4
+[[practice]]
+node = "container_ships"
+text = "Finish 12 trade routes"
+count = ["routes_done"]
+amount = 12
+[[practice]]
+node = "jet_engines"
+text = "Build 3 airfields"
+count = ["bld:airfield"]
+amount = 3
+[[practice]]
+node = "guided_missiles"
+text = "Own 2 aircraft, or keep an army of 24"
+count = ["cls:fighter", "cls:fighter", "cls:fighter", "cls:fighter", "cls:fighter", "cls:fighter", "cls:fighter", "cls:fighter", "cls:fighter", "cls:fighter", "cls:fighter", "cls:fighter", "cls:bomber", "cls:bomber", "cls:bomber", "cls:bomber", "cls:bomber", "cls:bomber", "cls:bomber", "cls:bomber", "cls:bomber", "cls:bomber", "cls:bomber", "cls:bomber", "army"]
+amount = 24
+[[practice]]
+node = "rocketry"
+text = "Build 3 research labs or airfields"
+count = ["bld:research_lab", "bld:airfield"]
+amount = 3
+[[practice]]
+node = "composites"
+text = "Work 1 aluminium mine, or keep an army of 26"
+count = ["res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "res:aluminum", "army"]
+amount = 26
+[[practice]]
+node = "automation"
+text = "Build 5 power plants"
+count = ["bld:power_plant"]
+amount = 5
+[[practice]]
+node = "orbital_science"
+text = "Finish 4 mega projects, or build 6 research labs"
+count = ["works", "works", "works", "bld:research_lab", "bld:research_lab"]
+amount = 12

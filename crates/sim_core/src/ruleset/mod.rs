@@ -44,7 +44,7 @@ fn no_projects() -> ProjectsFile {
     ProjectsFile { max_active: 0, share_max: 0, shift_work_pct: 0, shift_unhappy: 0, shift_accident_pct: 0, accident_loss_pct: 0, repair_pct: 0, raid_loss_pct: 0, bulwark_defense: 0, work: vec![] }
 }
 fn no_decisions() -> DecisionsFile {
-    DecisionsFile { law_cooldown: 0, crisis_from: 0, crisis_turns: 0, crisis_gap: 0, charter: vec![], crisis: vec![] }
+    DecisionsFile { law_cooldown: 0, crisis_from: 0, crisis_turns: 0, crisis_gap: 0, urgent_gap: 0, fresh_only: false, era_pct: 0, charter: vec![], crisis: vec![] }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -447,6 +447,21 @@ impl Ruleset {
             e(c.choice.iter().filter_map(|h| h.then.as_ref()).all(|t| crises.contains(t.as_str())), format!("crisis `{}` leads to an unknown crisis", c.id));
             let free = c.choice.iter().any(|h| h.gold == 0 && h.influence == 0);
             e(free, format!("crisis `{}` needs an answer anyone can afford", c.id));
+        }
+        let nodes = ids!(s.techs.node);
+        const COUNTS: [&str; 19] = ["cities", "pop", "coastal", "wonders", "buildings", "hill_works", "river_works", "roads", "army", "veterans", "spies", "routes", "routes_done", "kills", "losses", "met", "laws", "works", "explored"];
+        for x in &s.techs.practice {
+            e(nodes.contains(x.node.as_str()) && x.amount > 0, format!("practice `{}`: unknown technology or no amount", x.node));
+            for k in &x.count {
+                let known = match k.split_once(':') {
+                    Some(("imp", i)) => s.terrain.improvement.iter().any(|d| d.id == i),
+                    Some(("res", i)) => s.terrain.resource.iter().any(|d| d.id == i),
+                    Some(("bld", i)) => self.buildings.get(i).is_some_and(|b| b.replaces.is_none()),
+                    Some(("cls", i)) => self.classes.contains_key(i),
+                    _ => k == "great" || COUNTS.contains(&k.as_str()),
+                };
+                e(known, format!("practice `{}`: nothing counts `{k}`", x.node));
+            }
         }
         for w in &s.environment.weather {
             e(w.turns[0] <= w.turns[1] && w.turns[0] > 0, format!("weather `{}`: turns must be shortest then longest", w.id));

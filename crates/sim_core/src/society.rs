@@ -366,7 +366,10 @@ impl Game {
             }
             touched.extend(self.s.tile(t).owner);
         }
+        let turn = self.s.turn;
+        let town = self.s.tile(centre).city;
         for p in touched {
+            self.s.player_mut(p).struck = Some((d.id.clone(), town.filter(|c| self.s.cities.get(c).is_some_and(|c| c.owner == p)), turn));
             self.recompute_player(p);
         }
     }

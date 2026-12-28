@@ -1,17 +1,17 @@
 // The pieces that stay on screen during a match.
-import { nodePic } from "./pictures.ts";
+import { nodePic, unitPic } from "./pictures.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { signal } from "@preact/signals";
 import { play } from "../audio/audio";
 import { aim, atWarWith, chat, game, log, order, panel, prefs, query, rival, room, roomAct, selCity, selUnit, toast, type Live } from "../state";
-import type { GameEvent, PlayerV, Preview, UnitV } from "../types";
+import type { GameEvent, PlayerV, Preview, PurposeDef, UnitV } from "../types";
 import { PILLAGED, SITE, VISIBLE } from "../types";
 import { onDark } from "../world/colors";
 import { World } from "../world/world";
 import { Bar, Btn, Flag, Icon, num, signed, Tabs, type YieldId, YIELDS, YNAME, YieldMap, YieldRow } from "./bits";
 import { advice, Star } from "./advisor";
 import { lands, want } from "./land";
-import { alerts, newsTone, seeAlert } from "./moments";
+import { alerts, hardFacts, newsTone, seeAlert } from "./moments";
 import { freshWorks } from "./mega";
 import { aside, crisisDef, later, openQuestions, standingOf } from "./statecraft";
 import { status, turnsText } from "./tree";
@@ -52,21 +52,40 @@ function Tally({ v }: { v: number }) {
   }, [v]);
   return <span class={`tally ${way}`}>{num(shown)}</span>;
 }
+const SEASON_HUE: Record<string, string> = { spring: "#8ccf6a", summer: "#f2c84e", autumn: "#e07f3f", winter: "#a8d8f5" };
+/** The year as a dial: four seasons as long as they really are, and a hand that says how far along we stand. */
+function YearWheel() {
+  const g = game.value!, v = g.view, list = g.rs.src.environment.season, long = (id: string) => { const s = list.find((x) => x.id === id)!; return id === v.season ? v.season_length ?? s.turns ?? 1 : s.turns ?? g.rs.src.environment.season_length; };
+  const total = list.reduce((a, s) => a + long(s.id), 0), now = list.find((s) => s.id === v.season), hard = list.flatMap((s) => s.hardship ?? []), storm = hard.find((h) => h.id === v.hardship), soon = v.forecast ? hard.find((h) => h.id === v.forecast![0]) : undefined;
+  const turn = (k: number) => k * Math.PI * 2 - Math.PI / 2, spot = (k: number, r: number) => `${(50 + Math.cos(turn(k)) * r).toFixed(2)} ${(50 + Math.sin(turn(k)) * r).toFixed(2)}`;
+  let from = 0, hand = 0;
+  const arcs = list.map((s) => { const a = from / total, len = long(s.id), b = (from + len) / total; if (s.id === v.season) hand = (from + len - v.season_left + 0.5) / total; from += len; return <path key={s.id} class={s.id === v.season ? "on" : ""} d={`M${spot(a + 0.008, 43)}A43 43 0 ${b - a > 0.5 ? 1 : 0} 1 ${spot(b - 0.008, 43)}`} style={{ stroke: SEASON_HUE[s.id] }} />; });
+  const note = storm ? `${storm.name}: ${storm.desc}\n${hardFacts(storm).join("\n")}` : soon ? `${soon.name} is ${v.forecast![1]} turns away.\n${hardFacts(soon).join("\n")}` : `${now?.name ?? ""}, ${v.season_left} turns left`;
+  return <button type="button" class={`year ${v.season}${storm ? " hard" : ""}`} title={note} aria-label={`Turn ${v.turn}, ${note}`} onClick={() => { play("click"); panel.value = "victory"; }}>
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" class="plate" />{arcs}<g transform={`rotate(${(hand * 360).toFixed(1)} 50 50)`}><path class="hand" d="M50 1.5l4.6 8.8-4.6 5.2-4.6-5.2z" /></g></svg>
+    <span class="yeartext"><Icon id={v.season} size={22} /><b class="num">{v.turn}</b></span>
+    <span class={`yearnote${storm ? " hard" : soon ? " soon" : ""}`}><b>{storm?.name ?? now?.name}</b> <i class="num">{soon && !storm ? `${soon.name} in ${v.forecast![1]}` : `${v.season_left} left`}</i></span></button>;
+}
+/** Everything that opens a page. A button appears the day it starts to mean something. */
+function Dock() {
+  const g = game.value!, v = g.view, me = v.players[g.seat], offers = v.deals.filter((d) => d.to === g.seat).length, vote = v.congress.session && !v.congress.session.voted.includes(g.seat) ? 1 : 0, cap = (c: string) => !!me.caps?.includes(c);
+  const idle = v.spies.filter((s) => s.owner === g.seat && !s.mission && !s.travelling && s.captured_by === null && (s.cooldown_until ?? 0) <= v.turn).length, faith = !me.religion && cap("unlocks_religion") && v.religions.length < v.religion_slots ? 1 : 0;
+  const [seen, mark] = useState(chat.value.length), unread = chat.value.length - seen;
+  useEffect(() => { if (panel.value === "log") mark(chat.value.length); }, [panel.value, chat.value.length]);
+  const b = (id: string, icon: string, label: string, pip = 0, on = true) => on && <button type="button" class={`tool${pip ? " calls" : ""}`} data-tip={id} aria-label={label} title={label} onClick={() => { play("click"); panel.value = id; }}><Icon id={icon} size={23} />{pip > 0 && <span class="pip">{pip}</span>}</button>;
+  return <nav class="dock" aria-label="Pages">{b("empire", "city", "Your empire")}{b("diplomacy", "influence", "Diplomacy and trade", offers, v.players.some((p) => p.id !== g.seat && p.met && p.kind !== "free"))}{b("laws", "code_of_laws", "Book of Laws", openQuestions(g).length, !!me.charters?.length || Object.keys(me.laws ?? {}).length > 0 || !!me.vows?.length)}{b("works", "w_great_bridge", "Mega projects", freshWorks(g), !!me.openings?.length || Object.values(v.works ?? []).some((w) => w.owner === g.seat))}{b("faith", "faith", "Religion and ideology", faith, cap("unlocks_religion") || cap("unlocks_ideology") || !!me.religion || !!me.ideology)}{b("spies", "mask", Object.values((me.alert ?? {}) as Record<string, number>).some((t) => t > v.turn) ? "Espionage. Your guards are on alert" : "Espionage", idle, cap("unlocks_spy_network") || v.spies.some((s) => s.owner === g.seat))}{b("congress", "globe", "World Congress", vote, cap("unlocks_congress") || !!v.congress.session || v.congress.history.length > 0)}{b("victory", "laurel", `Victory. ${eraName(g, me.era)}`)}{b("log", "chat", "Chronicle and chat", unread)}{b("book", "book", "Handbook")}{b("menu", "menu", "Menu")}</nav>;
+}
 export function Top() {
   const g = game.value!, me = g.view.players[g.seat], inc = me.income ?? [];
-  const season = g.rs.src.environment.season.find((s) => s.id === g.view.season);
   const omen = g.view.omen ? g.rs.src.environment.omen?.find((o) => o.id === g.view.omen![0]) : undefined;
-  const stat = (id: YieldId, main: string, sub: string, open: string, stock?: number) => <button type="button" class="stat" data-tip={id === "gold" ? "gold" : undefined} title={sub[0] === "+" || sub[0] === "−" ? `${YNAME[id]}: ${main}, ${sub} each turn` : `${YNAME[id]}: ${main} each turn`} onClick={() => { play("click"); panel.value = open; }}><span class={`y y-${id}`}><Icon id={id} size={18} />{stock === undefined ? main : <Tally v={stock} />}</span><small class="num">{sub}</small></button>;
-  return <div class="top solid motif">
-    {stat("gold", num(me.gold ?? 0), signed((inc[2] ?? 0) - (me.upkeep ?? 0)), "economy", me.gold ?? 0)}
-    {stat("science", signed(inc[3] ?? 0), "Science", "tech")}
-    {stat("culture", signed(inc[4] ?? 0), "Culture", "civic")}
-    {stat("influence", num(me.influence ?? 0), signed(inc[5] ?? 0), "diplomacy", me.influence ?? 0)}
-    <Goods g={g} list={me.resources ?? []} />{omen && <span class={`omen ${omen.id}`} title={`${omen.desc}\n${(omen.modifiers ?? []).map(modText).join(", ")}`}><Icon id={omen.id} size={18} /><span><b>{omen.name}</b><small>{Math.max(1, g.view.omen![1] - g.view.turn)} more</small></span></span>}
-    <span class={`season ${g.view.season}`} title={`${season?.name ?? ""}, ${g.view.season_left} turns left`}><Icon id={g.view.season} size={20} /><span><b>{season?.name}</b><small>{g.view.season_left} {g.view.season_left === 1 ? "turn" : "turns"} left</small></span></span>
-    <button type="button" class="stat" onClick={() => { panel.value = "victory"; }}><b class="num">Turn {g.view.turn}</b><small>{eraName(g, me.era)}</small></button>
-    <Btn kind="ghost" icon="book" aria-label="Handbook" title="Handbook" onClick={() => { panel.value = "book"; }} />
-    <Btn kind="ghost" icon="menu" aria-label="Menu" title="Menu" onClick={() => { panel.value = "menu"; }} />
+  const stat = (id: YieldId, open: string, each: number, stock?: number) => <button type="button" class={`stat y-${id}${stock !== undefined && each < 0 ? " falling" : ""}`} data-tip={id === "gold" ? "gold" : undefined} title={stock === undefined ? `${YNAME[id]}: ${signed(each)} each turn` : `${YNAME[id]}: ${num(stock)}, ${signed(each)} each turn`} onClick={() => { play("click"); panel.value = open; }}><Icon id={id} size={24} />{stock === undefined ? <b class="num">{signed(each)}</b> : <><b class="num"><Tally v={stock} /></b><small class="num">{signed(each)}</small></>}</button>;
+  return <div class="top hit"><div class="purse">
+    {stat("gold", "economy", (inc[2] ?? 0) - (me.upkeep ?? 0), me.gold ?? 0)}
+    {stat("science", "tech", inc[3] ?? 0)}
+    {stat("culture", "civic", inc[4] ?? 0)}
+    {stat("influence", "diplomacy", inc[5] ?? 0, me.influence ?? 0)}
+    <Goods g={g} list={me.resources ?? []} />{omen && <span class={`omen ${omen.id}`} title={`${omen.desc}\n${(omen.modifiers ?? []).map(modText).join(", ")}`}><Icon id={omen.id} size={18} /><span><b>{omen.name}</b><small>{Math.max(1, g.view.omen![1] - g.view.turn)} more</small></span></span>}</div>
+    <YearWheel /><Dock />
   </div>;
 }
 
@@ -76,28 +95,18 @@ function Goods({ g, list }: { g: Live; list: [string, number, number][] }) {
   return <div class="row wrap grow goods">{arms.map(({ r, free, have }) => <span key={r.id} class="y" title={`${r.name}: ${free} free of ${have}`}><Icon id={r.icon} size={16} />{free}</span>)}{lux.length > 0 && <span class="y" title={`Luxuries: ${lux.map((x) => `${x.r.name} ${x.free}`).join(", ")}`}><Icon id="gems" size={16} />{lux.length}</span>}</div>;
 }
 
-// ---------- research and shortcuts ----------
+// ---------- research ----------
 function Research({ kind }: { kind: "tech" | "civic" }) {
-  const g = game.value!, me = g.view.players[g.seat], r = me[kind]!, s = r.current ? status(g, kind, r.current) : null, next = r.queue[0] ? status(g, kind, r.queue[0]).n.name : null, left = g.rs.trees[me.civ][kind].length > r.known.length;
-  return <button type="button" class={`research solid ${kind}${s || !left ? "" : " idle"}`} data-tip={kind} title={s ? `Gives: ${book(g.rs).sentence(s.n, me.civ)}` : undefined} onClick={() => { play("click"); panel.value = kind; }}>
-    <span class="ring" style={{ "--p": `${s?.pct ?? 0}%` }}><Icon id={s ? nodePic(s.n) : kind === "tech" ? "science" : "culture"} size={34} /></span>
-    <span class="rtext"><small>{s ? (kind === "tech" ? "Researching" : "Developing") : kind === "tech" ? "Technology" : "Civics"}</small><b>{s?.n.name ?? (left ? (kind === "tech" ? "Choose research" : "Choose a civic") : "All complete")}</b>{s && <em class="num">{turnsText(s.turns)}{next && <span>, then {next}</span>}</em>}</span>
+  const g = game.value!, me = g.view.players[g.seat], r = me[kind]!, s = r.current ? status(g, kind, r.current) : null, next = r.queue[0] ? status(g, kind, r.queue[0]).n.name : null, left = g.rs.trees[me.civ][kind].length > r.known.length, lore = r.current ? me.practice?.[r.current] : undefined;
+  return <button type="button" class={`research ${kind}${s || !left ? "" : " idle"}`} data-tip={kind} title={s ? `Gives: ${book(g.rs).sentence(s.n, me.civ)}${next ? `\nThen ${next}` : ""}${lore ? `\n${lore[0] < lore[1] ? "Groundwork missing, so it costs half as much again" : "Groundwork done"}: ${lore[2]}` : ""}` : undefined} onClick={() => { play("click"); panel.value = kind; }}>
+    <span class="ring" style={{ "--p": `${s?.pct ?? 0}%` }}><Icon id={s ? nodePic(s.n) : kind === "tech" ? "science" : "culture"} size={42} /></span>
+    <span class="rtext"><b>{s?.n.name ?? (left ? (kind === "tech" ? "Choose research" : "Choose a civic") : "All complete")}</b>{s && <em class="num">{turnsText(s.turns)}</em>}{lore && lore[0] < lore[1] && <em class="lore">{lore[2]} <b class="num">{Math.min(lore[0], lore[1])}/{lore[1]}</b></em>}</span>
   </button>;
 }
-export function Left() {
-  const g = game.value!, v = g.view, me = v.players[g.seat], offers = v.deals.filter((d) => d.to === g.seat).length, vote = v.congress.session && !v.congress.session.voted.includes(g.seat) ? 1 : 0, cap = (c: string) => !!me.caps?.includes(c);
-  const idle = v.spies.filter((s) => s.owner === g.seat && !s.mission && !s.travelling && s.captured_by === null && (s.cooldown_until ?? 0) <= v.turn).length, faith = !me.religion && cap("unlocks_religion") && v.religions.length < v.religion_slots ? 1 : 0;
-  const [seen, mark] = useState(chat.value.length), unread = chat.value.length - seen;
-  useEffect(() => { if (panel.value === "log") mark(chat.value.length); }, [panel.value, chat.value.length]);
-  const b = (id: string, icon: string, label: string, pip = 0) => <Btn small icon={icon} data-tip={id} aria-label={label} title={label} onClick={() => { panel.value = id; }}>{pip > 0 ? <span class="pip">{pip}</span> : null}</Btn>;
-  // A button appears the day it starts to mean something.
-  return <div class="left"><Research kind="tech" /><Research kind="civic" />
-    <div class="dock solid">{b("empire", "city", "Your empire")}{v.players.some((p) => p.id !== g.seat && p.met && p.kind !== "free") && b("diplomacy", "influence", "Diplomacy and trade", offers)}{(!!me.charters?.length || Object.keys(me.laws ?? {}).length > 0 || !!me.vows?.length) && b("laws", "code_of_laws", "Book of Laws", openQuestions(g).length)}{(!!me.openings?.length || Object.values(v.works ?? []).some((w) => w.owner === g.seat)) && b("works", "w_great_bridge", "Mega projects", freshWorks(g))}{(cap("unlocks_religion") || cap("unlocks_ideology") || !!me.religion || !!me.ideology) && b("faith", "faith", "Religion and ideology", faith)}{(cap("unlocks_spy_network") || v.spies.some((s) => s.owner === g.seat)) && b("spies", "mask", "Espionage", idle)}{(cap("unlocks_congress") || !!v.congress.session || v.congress.history.length > 0) && b("congress", "globe", "World Congress", vote)}{b("victory", "laurel", "Victory")}{b("log", "chat", "Chronicle and chat", unread)}</div>
-    <News /></div>;
-}
+export function Left() { return <div class="left"><Research kind="tech" /><Research kind="civic" /><News /></div>; }
 
 // ---------- news ----------
-const NEWS_ICON: Record<string, string> = { war: "sword", halt: "eye", healed: "heart", peace: "dove", combat: "sword", city_captured: "sword", unit_lost: "skull", founded: "city", built: "hammer", trained: "helmet", wonder: "wonder", era: "crown", tech: "science", civic: "culture", disaster: "flame", deal_offer: "influence", congress: "globe", promoted: "star", route: "trade", route_done: "trade", religion: "faith", convert: "faith", great_person: "star4", quest: "scroll", quest_done: "scroll", victory_soon: "laurel", blockade: "ship", pillage: "flame", improved: "gear", site: "relic", contact: "people", suzerain: "influence", envoy: "influence", starve: "food", bankrupt: "gold", revolt: "flame", flip: "loyalty", mega_offer: "w_great_bridge", mega_start: "w_great_bridge", mega_stage: "w_great_bridge", mega_done: "w_great_bridge", mega_halt: "flame", mega_accident: "skull", mega_drop: "skull" };
+const NEWS_ICON: Record<string, string> = { war: "sword", halt: "eye", healed: "heart", peace: "dove", combat: "sword", city_captured: "sword", unit_lost: "skull", founded: "city", built: "hammer", trained: "helmet", wonder: "wonder", era: "crown", tech: "science", civic: "culture", disaster: "flame", deal_offer: "influence", congress: "globe", promoted: "star", route: "trade", route_done: "trade", religion: "faith", convert: "faith", great_person: "star4", quest: "scroll", quest_done: "scroll", victory_soon: "laurel", blockade: "ship", pillage: "flame", improved: "gear", site: "relic", contact: "people", suzerain: "influence", envoy: "influence", starve: "food", bankrupt: "gold", revolt: "flame", flip: "loyalty", mega_offer: "w_great_bridge", mega_start: "w_great_bridge", mega_stage: "w_great_bridge", mega_done: "w_great_bridge", mega_halt: "flame", mega_accident: "skull", mega_drop: "skull", insight: "lightbulb", torn_down: "hammer", forecast: "winter" };
 export const newsIcon = (k: string) => NEWS_ICON[k] ?? (k.startsWith("spy") ? "mask" : "scroll");
 export const goTo = (e: { tile?: number; to?: number }) => { const t = e.to ?? e.tile; if (t !== undefined && t !== null) world.value?.lookAt(t); };
 /** News about other people that is still worth a line. */
@@ -107,7 +116,7 @@ function News() {
   // What touches you comes first; the rest of the world after.
   const weight = (e: GameEvent) => (newsTone(g, e) === "bad" ? 0 : newsTone(g, e) === "good" ? 1 : 2);
   const list = log.value.filter((e) => e.turn >= g.view.turn - 1 && e.kind !== "turn" && !dull.has(e.kind)).slice(-14).reverse().filter((e) => weight(e) < 2 || LOUD.has(e.kind)).sort((a, b) => weight(a) - weight(b)).slice(0, 4);
-  return <div class="news" aria-label="News">{list.map((e) => <button type="button" class={`solid ${newsTone(g, e)}`} key={`${e.turn}.${e.seq}`} onClick={() => { play("click"); e.kind === "deal_offer" && e.actor !== undefined ? openDiplomacy(e.actor) : e.kind === "congress" ? (panel.value = "congress") : goTo(e); }}><Icon id={newsIcon(e.kind)} size={16} color={newsTone(g, e) ? undefined : "var(--mute)"} /><span>{e.text}</span></button>)}</div>;
+  return <div class="news" aria-label="News">{list.map((e) => <button type="button" class={newsTone(g, e)} title={e.text} key={`${e.turn}.${e.seq}`} onClick={() => { play("click"); e.kind === "deal_offer" && e.actor !== undefined ? openDiplomacy(e.actor) : e.kind === "congress" ? (panel.value = "congress") : goTo(e); }}><i><Icon id={newsIcon(e.kind)} size={20} /></i><span>{e.text}</span></button>)}</div>;
 }
 
 // ---------- rivals ----------
@@ -116,9 +125,9 @@ export function Leaders() {
   const list = v.players.filter((p) => p.kind === "major" && p.alive && p.met).sort((a, b) => b.score - a.score);
   return <div class="leaders">{list.map((p) => {
     const s = seats?.[p.id], me = p.id === g.seat, fame = standingOf(g, p.infamy ?? 0), mate = !me && p.team != null && p.team === v.players[g.seat].team;
-    return <button type="button" key={p.id} class={`leader solid${wars.includes(p.id) ? " war" : mate ? " mate" : ""}`} title={`Score ${p.score}${p.might ? `, army strength ${p.might}` : ""}${p.techs !== undefined ? `, ${p.techs} technologies` : ""}`} onClick={() => { play("click"); me ? (panel.value = "empire") : openDiplomacy(p.id); }}>
-      <PCrest p={p} /><span class="grow who"><b>{p.name}</b>{me && " (you)"}{mate && <span class="ally">Ally</span>}<small>{wars.includes(p.id) ? "At war with you" : !p.human ? "Bot" : s?.steward ? "Away, steward in charge" : s && !s.connected ? "Disconnected" : p.ready ? "Ready" : "Playing"}</small></span>
-      {fame && <Icon id="flame" size={15} title={`${fame.name}: infamy ${p.infamy}`} />}{p.ready && <Icon id="check" size={15} title="Ready" />}<b class="num">{p.score}</b></button>;
+    return <button type="button" key={p.id} class={`leader${wars.includes(p.id) ? " war" : mate ? " mate" : ""}`} title={`Score ${p.score}${p.might ? `, army strength ${p.might}` : ""}${p.techs !== undefined ? `, ${p.techs} technologies` : ""}`} onClick={() => { play("click"); me ? (panel.value = "empire") : openDiplomacy(p.id); }}>
+      <span class="face"><PCrest p={p} />{p.ready && <Icon id="check" size={13} title="Ready" />}{fame && <Icon id="flame" size={15} title={`${fame.name}: infamy ${p.infamy}`} />}</span><b class="num">{p.score}</b><span class="who solid"><b>{p.name}</b>{me && " (you)"}{mate && <span class="ally">Ally</span>}<small>{wars.includes(p.id) ? "At war with you" : !p.human ? "Bot" : s?.steward ? "Away, steward in charge" : s && !s.connected ? "Disconnected" : p.ready ? "Ready" : "Playing"}</small></span>
+    </button>;
   })}</div>;
 }
 
@@ -183,16 +192,13 @@ export function UnitPanel() {
   if (!u) return null;
   const b = book(g.rs), d = b.units.get(u.kind)!, cls = g.rs.src.units.class.find((c) => c.id === d.class)!, mine = u.owner === g.seat, has = (t: string) => cls.tags?.includes(t) || d.tags?.includes(t);
   const tile = g.view.tiles[u.tile]!, imp = g.rs.src.terrain.improvement, near = mine ? Object.values(g.view.units).filter((o) => o.owner === g.seat && o.id !== u.id && o.kind === u.kind && o.formation === 0 && world.value!.grid.distance(o.tile, u.tile) <= 1) : [];
-  const act = (icon: string, label: string, c: object, key = "", kind: "plain" | "main" | "danger" = "plain", blocked?: string | null) => <Btn small kind={kind} icon={icon} data-tip={(c as any).type} disabled={!!blocked} title={blocked ? human(blocked) : key ? `${label} (${key})` : label} onClick={() => unitOrder(c as any)}>{label}</Btn>;
+  const act = (icon: string, label: string, c: object, key = "", kind: "plain" | "main" | "danger" = "plain", blocked?: string | null) => <Btn small kind={kind} icon={icon} class={kind === "main" ? "" : "ab"} data-tip={(c as any).type} disabled={!!blocked} aria-label={label} title={blocked ? `${label}: ${human(blocked)}` : key ? `${label} (${key})` : label} onClick={() => unitOrder(c as any)}>{kind === "main" ? label : key ? <kbd>{key}</kbd> : null}</Btn>;
   const combat = d.strength > 0 || d.ranged > 0, builds = has("builds_improvements"), roads = !!g.view.players[g.seat].caps?.includes("unlocks_roads");
   return <section class="unit solid" aria-label={d.name}>
-    <div class="row"><PCrest p={g.view.players[u.owner]} /><div class="grow"><h3>{d.name}{u.formation > 0 && ` ${u.formation === 1 ? "Corps" : "Army"}`}</h3><span class="mute small">{cls.name}{u.level ? `, level ${u.level}` : ""}{u.embarked ? ", at sea" : ""}</span></div><Btn kind="ghost" small icon="close" aria-label="Deselect" onClick={() => selectUnit(null)} /></div>
-    <div class="row small"><Bar pct={u.hp} color={u.hp > 60 ? "var(--good)" : u.hp > 30 ? "var(--gold)" : "var(--bad)"} label={`Health ${u.hp}`} /><b class="num">{u.hp} HP</b></div>
-    {mine && <div class="row wrap" style={{ gap: ".3rem" }}>
-      <span class="chip num">Moves {num(u.moves ?? 0)}/{num(u.max_moves ?? 0)}</span>{d.strength > 0 && <span class="chip num"><Icon id="sword" size={13} />{d.strength}</span>}{d.ranged > 0 && <span class="chip num"><Icon id="target" size={13} />{d.ranged}, range {u.range}</span>}
-      {d.charges > 0 && <span class="chip num">{u.charges} uses left</span>}{d.charges === 0 && builds && <span class="chip">Never wears out</span>}{(u.fatigue ?? 0) > 0 && <span class="chip bad">Fatigue {u.fatigue}</span>}{!u.supplied && combat && <span class="chip bad">Out of supply</span>}
-    </div>}
-    {mine && combat && <div class="small"><div class="row"><span class="mute">Experience</span><Bar pct={(100 * (u.xp ?? 0)) / Math.max(1, u.xp_next ?? 1)} /><span class="num">{u.xp}/{u.xp_next}</span></div></div>}
+    <header><span class="portrait" style={{ "--h": `${u.hp}%`, "--hc": u.hp > 60 ? "var(--good)" : u.hp > 30 ? "var(--gold)" : "var(--bad)" }} title={`Health ${u.hp} of 100`}><Icon id={unitPic(d.id, (d as any).replaces, cls.icon)} size={52} /></span><div class="grow"><h3>{d.name}{u.formation > 0 && ` ${u.formation === 1 ? "Corps" : "Army"}`}</h3><span class="mute small">{mine ? "" : `${pname(g, u.owner)}, `}{cls.name}{u.level ? `, level ${u.level}` : ""}{u.embarked ? ", at sea" : ""}</span>
+      <div class="ustats num">{mine && <span title="Moves left"><Icon id="arrow" size={15} />{num(u.moves ?? 0)}<small>/{num(u.max_moves ?? 0)}</small></span>}{d.strength > 0 && <span title="Strength"><Icon id="sword" size={16} />{d.strength}</span>}{d.ranged > 0 && <span title={`Ranged strength, ${u.range} tiles far`}><Icon id="target" size={16} />{d.ranged}</span>}<span title="Health"><Icon id="heart" size={16} />{u.hp}</span></div></div><Btn kind="ghost" small icon="close" aria-label="Deselect" onClick={() => selectUnit(null)} /></header>
+    {mine && (d.charges > 0 || (u.fatigue ?? 0) > 0 || (!u.supplied && combat)) && <div class="row wrap" style={{ gap: ".3rem" }}>{d.charges > 0 && <span class="chip num">{u.charges} uses left</span>}{(u.fatigue ?? 0) > 0 && <span class="chip bad">Fatigue {u.fatigue}</span>}{!u.supplied && combat && <span class="chip bad">Out of supply</span>}</div>}
+    {mine && combat && <span class="xp" title={`Experience ${u.xp} of ${u.xp_next}`}><i style={{ width: `${Math.min(100, (100 * (u.xp ?? 0)) / Math.max(1, u.xp_next ?? 1))}%` }} /></span>}
     {mine && !!u.choices?.length && <Btn kind="main" small icon="star" data-tip="promote" onClick={() => { panel.value = "promote"; }}>Choose a promotion</Btn>}
     {mine && u.order && <div class="doing"><Icon id={({ goto: "arrow", sleep: "sleep", fortify: "shield", heal: "heart", explore: "compass", automate: "gear", road: "road" } as Record<string, string>)[u.order.t] ?? "play"} size={16} /><span>{({ goto: "On the way, and it goes on every turn", sleep: "Resting until woken", fortify: u.hp < 100 ? "Dug in and healing" : "Dug in", heal: "Dug in until every wound has closed", explore: "Exploring by itself", road: "Laying a road, tile by tile", automate: u.order.to != null ? "Working by itself, on the way to its next job" : "Working by itself" } as Record<string, string>)[u.order.t] ?? "Busy"}</span></div>}
     {mine && <div class="acts">
@@ -203,7 +209,7 @@ export function UnitPanel() {
       {builds && tile[2] >= 0 && act("axe", `Clear ${g.rs.src.terrain.feature[tile[2]].name.toLowerCase()}`, { type: "clear" })}
       {builds && !!(tile[5] & PILLAGED) && act("hammer", "Repair", { type: "repair" })}
       {builds && !g.rs.src.terrain.terrain[tile[0]].water && tile[6] !== 1 && act("road", "Build road", { type: "road" }, "", "plain", roads ? null : "Research The Wheel to build roads")}
-      {builds && roads && d.charges === 0 && <Btn small icon="road" title="Pick a tile and this worker paves the whole way there (L)" data-tip="road_to" onClick={pickRoad}>Road to…</Btn>}
+      {builds && roads && d.charges === 0 && <Btn small class="ab far" icon="road" aria-label="Road to a place" title="Pick a tile and this worker paves the whole way there (L)" data-tip="road_to" onClick={pickRoad}><kbd>L</kbd></Btn>}
       {d.class === "trader" && <Btn small kind="main" icon="trade" data-tip="trade" onClick={() => { panel.value = "routes"; }}>Start a trade route</Btn>}
       {(has("setup") || d.class === "siege") && !u.setup && act("target", "Set up", { type: "setup" })}
       {combat && u.order?.t !== "fortify" && act("shield", "Fortify", { type: "fortify" }, "F")}{u.hp < 100 && u.order?.t !== "heal" && act("heart", "Heal until fit", { type: "heal" }, "E")}{!combat && u.order?.t !== "sleep" && act("sleep", "Sleep", { type: "sleep" }, "Z")}
@@ -212,7 +218,7 @@ export function UnitPanel() {
       {near.length > 0 && combat && u.formation < 2 && act("people", u.formation ? "Form army" : "Form corps", { type: "merge", with: near[0].id })}
       {u.upgrade && act("arrow", `Upgrade to ${b.units.get(u.upgrade.to)?.name} for ${u.upgrade.cost} Gold`, { type: "upgrade" })}
       {u.order && act("play", ({ automate: "Take back control", explore: "Take back control", fortify: "Break camp", heal: "Break camp", goto: "Stop here", road: "Stop here" } as Record<string, string>)[u.order.t] ?? "Wake", { type: "wake" }, "", u.order.t === "automate" ? "main" : "plain")}
-      <Btn small kind="ghost" icon="next" title="Next unit (N)" onClick={() => nextUnit(u.id)}>Next</Btn>
+      <span class="grow" /><Btn small kind="ghost" class="ab" icon="next" aria-label="Next unit" title="Next unit (N)" onClick={() => nextUnit(u.id)}><kbd>N</kbd></Btn>
       <Disband id={u.id} name={d.name} />
     </div>}
   </section>;
@@ -220,7 +226,7 @@ export function UnitPanel() {
 function Disband({ id, name }: { id: number; name: string }) {
   const [sure, ask] = useState(false);
   useEffect(() => ask(false), [id]);
-  return sure ? <Btn small kind="danger" onClick={() => unitOrder({ type: "disband" })}>Really disband?</Btn> : <Btn small kind="ghost" icon="skull" aria-label={`Disband ${name}`} title="Disband" onClick={() => ask(true)} />;
+  return sure ? <Btn small kind="danger" onClick={() => unitOrder({ type: "disband" })}>Really disband?</Btn> : <Btn small kind="ghost" class="ab" icon="skull" aria-label={`Disband ${name}`} title="Disband" onClick={() => ask(true)} />;
 }
 
 // ---------- combat preview ----------
@@ -285,7 +291,7 @@ function nextStep(g: Live): { label: string; note?: string; run: () => void; kin
   if (pioneer && !pioneer.order) return selUnit.value === pioneer.id ? { label: "Found city", note: "Or walk to a better spot first", run: () => void unitOrder({ type: "found" }), kind: "main" } : { label: "Found your first city", run: () => selectUnit(pioneer.id, true), kind: "main" };
   if (!me.tech?.current && g.rs.trees[me.civ].tech.some((n) => !me.tech!.known.includes(n.id))) return { label: "Choose research", run: () => { panel.value = "tech"; }, kind: "main" };
   if (!me.civic?.current && g.rs.trees[me.civ].civic.some((n) => !me.civic!.known.includes(n.id))) return { label: "Choose a civic", run: () => { panel.value = "civic"; }, kind: "main" };
-  const empty = Object.values(v.cities).find((c) => c.owner === g.seat && c.queue && !c.queue.length);
+  const empty = Object.values(v.cities).find((c) => c.owner === g.seat && c.queue && !c.queue.length && !c.purpose);
   if (empty) return { label: "Choose production", note: empty.name, run: () => openCity(empty.id), kind: "main" };
   const question = openQuestions(g).find((c) => !later.value.includes(c));
   if (question) return { label: "Sign a law", note: "A question is waiting", run: () => { panel.value = "laws"; }, kind: "main" };
@@ -349,7 +355,7 @@ export function Minimap() {
 }
 
 // ---------- city ----------
-interface CityInfo { city: number; options: { item: { t: "unit" | "building"; id: string }; cost: number; turns: number; rush: number }[]; tiles: [number, number][]; yields: [number, number[]][]; pressure: [number, number][]; next_tile: number | null }
+interface CityInfo { city: number; options: { item: { t: "unit" | "building"; id: string }; cost: number; turns: number; rush: number }[]; tiles: [number, number][]; yields: [number, number[]][]; pressure: [number, number][]; next_tile: number | null; no_room?: string[] }
 export function openCity(id: number) {
   const g = game.value, c = g?.view.cities[id];
   if (!g || !c) return;
@@ -380,7 +386,7 @@ export function CityPanel() {
   }, [info, buy, id]);
   useEffect(() => () => { picking.value = null; }, [id]);
   if (!c || c.owner !== g.seat) return null;
-  const k = book(g.rs), me = g.view.players[g.seat], y = c.yields ?? [], queue = c.queue ?? [], gold = (me.gold ?? 0) / 100;
+  const k = book(g.rs), me = g.view.players[g.seat], y = c.yields ?? [], queue = c.queue ?? [], gold = (me.gold ?? 0) / 100, purposes = (g.rs.src.rules.purpose ?? []).filter((x) => !x.requires || me.caps?.includes(x.requires));
   const setQueue = (items: any[]) => order({ type: "queue", city: id, items }, "click");
   const groups: [string, CityInfo["options"]][] = info ? [["Units", info.options.filter((o) => o.item.t === "unit")], ["Buildings", info.options.filter((o) => o.item.t === "building" && ["building", "district"].includes(k.buildings.get(o.item.id)?.kind ?? ""))], ["Wonders", info.options.filter((o) => k.buildings.get(o.item.id)?.kind === "wonder")], ["Projects", info.options.filter((o) => k.buildings.get(o.item.id)?.kind === "project")]] : [];
   const turnsLeft = c.current ? Math.max(1, Math.ceil((c.current.cost * 100 - c.current.progress) / Math.max(1, y[1]))) : 0;
@@ -395,10 +401,13 @@ export function CityPanel() {
       <Tabs tabs={[["build", "Production", "hammer"], ["city", "City", "people"]]} value={tab} onChange={setTab} />
       {tab === "build" ? <>
         <div>{c.current ? <div class="card making"><div class="row"><Icon id={k.item(c.current.item).icon} size={40} /><div class="grow"><small>Building now</small><b>{k.item(c.current.item).name}</b><div class="small mute">{turnsLeft} {turnsLeft === 1 ? "turn" : "turns"} left</div></div>
-          <Btn small icon="gold" disabled={c.current.rush > gold || !!c.rushed || c.occupied > 0} title={c.rushed ? "Already bought something this turn" : `Finish now for ${c.current.rush} Gold`} onClick={() => order({ type: "rush", city: id, item: c.current!.item }, "coin")}>{c.current.rush}</Btn></div><Bar pct={c.current.progress / Math.max(1, c.current.cost)} color="var(--production)" /></div> : <p class="mute">The workshops are idle. Pick something below.</p>}
+          <Btn small icon="gold" disabled={c.current.rush > gold || !!c.rushed || c.occupied > 0} title={c.rushed ? "Already bought something this turn" : `Finish now for ${c.current.rush} Gold`} onClick={() => order({ type: "rush", city: id, item: c.current!.item }, "coin")}>{c.current.rush}</Btn></div><Bar pct={c.current.progress / Math.max(1, c.current.cost)} color="var(--production)" /></div> : <p class="mute">{c.purpose ? `Nothing in the queue: the city lives for ${purposes.find((x) => x.id === c.purpose)?.name.toLowerCase()}.` : "The workshops are idle. Pick something below, or give the city a purpose."}</p>}
           {queue.length > 1 && <ul class="list small">{queue.slice(1).map((q, i) => <li key={i} style={{ padding: ".2rem" }}><span class="grow">{i + 2}. {k.item(q).name}</span><Btn small kind="ghost" onClick={() => { const n = [...queue]; n.splice(i + 1, 1); n.unshift(q); void setQueue(n); }}>First</Btn><Btn small kind="ghost" icon="close" aria-label="Remove" onClick={() => setQueue(queue.filter((_, j) => j !== i + 1))} /></li>)}</ul>}</div>
+        <Purpose c={c} all={purposes} />
+        {c.room && <div class="lots" title="Every building takes a lot. A city has more lots as it grows, so choose what it should be good at."><span>Building lots</span><span class="pips">{[...Array(c.room[1])].map((_, i) => <i key={i} class={i < c.room![0] ? "full" : ""} />)}</span><b class="num">{Math.max(0, c.room[1] - c.room[0])} free</b></div>}
         <Built c={c} k={k} g={g} />
         {groups.map(([name, list]) => list.length > 0 && <div key={name}><h3>{name}</h3>{list.map((o) => { const it = k.item(o.item), def = o.item.t === "building" ? k.buildings.get(o.item.id) : null; return <button type="button" class="build" key={o.item.id} title={it.desc} onClick={() => setQueue([...queue, o.item])}><span class={`orb gift g-${def ? (def.kind === "wonder" || def.kind === "project" ? "wonder" : "building") : "unit"}`}><Icon id={it.icon} size={34} /></span><b>{it.name}{pick?.t === o.item.t && pick.id === o.item.id && <> <Star /></>}{queue.some((q) => q.t === o.item.t && q.id === o.item.id) && <span class="chip inq">in queue</span>}</b><span class="cost num">{o.turns > 200 ? "—" : `${o.turns} ${o.turns === 1 ? "turn" : "turns"}`}</span><small>{def ? k.buildingStats(def) || it.desc : unitLine(k, o.item.id)}</small></button>; })}</div>)}
+        {!!info?.no_room?.length && <details class="noroom"><summary>No lot left for <b class="num">{info.no_room.length}</b> more</summary><p class="small mute">Let the city grow, or pull something down under Already built.</p><ul>{info.no_room.map((b) => k.buildings.get(b)).filter((b) => !!b).map((b) => <li key={b.id} title={`${b.desc ?? ""}\n${k.buildingStats(b)}`}><Icon id={k.buildingIcon(b)} size={20} />{b.name}</li>)}</ul></details>}
       </> : <>
         <label class="field">Citizens favour<select value={c.focus} onChange={(e) => order({ type: "focus", city: id, focus: e.currentTarget.value })}>{["balanced", ...YIELDS.slice(0, 5)].map((f) => <option key={f} value={f}>{human(f)}</option>)}</select></label>
         <dl class="kv"><dt>Mood</dt><dd>{human(c.mood ?? "")} ({(c.happiness ?? 0) >= 0 ? "+" : ""}{c.happiness})</dd><dt>Strength</dt><dd class="num">{c.strength}</dd><dt>Health</dt><dd class="num">{c.hp} / {c.hp_max}{c.walls > 0 && `, walls ${c.walls}`}</dd><dt>Next border tile</dt><dd class="num">{num(c.border ?? 0)} / {num(c.border_need ?? 0)}</dd>{c.doctrine && <><dt>Religion</dt><dd>{g.rs.src.doctrines.doctrine.find((d) => d.id === c.doctrine)?.name}</dd></>}</dl>
@@ -412,11 +421,20 @@ export function CityPanel() {
 }
 
 const unitLine = (k: ReturnType<typeof book>, id: string) => { const u = k.units.get(id)!; return [u.strength > 0 && `Strength ${u.strength}`, u.ranged > 0 && `ranged ${u.ranged}`, `moves ${u.moves}`].filter(Boolean).join(", ") + (u.desc ? `. ${u.desc}` : ""); };
+/** What a city does with its hands when nothing is ordered: it never stands idle and never has to ask. */
+function Purpose({ c, all }: { c: Live["view"]["cities"][string]; all: PurposeDef[] }) {
+  const g = game.value!, mine = Object.values(g.view.cities).filter((x) => x.owner === g.seat), p = all.find((x) => x.id === c.purpose);
+  if (!all.length) return null;
+  const give = p ? YIELDS.map((y) => ((c.yields?.[1] ?? 0) * (p.give[y] ?? 0)) / 100) : [];
+  return <div class="purpose"><h3>When nothing is ordered</h3><div class="row wrap">{all.map((x) => <button type="button" key={x.id} aria-pressed={x.id === c.purpose} aria-label={x.name} title={`${x.name}\n${x.desc}\n${[...YIELDS.filter((y) => x.give[y]).map((y) => `${x.give[y]}% of production becomes ${YNAME[y]}`), ...(x.modifiers ?? []).map(modText)].join("\n")}`} onClick={() => order({ type: "purpose", city: c.id, purpose: x.id === c.purpose ? null : x.id }, "click")}><Icon id={x.icon} size={30} /></button>)}</div>
+    {p && <div class="row small"><span class="grow"><b>{p.name}</b> {give.some((v) => v) && <YieldRow y={give} />}</span>{mine.some((x) => x.purpose !== p.id) && <Btn small onClick={() => { mine.filter((x) => x.purpose !== p.id).forEach((x) => void order({ type: "purpose", city: x.id, purpose: p.id })); }}>Use in every city</Btn>}</div>}</div>;
+}
 /** Everything standing in the city, always in view above the build list. */
 function Built({ c, k, g }: { c: Live["view"]["cities"][string]; k: ReturnType<typeof book>; g: Live }) {
-  const list = (c.buildings ?? []).map((b) => k.buildings.get(b)).filter((b) => !!b).sort((a, b) => Number(b.kind === "wonder") - Number(a.kind === "wonder") || a.era - b.era);
+  const list = (c.buildings ?? []).map((b) => k.buildings.get(b)).filter((b) => !!b).sort((a, b) => Number(b.kind === "wonder") - Number(a.kind === "wonder") || a.era - b.era), [sure, ask] = useState("");
   void g;
-  return <details class="built" open={list.length < 7}><summary><Icon id="check" size={15} color="var(--good)" /> Already built <b class="num">{list.length}</b></summary>{list.length ? <ul>{list.map((b) => <li key={b.id} class={b.kind} title={`${b.desc ?? ""}\n${k.buildingStats(b)}`}><Icon id={k.buildingIcon(b)} size={16} /><b>{b.name}</b><YieldMap y={b.yields as any} /></li>)}</ul> : <p class="mute small">Nothing yet. A monument or granary is a good start.</p>}</details>;
+  const falls = (b: (typeof list)[number]) => ["building", "district"].includes(b.kind) && !b.special && !!c.room;
+  return <details class="built" open={list.length < 7}><summary><Icon id="check" size={15} color="var(--good)" /> Already built <b class="num">{list.length}</b></summary>{list.length ? <ul>{list.map((b) => <li key={b.id} class={b.kind} title={`${b.desc ?? ""}\n${k.buildingStats(b)}`}><Icon id={k.buildingIcon(b)} size={20} /><b>{b.name}</b>{sure === b.id ? <><Btn small kind="danger" onClick={() => { ask(""); void order({ type: "tear_down", city: c.id, building: b.id }, "build"); }}>Pull it down</Btn><Btn small kind="ghost" icon="close" aria-label="Keep it" onClick={() => ask("")} /></> : <><YieldMap y={b.yields as any} />{falls(b) && <Btn small kind="ghost" class="fell" icon="hammer" aria-label={`Pull down ${b.name}`} title="Pull it down to free the lot" onClick={() => ask(b.id)} />}</>}</li>)}</ul> : <p class="mute small">Nothing yet. A monument or granary is a good start.</p>}</details>;
 }
 
 export const stackAt = (g: Live, t: number): UnitV[] => Object.values(g.view.units).filter((u) => u.tile === t && u.owner === g.seat).sort((a, b) => a.id - b.id);

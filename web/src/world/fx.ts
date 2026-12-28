@@ -197,6 +197,8 @@ export class Clouds {
 /** Light that spills from fires and gold, a gentle vignette and a warmer, richer grade. */
 /** Draws the scene, then darkens creases and the ground under things: contact shadows read from depth. */
 class ScenePass extends Pass {
+  /** Builds every shader the scene needs, side by side, as the pass will use them. */
+  prime(r: THREE.WebGLRenderer) { const was = r.getRenderTarget(); r.setRenderTarget(this.rt); const done = r.compileAsync(this.scene, this.cam); r.setRenderTarget(was); return done; }
   private rt: THREE.WebGLRenderTarget;
   private half = new THREE.WebGLRenderTarget(4, 4);
   private ao: THREE.ShaderMaterial;

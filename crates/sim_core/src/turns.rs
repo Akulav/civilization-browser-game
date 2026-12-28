@@ -151,6 +151,7 @@ impl Game {
             self.advance_great_people(p);
         }
         for &p in &majors {
+            self.practice_step(p);
             self.statecraft_step(p);
         }
         self.update_minors();

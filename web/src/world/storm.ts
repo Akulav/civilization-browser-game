@@ -106,11 +106,11 @@ export class Storms {
       if (f.kind !== 4) this.gale = Math.max(this.gale, f.a * Math.max(0, 1 - Math.max(0, d - R * 0.7) / 5) * [0.35, 0.8, 1, 0.9][f.kind]);
       this.bank(f, X, R, at, d);
     }
-    u.uStorms.value = n; u.uGale.value += (this.gale - u.uGale.value) * Math.min(1, dt * 1.5);
-    u.uSwell.value = M.swell + u.uGale.value * 0.9;
+    u.uStorms.value = n; u.uGale.value += (Math.max(this.gale, u.uFrost.value * 0.6) - u.uGale.value) * Math.min(1, dt * 1.5);
+    u.uSwell.value = (M.swell + u.uGale.value * 0.9) * (1 - 0.35 * u.uFrost.value);
     for (const f of this.list.filter((q) => q.goal === 0 && q.a < 0.02)) if (f.box) { this.o.scene.remove(f.box); (f.box.material as THREE.Material).dispose(); }
     this.list = this.list.filter((q) => q.goal > 0 || q.a >= 0.02);
-    this.fall(at, this.list.some((f) => f.kind !== 4));
+    this.fall(at, uniforms.uFrost.value > 0.03 || this.list.some((f) => f.kind !== 4));
     this.lightning(dt, now, at, cam);
     this.signs(dt, now, at);
   }
@@ -171,7 +171,7 @@ export class Storms {
       g.setAttribute("seed", new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = n;
       this.rain = new THREE.Mesh(g, new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, side: THREE.DoubleSide,
-        uniforms: { uTime: uniforms.uTime, uGrid: uniforms.uGrid, uStorm: uniforms.uStorm, uStorms: uniforms.uStorms, uFlash: uniforms.uFlash, uNight: uniforms.uNight, uAt: { value: new THREE.Vector4() } },
+        uniforms: { uTime: uniforms.uTime, uGrid: uniforms.uGrid, uStorm: uniforms.uStorm, uStorms: uniforms.uStorms, uFrost: uniforms.uFrost, uFlash: uniforms.uFlash, uNight: uniforms.uNight, uAt: { value: new THREE.Vector4() } },
         vertexShader: /* glsl */ `attribute vec4 seed; uniform float uTime, uNight; uniform vec4 uGrid, uAt; varying vec4 vC; varying vec2 vQ;
           float vn(vec2 p){ return .5 + .25*sin(p.x*2.1 + sin(p.y*1.7)) + .25*sin(p.y*2.3 + 1.3*sin(p.x)); }
           ${AIR}
@@ -192,7 +192,7 @@ export class Storms {
             float fl = uFlash.z*exp(-length(p.xz - uFlash.xy)*.2);
             vC = vec4(col*(1. - uNight*.55)*(1. + fl*2.), al); vQ = vec2(position.x, position.y*2. - 1.);
           }`,
-        fragmentShader: `varying vec4 vC; varying vec2 vQ; void main(){ float a = vC.a*(1. - vQ.x*vQ.x)*(1. - vQ.y*vQ.y); if (a < .01) discard; gl_FragColor = vec4(vC.rgb, a);
+        fragmentShader: `varying vec4 vC; varying vec2 vQ; void main(){ float a = vC.a*max(0., 1. - dot(vQ,vQ)); if (a < .01) discard; gl_FragColor = vec4(vC.rgb, a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,

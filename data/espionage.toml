@@ -15,14 +15,14 @@ effects = [{ kind = "reveal_city", amount = 10 }]
 [[mission]]
 id = "siphon_funds"
 name = "Siphon Funds"
-desc = "Steal gold from the treasury."
+desc = "Steal gold from the treasury. Works once: afterwards the vault is watched for a while."
 turns = 4
 success = 65
 detect = 30
 capture = 25
 cooldown = 2
 grievance = 8
-effects = [{ kind = "steal_gold", amount = 25 }]
+effects = [{ kind = "steal_gold", amount = 15 }]
 [[mission]]
 id = "steal_tech"
 name = "Steal Technology"
@@ -70,7 +70,7 @@ effects = [{ kind = "loyalty", amount = -22 }]
 [[mission]]
 id = "counter_intel"
 name = "Counter-Intelligence"
-desc = "Guard one of your own cities against enemy spies."
+desc = "Hunt foreign agents in this city, every turn. Several guards help each other, and word reaches your other cities."
 turns = 0
 success = 100
 detect = 0

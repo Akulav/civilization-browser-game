@@ -49,7 +49,7 @@ pub fn arena(n: usize) -> Game {
         }
     }
     // Spring of the second year: mild weather, no penalties to sight or movement.
-    g.s.turn = 60;
+    g.s.turn = 70;
     // A settler tucked away near the pole keeps cityless players in the game.
     for p in 0..n {
         put(&mut g, p as u8, "settler", 3 * p as i32, 0);

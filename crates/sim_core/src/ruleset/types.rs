@@ -29,6 +29,15 @@ fn ever() -> [u8; 2] {
 fn any() -> CrisisTest {
     CrisisTest::Any
 }
+fn guard_base() -> i32 {
+    22
+}
+fn guard_catch() -> i32 {
+    16
+}
+fn alert_turns() -> u32 {
+    12
+}
 fn hundred() -> i32 {
     100
 }
@@ -130,6 +139,19 @@ schema! {
         ai: AiRules,
         speed: Vec<SpeedDef>,
         map_size: Vec<MapSizeDef>, #[serde(default)] map_type: Vec<MapTypeDef>,
+        /// What a city does by itself when nobody has given it something to build.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] purpose: Vec<PurposeDef>,
+    }
+    struct PurposeDef {
+        id: Id, name: String, desc: String, icon: String,
+        #[serde(default)] requires: Option<Cap>,
+        /// Yields made from every hundred production.
+        #[serde(default)] give: Yields,
+        /// Lends its hands to the mega project under way, if there is one.
+        #[serde(default)] works: bool,
+        /// In force in this city for as long as it lives for this.
+        #[serde(default)] modifiers: Vec<Modifier>,
+        #[serde(default)] appeal: BTreeMap<String, i32>,
     }
     struct TurnRules {
         /// "defender" (strict anti-double-move) or "declarer".
@@ -168,6 +190,8 @@ schema! {
         /// Per cent added to every cost for each city beyond `city_cost_free`.
         #[serde(default)] city_cost_pct: i64,
         #[serde(default)] city_cost_free: i64,
+        /// Per cent added to a technology nobody here has laid the groundwork for (`[[practice]]`).
+        #[serde(default)] unpractised_pct: i64,
     }
     struct EconomyRules {
         start_gold: i64,
@@ -188,6 +212,7 @@ schema! {
         /// Yield bonuses beyond this many per cent count only by `pct_over`. Zero switches it off.
         #[serde(default)] pct_soft_cap: i32,
         #[serde(default)] pct_over: i32,
+        #[serde(default = "full")] building_upkeep_pct: i64,
     }
     struct CityRules {
         base_yields: Yields,
@@ -214,6 +239,11 @@ schema! {
         capture_pop_loss: u32,
         occupied_yield_pct: i64,
         occupied_turns: u32,
+        /// Building lots of a new town, and the citizens that earn it one more. Zero: no limit.
+        #[serde(default)] room_base: u32,
+        #[serde(default)] room_per_pop: u32,
+        /// After a citizen starves, the stores last this many turns before the next one does.
+        #[serde(default)] hunger_turns: i64,
     }
     /// Hundredths of a yield per citizen.
     struct PerPop { science: i64, culture: i64, gold: i64 }
@@ -355,6 +385,12 @@ schema! {
         expelled_turns: u32,
         min_chance: i32,
         max_chance: i32,
+        /// What one guard takes off a mission in their city, and their chance each turn to lay hands on
+        /// a foreign agent there. More guards help, each half as much as the last.
+        #[serde(default = "guard_base")] guard_base: i32,
+        #[serde(default = "guard_catch")] guard_catch: i32,
+        /// Turns a people stays on its guard against a trick that has just worked on it.
+        #[serde(default = "alert_turns")] alert_turns: u32,
     }
     struct CongressRules { cap: Cap, first_after: u32, interval: u32, vote_cost: i64, duration: u32, points_for_winning: i32, points_for_suzerain: i32 }
     struct GreatRules { base_cost: i64, step: i64, unit_pool: Vec<Id> }
@@ -398,7 +434,12 @@ schema! {
         max_commands_per_turn: usize,
         difficulty: Vec<DifficultyDef>,
     }
-    struct DifficultyDef { id: Id, name: String, budget_pct: u32, mistake_pct: i32, /** Retired: bots once had a yield handicap. Read from old archives, never used. */ #[serde(default, skip_serializing_if = "Option::is_none")] yield_pct: Option<i64>, /** How many steps ahead the bot looks when it plans research. */ #[serde(default)] foresight: u32, #[serde(default = "thirty")] war_from: u32, #[serde(default)] war_edge: i64, #[serde(default = "yes")] piles_on: bool }
+    struct DifficultyDef { id: Id, name: String, budget_pct: u32, mistake_pct: i32, /** Retired: bots once had a yield handicap. Read from old archives, never used. */ #[serde(default, skip_serializing_if = "Option::is_none")] yield_pct: Option<i64>, /** How many steps ahead the bot looks when it plans research. */ #[serde(default)] foresight: u32, #[serde(default = "thirty")] war_from: u32, #[serde(default)] war_edge: i64, #[serde(default = "yes")] piles_on: bool,
+        /// Gold a bot of this kind likes to keep back.
+        #[serde(default)] keep_gold: Option<i64>,
+        /// Weighs whole plans instead of single steps: tries out what a city could live for, reads the
+        /// enemy's army before training its own, and finishes what it starts.
+        #[serde(default)] shrewd: bool }
 
     // ---------- terrain.toml ----------
     struct TerrainFile { terrain: Vec<TerrainDef>, feature: Vec<FeatureDef>, resource: Vec<ResourceDef>, improvement: Vec<ImprovementDef> }
@@ -469,7 +510,10 @@ schema! {
     struct CapYield { cap: Cap, yields: Yields }
 
     // ---------- tech_base.toml / civics.toml ----------
-    struct TreeFile { #[serde(default)] tracks: Vec<String>, #[serde(default)] era: Vec<EraDef>, #[serde(default)] required_caps: Vec<Cap>, node: Vec<NodeDef> }
+    struct TreeFile { #[serde(default)] tracks: Vec<String>, #[serde(default)] era: Vec<EraDef>, #[serde(default)] required_caps: Vec<Cap>, node: Vec<NodeDef>, #[serde(default, skip_serializing_if = "Vec::is_empty")] practice: Vec<PracticeDef> }
+    /// Groundwork: what a people has to have done for a technology to come at its fair price.
+    /// `count` lists keys of `Game::tally`; their sum has to reach `amount`.
+    struct PracticeDef { node: Id, text: String, count: Vec<String>, amount: i64 }
     struct EraDef { id: Id, name: String }
     struct NodeDef {
         id: Id, name: String,
@@ -635,6 +679,12 @@ schema! {
         #[serde(default)] crisis_from: u32,
         #[serde(default)] crisis_turns: u32,
         #[serde(default)] crisis_gap: u32,
+        /// The shortest gap before a crisis that something in the world has called up.
+        #[serde(default)] urgent_gap: u32,
+        /// Nothing comes twice, unless it says `again`.
+        #[serde(default)] fresh_only: bool,
+        /// Prices and gains grow by this many per cent with every era.
+        #[serde(default)] era_pct: i64,
         #[serde(default)] charter: Vec<CharterDef>,
         #[serde(default)] crisis: Vec<CrisisDef>,
     }
@@ -655,6 +705,15 @@ schema! {
         weight: i32,
         #[serde(default = "any")] test: CrisisTest,
         #[serde(default)] amount: i32,
+        /// Which weather, disaster or sign it answers to; empty is any.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] of: Vec<Id>,
+        /// It does not wait its turn, and may return after this many turns.
+        #[serde(default)] urgent: bool,
+        #[serde(default)] again: u32,
+        /// How grave it looks: 0 a matter for the council, 1 grave, 2 the end of something.
+        #[serde(default)] gravity: u8,
+        /// The scene shown behind it.
+        #[serde(default)] scene: String,
         #[serde(default = "ever")] era: [u8; 2],
         #[serde(default)] from_turn: u32,
         #[serde(default)] once: bool,
@@ -715,7 +774,27 @@ schema! {
         #[serde(default)] appeal: BTreeMap<String, i32>,
     }
     struct Longer { cap: Cap, by: usize }
-    struct SeasonDef { id: Id, name: String, #[serde(default)] turns: Option<u32>, sight: i32, #[serde(default)] rough_move_cost: i32, food_pct: i64, #[serde(default)] harsh_terrains: Vec<Id>, tint: String }
+    struct SeasonDef { id: Id, name: String, #[serde(default)] turns: Option<u32>, sight: i32, #[serde(default)] rough_move_cost: i32, food_pct: i64, #[serde(default)] harsh_terrains: Vec<Id>, tint: String,
+        /// How hard it may turn out. One is drawn for each year.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] hardship: Vec<HardshipDef>,
+        /// Turns before it begins that the signs can be read.
+        #[serde(default)] forecast: u32 }
+    struct HardshipDef {
+        id: Id, name: String, desc: String,
+        weight: i32,
+        /// The first year it may come.
+        #[serde(default)] from_year: u32,
+        food_pct: i64,
+        #[serde(default)] production_pct: i64,
+        #[serde(default)] happiness: i32,
+        /// Hurts whoever sleeps outside their own borders.
+        #[serde(default)] unit_damage: i32,
+        /// Part of the harvest lost that each building with this tag saves, in per cent.
+        #[serde(default)] spared_tag: String,
+        #[serde(default)] spared_pct: i64,
+        /// Buildings with this tag keep one unhappiness of the cold away.
+        #[serde(default)] warm_tag: String,
+    }
     struct DisasterDef {
         id: Id, name: String, desc: String, chance_per_1000: i32,
         #[serde(default)] seasons: Vec<Id>,
@@ -793,7 +872,7 @@ tags! {
     Need { Coast, River, Hill, FreshWater, Capital }
     DoctrineKind { Religion, Ideology }
     CbTest { Always, Grievance, Reconquest, ProtectMinor, IdeologyClash, HolyWar, RetaliateSpy, Denounced, Liberation, Infamy, Leader, Honour, Vassal }
-    CrisisTest { Any, Unhappy, Starving, Weary, AtWar, Poor, Rich, Winter, LostCity, Occupier, Cities, Infamous, Faithful }
+    CrisisTest { Any, Unhappy, Starving, Weary, AtWar, Poor, Rich, Winter, LostCity, Occupier, Cities, Infamous, Faithful, Cold, Besieged, Invaded, Losing, Weather, Struck, Omen, Crowded, BigArmy, Behind, Wounded, Fallen, Works }
     VowTest { Peace, Happy, Buildings, Fed, Retake, Gold }
     ResolutionEffect { Modifiers, CatchUp, Sanction, DiplomaticPoints }
     DisasterSite { River, Coast, City, Hills, Any }

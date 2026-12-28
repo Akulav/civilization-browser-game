@@ -25,7 +25,20 @@ GitHub no-reply address, never a private one. `tools/dev-account.json` and the d
 - The server must run two people and three bots on four cores and 8 GB.
 - Data-driven rules, capability tags instead of tech ids, no hidden information sent to clients.
 
-## State on 2026-12-28
+## State on 2026-12-28, evening (not yet published)
+
+The owner's list of 13 points and two more difficulties are in the working tree; they have not judged them yet. Also see `docs/ARCHITECTURE.md`.
+
+- Rules: building lots, tear down, city purposes, groundwork for technologies, guards that add up and catch agents, mild, hard and cruel winters
+  (24 turns, foretold), 56 crises that mostly answer to the world, five difficulties. Tests in `crates/sim_core/tests/pressures.rs`.
+- `site.ts` is the one ground plan for roads, bridges and towns: change where things stand there, never by nudging a model.
+- `wild.ts`: herds with moods and steering. Measured over 45 seconds for 20 herds: no overlaps, no feet in the water.
+- Bots pick an `ambition` (science, culture or gold) from 45% of the way through a match, so late victories happen.
+- `World.prime` builds all shaders side by side before the first picture (cold start 15 s before, 7.5 s now; 4 s once cached).
+- Not measured since these changes: time per frame late in a game. Merciless scores only about 10% above Ruthless.
+- `atmosphere`, `gust` (wind and wolves) and the crisis scenes in `ui/theatre.tsx` were checked in pictures and in code, not by ear.
+
+## State before that
 
 All Rust suites, `npm test` and the type check pass. The owner has not judged any of this yet. Newest first:
 
@@ -53,12 +66,12 @@ Open, or only partly known:
 ## Balance
 
 `BALANCE=1 BALANCE_GAMES=108` with the `balance` probe (about 2.5 minutes). Even odds are 6 wins and a share of
-1.00 for each civ; chance alone moves the wins by about 2. Last run, 108 games, with the data as it is now: Venice 13, England 12,
-Japan 9, Abbasids and China 8, Greece 7, Mali and Poland 6, Norse and Rome 5, Armenia, Dacia, Egypt, Hungary, Mongolia and Ottomans 4,
-Inca 3, France 2. Shares run from 0.88 (England) to 1.07 (China, Japan). Games end near turn 296: 41 by score, 30 diplomatic, 28 economic,
-6 science, 2 ideological, 1 culture, none by conquest. An empire has about 12 cities and finishes 6 mega projects.
-England and Venice win by gold while their score is low: bots cannot turn gold into score. The economic bar (170,000 earned, 14,000 held) was
-set with the `FORTUNE=1` probe; at the old 30,000 a player who simply saved could win by turn 180. Test a victory with a bot that tries for it.
+1.00 for each civ; chance alone moves the wins by about 2. Last run, 108 games, with the data as it is now: Abbasids 11, Egypt and Greece 10,
+Japan 9, China and Mongolia 8, England 7, Norse and Venice 6, Inca 5, France, Hungary, Mali, Poland and Rome 4, Armenia and Ottomans 3, Dacia 2.
+Shares run from 0.89 (Ottomans) to 1.10 (Japan). Games end near turn 299: 43 by score, 25 diplomatic, 15 economic, 14 science, 9 cultural,
+2 ideological, none by conquest. The probe also prints a `near` line per game: how close the best player came to each kind of victory.
+The economic bar (170,000 earned, 14,000 held) was set with the `FORTUNE=1` probe; at the old 30,000 a player who simply saved could win by
+turn 180. Test a victory with a bot that tries for it.
 
 ## Working notes
 

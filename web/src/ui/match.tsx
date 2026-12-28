@@ -1,7 +1,7 @@
 // A live match: the 3D world, the HUD over it, and what clicks and keys mean.
 import { effect } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { play, studio } from "../audio/audio";
+import { gust, play, studio } from "../audio/audio";
 import { hear } from "../audio/records.ts";
 import { atWarWith, aim, game, go, joinError, joinMatch, leaveMatch, online, panel, prefs, query, route, selCity, selUnit, self } from "../state";
 import type { Preview } from "../types";
@@ -14,7 +14,7 @@ import { watchLand } from "./land";
 import { civStyle } from "./menu";
 import { Alerts, Moments, stage, watchMoments } from "./moments";
 import { Panels } from "./panels";
-import { Crisis } from "./statecraft";
+import { Crisis, lookAt } from "./statecraft";
 
 async function aimAt(tile: number) {
   const g = game.value!, unit = selUnit.value!;
@@ -99,8 +99,8 @@ export function Match() {
   useEffect(() => {
     if (!ready || !el.current || !game.value) return;
     let w: World;
-    try { w = new World(el.current, game.value!.rs, game.value!.view, q, { pick: onPick, hover: onHover, fx: (k, gain, pan) => play(k, gain, pan), hear }); } catch (e) { console.error(e); setFail("This browser could not start 3D graphics. Turn on hardware acceleration, or try another browser."); return; }
-    world.value = w; w.whenWhole(() => el.current?.classList.add("whole"));
+    try { w = new World(el.current, game.value!.rs, game.value!.view, q, { pick: onPick, hover: onHover, fx: (k, gain, pan) => play(k, gain, pan), hear: (mix, wind, frost) => { hear(mix); gust(wind, frost); } }); } catch (e) { console.error(e); setFail("This browser could not start 3D graphics. Turn on hardware acceleration, or try another browser."); return; }
+    world.value = w; lookAt.value = (t) => w.lookAt(t, false, 11); w.whenWhole(() => el.current?.classList.add("whole"));
     if (import.meta.env.DEV) Object.assign(window, { world: w, dev: { game, query, selectUnit, studio } });
     let last = game.value!.n;
     const stop = effect(() => {
@@ -113,7 +113,7 @@ export function Match() {
     });
     const opts = effect(() => { const p = prefs.value; w.setLines(p.grid); w.showResources = p.resources; w.edgePan = p.edgePan; w.days = p.days; });
     const land = watchLand(w);
-    return () => { stop(); opts(); land(); world.value = null; w.dispose(); };
+    return () => { stop(); opts(); land(); world.value = null; lookAt.value = null; w.dispose(); };
   }, [ready, q]);
   useEffect(() => (ready ? watchMoments() : undefined), [ready]);
   useEffect(() => { addEventListener("keydown", onKey); return () => removeEventListener("keydown", onKey); }, []);
@@ -124,7 +124,7 @@ export function Match() {
   if (joinError.value || fail) return <div class="loading"><h2>{fail ? "No picture" : "You cannot enter this match"}</h2><p>{fail || joinError.value}</p><Btn kind="main" onClick={() => go("")}>Back to the start</Btn></div>;
   if (!g) return <div class="loading"><Icon id="wheel" size={44} />Unrolling the map</div>;
   return <div class="match" style={civStyle(g.rs.src.civs[g.view.players[g.seat].civ])}>
-    <div class="map" ref={el} />
+    <div class="map" ref={el} /><div class="loading unroll"><Icon id="wheel" size={44} />Unrolling the map</div>
     {world.value && <><div class={`hud${selCity.value !== null ? " incity" : ""}`}><Guard again={g.n}><Top /></Guard><Guard again={g.n}><Left /></Guard><span /><Guard again={`${g.n}/${selCity.value}`}>{selCity.value !== null ? <CityPanel key={selCity.value} /> : <div class="right"><Leaders /></div>}</Guard>
       <div class="bottom-left"><Guard again={`${g.n}/${selUnit.value}`}><UnitPanel /></Guard></div><div class="bottom-mid"><Guard again={hovered.value}>{aim.value ? <Odds /> : <TileCard />}</Guard></div>{selCity.value === null && <div class="bottom-right"><Guard again={g.n}><Minimap /></Guard><EndTurn /></div>}</div>
       <PauseBar /><Guard again={g.n}><Alerts /></Guard><Guard again={panel.value}><Panels /></Guard><Guard again={g.n}><Advisor /></Guard><Guard again={g.n}>{!panel.value && !stage.value.length && <Crisis />}</Guard><Guard again={g.n}><Moments /></Guard></>}

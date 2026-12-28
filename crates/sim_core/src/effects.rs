@@ -59,7 +59,7 @@ pub fn registry() -> &'static EffectRegistry {
     static R: OnceLock<EffectRegistry> = OnceLock::new();
     R.get_or_init(|| {
         let mut m: EffectRegistry = BTreeMap::new();
-        let simple: [(&str, ApplyFn); 15] = [
+        let simple: [(&str, ApplyFn); 24] = [
             ("gain_gold", |g, c| {
                 g.s.player_mut(c.actor).gold += c.def.amount * SCALE;
                 Some(format!("+{} Gold", c.def.amount))
@@ -167,6 +167,96 @@ pub fn registry() -> &'static EffectRegistry {
                 let city = g.s.cities.get_mut(&c.city?)?;
                 city.walls = (city.walls - c.def.amount as i32).max(0);
                 Some("Walls breached".into())
+            }),
+            ("lose_people", |g, c| {
+                let id = city_or_capital(g, c)?;
+                let city = g.s.cities.get_mut(&id)?;
+                let gone = (c.def.amount.max(0) as u32).min(city.pop - 1);
+                city.pop -= gone;
+                let name = city.name.clone();
+                g.recompute_city(id);
+                (gone > 0).then(|| format!("{name} loses {gone} citizens"))
+            }),
+            ("lose_people_all", |g, c| {
+                let mut gone = 0;
+                for id in g.city_ids(c.actor) {
+                    let city = g.s.cities.get_mut(&id)?;
+                    let n = (c.def.amount.max(0) as u32).min(city.pop - 1);
+                    city.pop -= n;
+                    gone += n;
+                    g.recompute_city(id);
+                }
+                (gone > 0).then(|| format!("{gone} citizens are gone"))
+            }),
+            ("loyalty_all", |g, c| {
+                let max = g.rs.rules().loyalty.max;
+                for id in g.city_ids(c.actor) {
+                    let city = g.s.cities.get_mut(&id)?;
+                    city.loyalty = (city.loyalty + c.def.amount as i32).clamp(1, max);
+                }
+                Some(format!("{:+} loyalty in every city", c.def.amount))
+            }),
+            ("wound_army", |g, c| {
+                let ids: Vec<UnitId> = g.s.units_of(c.actor).filter(|u| g.is_military(u)).map(|u| u.id).collect();
+                for u in &ids {
+                    let u = g.s.units.get_mut(u)?;
+                    u.hp = (u.hp - c.def.amount as i32).clamp(u.hp.min(15), 100);
+                }
+                (!ids.is_empty()).then(|| if c.def.amount > 0 { format!("Every unit loses {} health", c.def.amount) } else { "The army recovers".into() })
+            }),
+            ("desert", |g, c| {
+                // The worst paid and worst hurt go first.
+                let mut ids: Vec<(i32, UnitId)> = g.s.units_of(c.actor).filter(|u| g.is_military(u)).map(|u| (u.hp + u.level as i32 * 40, u.id)).collect();
+                ids.sort_unstable();
+                ids.truncate(c.def.amount.max(0) as usize);
+                let names: Vec<String> = ids.iter().map(|u| g.udef(&g.s.units[&u.1]).name.clone()).collect();
+                for (_, u) in ids {
+                    g.remove_unit(u);
+                }
+                (!names.is_empty()).then(|| format!("{} walk away", names.join(", ")))
+            }),
+            ("militia", |g, c| {
+                let id = city_or_capital(g, c)?;
+                let city = g.s.cities.get(&id)?;
+                let best = g.build_options(city).into_iter().filter_map(|i| match i {
+                    Item::Unit(u) => {
+                        let d = g.rs.unit(&u);
+                        let l = g.rs.class_of(&u);
+                        (l.layer == Layer::Military && l.domain == Domain::Land && d.ranged == 0 && d.resource.is_none()).then_some((d.strength, u))
+                    }
+                    _ => None,
+                }).max()?.1;
+                let (tile, name) = (city.tile, g.rs.unit(&best).name.clone());
+                for _ in 0..c.def.amount.clamp(1, 4) {
+                    g.spawn_unit(c.actor, &best, tile);
+                }
+                Some(format!("{} {name} take up arms", c.def.amount.clamp(1, 4)))
+            }),
+            ("stores", |g, c| {
+                // Per cent of what each city needs to grow: eaten, spoiled or found.
+                for id in g.city_ids(c.actor) {
+                    let need = g.growth_needed(g.s.cities[&id].pop) * SCALE;
+                    let city = g.s.cities.get_mut(&id)?;
+                    city.food = (city.food + need * c.def.amount / 100).clamp(0, need - 1);
+                }
+                Some(format!("{:+}% of the stores in every city", c.def.amount))
+            }),
+            ("burn_building", |g, c| {
+                let id = city_or_capital(g, c)?;
+                let city = g.s.cities.get(&id)?;
+                let list: Vec<Id> = city.buildings.iter().filter(|b| matches!(g.rs.building(b).kind, BuildingKind::Building | BuildingKind::District)).cloned().collect();
+                let b = g.s.rng.pick(&list)?.clone();
+                let (city, d) = (g.s.cities.get_mut(&id)?, g.rs.building(&b));
+                city.buildings.remove(&b);
+                city.walls = (city.walls - d.walls).max(0);
+                let text = format!("The {} in {} is lost", d.name, city.name);
+                g.recompute_caps(c.actor);
+                Some(text)
+            }),
+            ("weariness", |g, c| {
+                let p = g.s.player_mut(c.actor);
+                p.weariness = (p.weariness + c.def.amount as i32).max(0);
+                Some(if c.def.amount > 0 { "The people grow tired of war".into() } else { "The people take heart".into() })
             }),
             ("loyalty", |g, c| {
                 let max = g.rs.rules().loyalty.max;

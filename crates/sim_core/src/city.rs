@@ -146,6 +146,7 @@ impl Game {
                 ensure!(self.has_caps(p, &d.requires), "{} is not unlocked yet", d.name);
                 ensure!(!d.special, "nobody knows how to build this");
                 ensure!(!c.buildings.contains(id), "already built here");
+                ensure!(!self.crowded(c, id), "no room: {} has {} building lots and they are taken. It needs more citizens, or something has to go", c.name, self.city_room(c));
                 if let Some(r) = &d.resource {
                     let (have, used) = self.resource_ledger(p, r);
                     ensure!(have > used, "not enough {r}");
@@ -177,6 +178,84 @@ impl Game {
         Ok(())
     }
 
+    /// The plot a building stands on, named after the first of its line: a university grows out of the
+    /// library it needs and takes no ground of its own. Walls, wonders and projects take none either.
+    pub fn lot<'a>(&'a self, id: &'a str) -> Option<&'a str> {
+        let mut d = self.rs.building(id);
+        let grounded = |d: &BuildingDef| matches!(d.kind, BuildingKind::Building | BuildingKind::District) && d.walls == 0;
+        if !grounded(d) {
+            return None;
+        }
+        // Lines are short; the bound only guards against a loop in the data.
+        for _ in 0..8 {
+            match d.requires_building.as_ref().and_then(|r| self.rs.buildings.get(r)).filter(|r| grounded(r)) {
+                Some(r) => d = r,
+                None => break,
+            }
+        }
+        Some(d.replaces.as_deref().unwrap_or(&d.id))
+    }
+    /// Building lots of a city, zero when the rules set no limit.
+    pub fn city_room(&self, c: &City) -> u32 {
+        let r = &self.rs.rules().city;
+        if r.room_base == 0 { 0 } else { r.room_base + c.pop / r.room_per_pop.max(1) }
+    }
+    pub fn lots_taken<'a>(&'a self, c: &'a City) -> std::collections::BTreeSet<&'a str> {
+        c.buildings.iter().filter_map(|b| self.lot(b)).collect()
+    }
+    /// Whether the city has no ground left for this building.
+    pub fn crowded(&self, c: &City, id: &str) -> bool {
+        let room = self.city_room(c);
+        room > 0 && self.lot(id).is_some_and(|l| {
+            let taken = self.lots_taken(c);
+            !taken.contains(l) && taken.len() as u32 >= room
+        })
+    }
+    /// Buildings that wait for nothing but ground to stand on.
+    pub fn waiting_for_room(&self, c: &City) -> Vec<Id> {
+        if self.city_room(c) == 0 {
+            return vec![];
+        }
+        let mut bare = c.clone();
+        bare.pop = 10_000;
+        self.rs.buildings.keys().filter(|b| self.crowded(c, b) && self.can_build(&bare, &Item::Building((*b).clone())).is_ok()).cloned().collect()
+    }
+
+    pub fn cmd_tear_down(&mut self, p: PlayerId, id: CityId, building: &str) -> Res {
+        let c = self.own_city(p, id)?;
+        ensure!(c.buildings.contains(building), "that does not stand here");
+        let d = self.rs.building(building).clone();
+        ensure!(matches!(d.kind, BuildingKind::Building | BuildingKind::District) && !d.special, "{} stays where it is", d.name);
+        ensure!(c.occupied == 0, "not while the city is occupied");
+        let civ = &self.s.player(p).civ;
+        let needs = |b: &Id| self.rs.building(b).requires_building.as_ref().is_some_and(|r| self.rs.building_for(civ, r) == building || r == building);
+        if let Some(b) = c.buildings.iter().find(|b| needs(b)) {
+            return fail(format!("{} was built on top of it", self.rs.building(b).name));
+        }
+        let (tile, name) = (c.tile, c.name.clone());
+        let c = self.s.cities.get_mut(&id).unwrap();
+        c.buildings.remove(building);
+        c.walls = (c.walls - d.walls).max(0);
+        self.emit(Ev::new("torn_down", format!("{name} pulls down its {}. The ground is free again.", d.name)).by(p).at(tile).private().with("item", building));
+        self.recompute_caps(p);
+        self.recompute_player(p);
+        Ok(())
+    }
+
+    pub fn purpose_def(&self, id: &str) -> Option<&PurposeDef> {
+        self.rs.rules().purpose.iter().find(|x| x.id == id)
+    }
+    pub fn cmd_purpose(&mut self, p: PlayerId, id: CityId, purpose: Option<Id>) -> Res {
+        self.own_city(p, id)?;
+        if let Some(x) = &purpose {
+            let d = self.purpose_def(x).ok_or("unknown purpose")?;
+            ensure!(d.requires.as_ref().is_none_or(|c| self.has_cap(p, c)), "your people do not know how yet");
+        }
+        self.s.cities.get_mut(&id).unwrap().purpose = purpose;
+        self.recompute_player(p);
+        Ok(())
+    }
+
     pub fn build_options(&self, c: &City) -> Vec<Item> {
         let units = self.rs.units.keys().map(|u| Item::Unit(u.clone()));
         let buildings = self.rs.buildings.keys().map(|b| Item::Building(b.clone()));
@@ -200,6 +279,9 @@ impl Game {
         for b in &c.buildings {
             let b = self.rs.building(b);
             out.extend(b.modifiers.iter().map(|m| (b.name.as_str(), m)));
+        }
+        if let Some(d) = c.purpose.as_ref().filter(|_| c.queue.is_empty()).and_then(|x| self.purpose_def(x)) {
+            out.extend(d.modifiers.iter().map(|m| (d.name.as_str(), m)));
         }
         for (_, d) in self.standing_works(c.owner).filter(|w| w.0.city == c.id) {
             out.extend(d.city.iter().map(|m| (d.name.as_str(), m)));
@@ -350,6 +432,17 @@ impl Game {
             - pl.weariness / h.weariness_per_unhappy
             - if self.night_shifts(p) { self.rs.src.projects.shift_unhappy } else { 0 }
             - if pl.gold < 0 { h.deficit_penalty } else { 0 }
+            - self.hardship().map_or(0, |x| (-x.happiness - self.tagged(c, &x.warm_tag)).max(0))
+    }
+    fn tagged(&self, c: &City, tag: &str) -> i32 {
+        if tag.is_empty() { 0 } else { c.buildings.iter().filter(|b| self.rs.building(b).tags.iter().any(|t| t == tag)).count() as i32 }
+    }
+    /// What the season leaves of a harvest, in per cent, after what the city has put by.
+    pub fn harvest_pct(&self, c: &City) -> i64 {
+        match self.hardship() {
+            Some(h) => 100 - (100 - h.food_pct) * (100 - (self.tagged(c, &h.spared_tag) as i64 * h.spared_pct).min(75)) / 100,
+            None => self.season().food_pct,
+        }
     }
     pub fn happy_band(&self, happiness: i32) -> &HappyBand {
         let b = &self.rs.rules().happiness.bands;
@@ -361,7 +454,7 @@ impl Game {
         let p = c.owner;
         let mut raw = [0i64; 6];
         let mut add = |y: Yields, scale: i64| raw.iter_mut().zip(y.array()).for_each(|(a, b)| *a += b * scale);
-        let season = self.season().food_pct * self.weather_at(c.tile).map_or(100, |w| w.food_pct) / 100;
+        let season = self.harvest_pct(c) * self.weather_at(c.tile).map_or(100, |w| w.food_pct) / 100;
         let centre = self.tile_yields(p, c.tile).array();
         let min = r.center_minimum.array();
         add(Yields::from_array(std::array::from_fn(|i| centre[i].max(min[i]))), SCALE);
@@ -408,11 +501,22 @@ impl Game {
                 raw[i] = raw[i] * r.occupied_yield_pct / 100;
             }
         }
+        if let Some(h) = self.hardship().filter(|h| h.production_pct > 0) {
+            raw[1] = raw[1] * h.production_pct / 100;
+        }
         if c.blockaded {
             raw[2] /= 2;
             raw[0] = raw[0] * 80 / 100;
         }
         Yields::from_array(raw)
+    }
+
+    /// What the city would earn if its people looked after `f` first.
+    pub fn try_focus(&self, id: CityId, f: Focus) -> Option<Yields> {
+        let mut c = self.s.cities.get(&id)?.clone();
+        c.focus = f;
+        c.worked = self.assign_workers(&c);
+        Some(self.compute_yields(&c))
     }
 
     pub fn recompute_city(&mut self, id: CityId) {
@@ -457,7 +561,7 @@ impl Game {
         let pct = self.player_total(p, Stat::UnitUpkeep, &Ctx::default()).pct as i64;
         let units = (units - e.free_unit_upkeep * SCALE).max(0) * (100 + pct + self.era(p) as i64 * e.era_upkeep_pct).max(0) / 100;
         let buildings: i64 = self.s.cities_of(p).flat_map(|c| &c.buildings).map(|b| self.rs.building(b).upkeep * SCALE).sum();
-        units + buildings
+        units + buildings * e.building_upkeep_pct / 100
     }
 
     // ---------- growth, borders, loyalty ----------
@@ -480,6 +584,7 @@ impl Game {
         let c = &self.s.cities[&id];
         let surplus = self.food_surplus(c);
         let need = self.growth_needed(c.pop) * SCALE;
+        let hunger = self.rs.rules().city.hunger_turns;
         let (owner, tile, name) = (c.owner, c.tile, c.name.clone());
         let c = self.s.cities.get_mut(&id).unwrap();
         c.food += surplus;
@@ -489,7 +594,7 @@ impl Game {
             let pop = c.pop;
             self.emit(Ev::new("growth", format!("{name} grows to {pop}.")).by(owner).at(tile).private());
         } else if c.food < 0 {
-            c.food = 0;
+            c.food = if c.pop > 1 { (-surplus * hunger).min(need / 2) } else { 0 };
             if c.pop > 1 {
                 c.pop -= 1;
                 self.emit(Ev::new("starve", format!("{name} is starving.")).by(owner).at(tile).private());
@@ -680,6 +785,11 @@ impl Game {
         let c = self.s.cities.get_mut(&id).unwrap();
         let avail = given + std::mem::take(&mut c.overflow);
         let Some(item) = c.queue.first().cloned() else {
+            let purpose = c.purpose.clone().and_then(|x| self.purpose_def(&x).cloned());
+            if let Some(d) = purpose {
+                return self.live_for(id, &d, avail);
+            }
+            let c = self.s.cities.get_mut(&id).unwrap();
             // Idle cities bank a little so a forgotten queue is not a total loss.
             let banked = avail - given;
             c.overflow = avail.min(given * 2).max(banked);
@@ -693,6 +803,26 @@ impl Game {
             c.overflow = *prog - cost;
             self.complete_item(id, item);
         }
+    }
+
+    /// A city with nothing to build turns its production into what it lives for.
+    fn live_for(&mut self, id: CityId, d: &PurposeDef, avail: i64) {
+        let p = self.s.cities[&id].owner;
+        if d.works {
+            let work = self.active_works(p).filter(|w| !w.halted).max_by_key(|w| (w.progress * 100 / (w.cost * SCALE).max(1), std::cmp::Reverse(w.id))).map(|w| w.id);
+            if let Some(w) = work.and_then(|w| self.s.works.get_mut(&w)) {
+                w.progress += avail;
+                return;
+            }
+        }
+        let y = Yields::from_array(d.give.array().map(|x| avail * x / 100));
+        self.s.cities.get_mut(&id).unwrap().food += y.food;
+        let pl = self.s.player_mut(p);
+        pl.gold += y.gold;
+        pl.influence += y.influence;
+        pl.lifetime += Yields { food: 0, ..y };
+        self.add_research(p, TreeKind::Tech, y.science);
+        self.add_research(p, TreeKind::Civic, y.culture);
     }
 
     pub fn complete_item(&mut self, id: CityId, item: Item) {
@@ -888,6 +1018,7 @@ impl Game {
             struck: false,
             rushed: false,
             blockaded: false,
+            purpose: None,
             yields: Yields::default(),
         };
         self.s.cities.insert(id, city);

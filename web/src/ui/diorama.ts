@@ -38,6 +38,8 @@ export function diorama(rs: Ruleset): View {
     }
     tiles[t][8] = o; tiles[t][6] = 1;
   });
+  // Nobody owns the land in a picture: borders are for playing.
+  for (const r of tiles) r[8] = -1;
   return {
     turn: 1, turn_limit: 1, season: "summer", season_left: 1, pov: null, w, h, tiles, units, cities, relations: [], deals: [], obligations: [], routes: [], spies: [], congress: { next: 0, session: null, history: [] }, war_groups: [], wonders: { a: 0, b: 1 }, religions: [], religion_slots: 0, outcome: null,
     players: civs.map((c, i) => ({ id: i, met: true, name: c, kind: "major", civ: c, alive: true, human: false, bot: true, phase: "PeaceSimultaneous", ready: false, score: 0, era: 2, religion: null, ideology: null, overlord: null, diplo_points: 0, cities: 1, victory: [] })),

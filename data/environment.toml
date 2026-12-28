@@ -28,12 +28,52 @@ tint = "#eaa765"
 [[season]]
 id = "winter"
 name = "Winter"
-turns = 16
+turns = 24
 sight = -1
 rough_move_cost = 50
-food_pct = 85
+food_pct = 70
 harsh_terrains = ["tundra", "snow"]
 tint = "#cfe4f2"
+forecast = 9
+# Each year draws one. It is the same for everyone and can be read from the signs nine turns ahead.
+# Granaries and cold stores save part of the lost harvest; warm buildings keep unhappiness away.
+[[season.hardship]]
+id = "mild"
+name = "A Mild Winter"
+desc = "The birds have not even left."
+weight = 24
+food_pct = 82
+happiness = -1
+unit_damage = 1
+spared_tag = "stores"
+spared_pct = 25
+warm_tag = "warm"
+[[season.hardship]]
+id = "hard"
+name = "A Hard Winter"
+desc = "The wells are skinning over at night, and it is only autumn."
+weight = 46
+from_year = 1
+food_pct = 62
+production_pct = 90
+happiness = -2
+unit_damage = 4
+spared_tag = "stores"
+spared_pct = 25
+warm_tag = "warm"
+[[season.hardship]]
+id = "cruel"
+name = "The Long Dark"
+desc = "The wolves have come down early, and they are not afraid of the fires."
+weight = 30
+from_year = 1
+food_pct = 42
+production_pct = 80
+happiness = -4
+unit_damage = 7
+spared_tag = "stores"
+spared_pct = 25
+warm_tag = "warm"
 
 [[disaster]]
 id = "flood"
@@ -117,16 +157,16 @@ unit_damage = 3
 id = "blizzard"
 name = "Blizzard"
 desc = "White above, white below, and no road between."
-chance_per_1000 = 150
+chance_per_1000 = 230
 seasons = ["winter"]
 terrains = ["tundra", "snow", "grassland", "plains"]
-radius = 4
-turns = [3, 7]
+radius = 5
+turns = [4, 9]
 sight = -2
 move_cost = 50
 ranged = -6
-unit_damage = 5
-food_pct = 85
+unit_damage = 6
+food_pct = 75
 [[weather]]
 id = "sandstorm"
 name = "Sandstorm"

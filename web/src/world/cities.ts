@@ -2,9 +2,10 @@
 // walls around it. A new civilization picks one of the styles below by name in its data.
 import { fortress } from "./strange.ts";
 import type { CityV } from "../types";
+import type { Town } from "./site.ts";
 import { type Builder, mix } from "./kit.ts";
 import { chimney, facade, tower } from "./masonry.ts";
-import { LEAF, tint } from "./models.ts";
+import { BLADE, LEAF, tint } from "./models.ts";
 import { stream } from "./noise.ts";
 import { SKIN } from "./skins.ts";
 
@@ -237,51 +238,59 @@ const PLAIN: Look = { ...LOOKS.gabled, wall: [0xdccfb4, 0xcdbb98, 0xe6dcc6], roo
 /** Matches recorded before civilizations named a style. */
 const OLD: Record<string, string> = { thalassa: "cubes", auric: "slate", ilmaren: "timber", khardun: "adobe", umbra: "lagoon" };
 
-const spread = (pop: number) => Math.min(1, 0.25 + pop / 16);
-/** How far the built-up ground of a city reaches from its centre. */
-export const cityReach = (pop: number) => 0.47 + 0.32 * spread(pop);
+/** Peoples who lay their streets out with a line and a square. Elsewhere towns grow in rings round the market. */
+const GRID = new Set(["roman", "hellenic", "imperial", "pagoda", "slate", "mansard", "adobe"]);
+export const straight = (style: string) => GRID.has(OLD[style] ?? style);
 
 /** Mud towns are plastered, not planked, and the great roofs of the east are glazed tiles rather than straw. */
 const MUD = { [SKIN.planks]: "plaster", [SKIN.brick]: "plaster", [SKIN.thatch]: "plaster" } as const, GLAZED = { [SKIN.thatch]: "tile" } as const;
 const LOCAL: Record<string, Builder["local"]> = { adobe: MUD, cubes: MUD, sahel: MUD, imperial: GLAZED, pagoda: GLAZED };
 
-export function city(b: Builder, i: { c: CityV; style: string; roof: number; color: number; wonders: number }, g: Ground) {
+export function city(b: Builder, i: { c: CityV; style: string; roof: number; color: number; wonders: number; site: Town }, g: Ground) {
   b.local = LOCAL[OLD[i.style] ?? i.style] ?? null; town(b, i, g); b.local = null;
 }
 
-function town(b: Builder, i: { c: CityV; style: string; roof: number; color: number; wonders: number }, g: Ground) {
+function town(b: Builder, i: { c: CityV; style: string; roof: number; color: number; wonders: number; site: Town }, g: Ground) {
   if (i.style === "unknown") { b.at(0, g(0, 0) - 0.03, 0, 0.3, 1, () => fortress(b, i.c.stale || i.c.walls > 0, i.c.owner === i.c.founder ? null : i.color)); return; }
-  const { c, color } = i, base0 = LOOKS[OLD[i.style] ?? i.style] ?? PLAIN, L = i.roof ? { ...base0, roof: i.roof } : base0, r = stream(c.founder * 977 + c.tile);
-  const size = spread(c.pop), R = 0.42 + 0.32 * size, turn = (r() - 0.5) * 0.7, ct = Math.cos(turn), st = Math.sin(turn);
+  const { c, color, site } = i, base0 = LOOKS[OLD[i.style] ?? i.style] ?? PLAIN, L = i.roof ? { ...base0, roof: i.roof } : base0, r = stream(c.founder * 977 + c.tile + 1);
+  const { size, turn } = site;
   // The landmark stands on the main square.
-  b.at(0, g(0, 0) - 0.015, 0, turn, c.capital ? 0.92 : 0.74, () => L.keep(b, L, color, c.capital));
-  // Two rows of houses back to back, then a street; one avenue cuts across them all.
-  const lots: [number, number, number, number][] = [];
-  for (const [n, z0] of [0.08, 0.27, 0.405, 0.6, 0.735].entries()) for (const s of [-1, 1]) for (let k = -5; k <= 4; k++) {
-    const x = (k + 0.5) * 0.158 + (k < 0 ? -0.03 : 0.03) + (r() - 0.5) * 0.02, z = s * z0 + (r() - 0.5) * 0.016, d = Math.hypot(x, z);
-    if (d > R || d < 0.29 || (Math.abs(z) < 0.2 && Math.abs(x) < 0.33)) continue;
-    lots.push([x, z, d, s > 0 === (n % 2 === 0) ? 0 : Math.PI]);
+  b.at(0, g(0, 0) - 0.012, 0, turn, c.capital ? 0.92 : 0.74, () => L.keep(b, L, color, c.capital));
+  for (const l of site.lots) {
+    // Every house has a footing that goes down to the lowest corner of its plot, so none of them hangs in the air.
+    const cs = Math.cos(l.yaw), sn = Math.sin(l.yaw), at = (u: number, v: number) => g(l.x + u * cs + v * sn, l.z - u * sn + v * cs), a = l.w * 0.46, d = l.d * 0.46;
+    const ys = [at(0, d), at(-a, -d), at(a, -d), at(-a, d), at(a, d)], y = Math.max(ys[0], ys.reduce((p, q) => p + q, 0) / 5), low = Math.min(...ys), out = l.f > 1;
+    if (low < 0.02) continue;
+    b.at(l.x, y - 0.004, l.z, l.yaw, l.k, () => {
+      if (y - low > 0.004 || b.level > 1) b.put("box", mix(L.stone, 0x6b6358, 0.35), { y: -(y - low + 0.03) / l.k, sx: l.w / l.k + 0.004, sy: (y - low + 0.036) / l.k, sz: l.d / l.k + 0.002, ao: 0.6 });
+      L.house(b, r, L, out ? 0.12 : l.k < 0.5 ? 0.2 * size : Math.max(0, (1 - l.f) * 1.3 * size + r() * 0.45));
+      if (b.level && l.k > 0.5) { b.put("box", 0xa39a88, { y: -0.012, z: l.d / l.k / 2 + 0.012, sx: 0.06, sy: 0.022, sz: 0.022, ao: 0.8 }); if (r() < 0.16) barrels(b, r, l.w / l.k / 2 - 0.02, l.d / l.k / 2 + 0.018); }
+    });
   }
-  lots.sort((p, q) => p[2] - q[2]);
-  for (const [lx, lz, d, face] of lots) {
-    const x = lx * ct + lz * st, z = lz * ct - lx * st, y = g(x, z), f = d / R;
-    if (y < 0.05) continue;
-    // Gardens and trees in place of the odd house, more of them near the edge.
-    if (r() < 0.07 + 0.16 * f) { b.plant(L.tree, x, y, z, r() * 6, 0.36 + r() * 0.12, [0.8, 0.84, 0.76]); b.plant("bush", x + 0.05, y, z + 0.03, r() * 6, 0.05, tint(LEAF, 0x5f8a36)); continue; }
-    b.at(x, y - 0.012, z, turn + face + (r() - 0.5) * 0.1, 0.6 + 0.09 * r(), () => L.house(b, r, L, Math.max(0, (1 - f) * 1.3 * size + r() * 0.45)));
+  // Trees in the yards, wells, woodpiles; beyond the last houses, gardens in their beds.
+  for (const [x, z, near] of site.greens) {
+    const y = g(x, z), q = r(), big = near > 0.075; if (y < 0.1) continue;
+    if (big && q < 0.62) b.plant(L.tree, x, y - 0.004, z, r() * 6, 0.3 + r() * 0.14, [0.8, 0.84, 0.76]);
+    else if (q < 0.86) b.plant("bush", x, y - 0.003, z, r() * 6, 0.05 + r() * 0.03, tint(LEAF, mix(0x5f8a36, 0x7fa04a, r())));
+    else if (b.level) well(b, x, y, z, r() * 6);
   }
+  for (const e of site.beds) {
+    const cs = Math.cos(e.yaw), sn = Math.sin(e.yaw), W = e.w / 2, D = e.d / 2, at = (u: number, v: number): [number, number] => [e.x + u * cs + v * sn, e.z - u * sn + v * cs];
+    for (let v = 0; v <= D - 0.01; v += 0.04) for (const s of v ? [-1, 1] : [1]) for (let u = -W + 0.015; u < W - 0.01; u += 0.026) { const [x, z] = at(u, v * s); if (r() < 0.12) continue; if (e.crop === 0) b.plant("bush", x, g(x, z) - 0.004, z, r() * 6, 0.03 + r() * 0.008, tint(LEAF, mix(0x5c9a5c, 0x8cc48a, r())), 0.8); else if (e.crop === 1) b.plant("crop", x, g(x, z) - 0.004, z, r() * 6, 0.06, tint(BLADE, 0x8fc04a), 0.9); else if (e.crop === 2) b.plant("bush", x, g(x, z) - 0.004, z, r() * 6, 0.036, tint(LEAF, mix(0x4f7f35, 0x86a04a, r())), 1.5); else b.plant("flowers", x, g(x, z) - 0.004, z, r() * 6, 0.05, [1, 1, 1]); }
+    // Low wattle round the bed, with a gap to go in by.
+    if (b.level) for (const [p, q, open] of [[[-W, -D], [W, -D], 0], [[W, -D], [W, D], 0], [[W, D], [-W, D], 1], [[-W, D], [-W, -D], 0]] as [number[], number[], number][]) { const n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.035)); let was: [number, number, number] | null = null; for (let k = 0; k <= n; k++) { const m = 1.12, [x, z] = at((p[0] + ((q[0] - p[0]) * k) / n) * m, (p[1] + ((q[1] - p[1]) * k) / n) * m), y = g(x, z), now: [number, number, number] = [x, y + 0.021, z]; b.bone(0x6e5338, [x, y - 0.01, z], [x, y + 0.032, z], 0.0032); if (was && !(open && k === n >> 1)) b.bone(0x8a6c48, was, now, 0.0045); was = now; } }
+  }
+  if (!(c.walls > 0)) quays(b, L, site, g);
   if (b.level) {
     // Market stalls round the square.
     for (let k = 0; k < 3 + Math.round(size * 4); k++) {
-      const a = turn + 0.7 + k * 0.9, x = Math.cos(a) * 0.27, z = Math.sin(a) * 0.27, y = g(x, z);
+      const a = turn + 0.7 + k * 0.9, q0 = site.square - 0.045, x = Math.cos(a) * q0, z = Math.sin(a) * q0, y = g(x, z);
       if (y < 0.05) continue;
       b.at(x, y, z, -a, 0.55, () => { for (const px of [-0.04, 0.04]) for (const pz of [-0.03, 0.03]) b.put("cyl", 0x7a5a3c, { x: px, z: pz, sx: 0.007, sy: 0.085, sz: 0.007 }); for (let q = 0; q < 4; q++) b.put("slab", q % 2 ? 0xf3e9d2 : color, { x: -0.0375 + q * 0.025, y: 0.085, sx: 0.025, sy: 0.005, sz: 0.085, rx: 0.2, ao: 1 }); b.put("box", 0x9a7147, { y: 0.022, sx: 0.085, sy: 0.012, sz: 0.045 }); for (let q = 0; q < 6; q++) b.put("ball", [0xd9482f, 0xe8b23c, 0x7fae43][q % 3], { x: -0.03 + (q % 3) * 0.03, y: 0.03, z: q > 2 ? 0.01 : -0.01, s: 0.016 }); });
     }
   }
-  if (c.walls > 0) walls(b, L, color, R + 0.1, turn, g);
-  else for (let k = 0; k < 11; k++) { const a = k * 0.571 + 0.3, d = R + 0.06 + (k % 2) * 0.05, x = Math.cos(a) * d, z = Math.sin(a) * d, y = g(x, z); if (y > 0.06) b.plant(k % 3 ? "bush" : L.tree, x, y, z, a * 3, k % 3 ? 0.08 : 0.4, k % 3 ? tint(LEAF, 0x64883a) : [1, 1, 1]); }
-  for (let k = 0; k < Math.min(3, i.wonders); k++) {
-    const a = turn + 0.9 + k * 2.1, x = Math.cos(a) * R * 0.8, z = Math.sin(a) * R * 0.8;
+  if (c.walls > 0) walls(b, L, color, site, g);
+  for (const [x, z, a] of site.wonders) {
     b.at(x, g(x, z) - 0.02, z, a, 1, () => {
       b.put("pyramid", 0xe9dcc0, { sx: 0.3, sy: 0.08, sz: 0.3 }); b.put("taper", 0xf4ead4, { y: 0.06, sx: 0.12, sy: 0.55, sz: 0.12 }); b.put("ball", 0xf6cf5a, { y: 0.6, s: 0.1, glow: 0.5 });
       if (b.level) { for (let q = 0; q < 4; q++) b.put("box", 0xdccda8, { y: q * 0.018, sx: 0.36 - q * 0.05, sy: 0.02, sz: 0.36 - q * 0.05 }); for (let q = 0; q < 8; q++) { const e = q * 0.785; b.put("cyl", 0xfaf4e6, { x: Math.cos(e) * 0.1, y: 0.07, z: Math.sin(e) * 0.1, sx: 0.02, sy: 0.22, sz: 0.02 }); } b.put("cyl", 0xe9dcc0, { y: 0.285, sx: 0.25, sy: 0.02, sz: 0.25 }); b.put("ring", 0xf6cf5a, { y: 0.5, s: 0.13 }); }
@@ -290,20 +299,51 @@ function town(b: Builder, i: { c: CityV; style: string; roof: number; color: num
   if (c.loyalty < 40) b.put("cone", 0xff7a2c, { x: 0.3, y: g(0, 0) + 0.1, z: 0.28, sx: 0.12, sy: 0.22, sz: 0.12, glow: 1.3, sway: 1.5 });
 }
 
-/** A ring of curtain walls between towers, with gatehouses where the avenue leaves. */
-function walls(b: Builder, L: Look, color: number, W: number, turn: number, g: Ground) {
-  const seg = 12, stone = L.stone, H = 0.15;
-  for (let i = 0; i < seg; i++) {
-    const a = turn + ((i + 0.5) / seg) * Math.PI * 2, m = a + Math.PI / seg, x = Math.cos(a) * W, z = Math.sin(a) * W, k0 = Math.cos(Math.PI / seg), mx = Math.cos(m) * W * k0, mz = Math.sin(m) * W * k0, len = 2 * W * Math.sin(Math.PI / seg), y = Math.max(0, g(mx, mz)) - 0.05, gate = i % 6 === 2 || i % 6 === 5;
-    b.at(mx, y, mz, -m, 1, () => {
-      b.put("box", stone, { sx: 0.045, sy: H + 0.05, sz: len, ao: 0.6 });
-      if (gate) { for (const s of [-1, 1]) tower(b, 0.012, 0, s * 0.062, 0.036, H + 0.13, mix(stone, 0x8a7d66, 0.25), L.roof); b.put("box", stone, { x: 0.01, sx: 0.07, sy: H + 0.09, sz: 0.1 }); b.put("slab", 0x2c1e14, { x: 0.047, sx: 0.006, sy: 0.135, sz: 0.058, ao: 1 }); b.put("slab", color, { x: 0.049, y: 0.15, sx: 0.004, sy: 0.075, sz: 0.036, ao: 1 }); }
+const barrels = (b: Builder, r: Rand, x: number, z: number) => { for (let k = 0; k < 2 + Math.floor(r() * 2); k++) b.tube(0x8f6a42, [[x - k * 0.036, 0, z + (k % 2) * 0.012, 0.014, 0.014], [x - k * 0.036, 0.024, z + (k % 2) * 0.012, 0.018, 0.018], [x - k * 0.036, 0.048, z + (k % 2) * 0.012, 0.014, 0.014]], { side: [0, 0, 1], flat: true, seg: 10 }); };
+const well = (b: Builder, x: number, y: number, z: number, yaw: number) => b.at(x, y, z, yaw, 0.8, () => { b.put("ring", 0x9a9284, { y: 0.012, sx: 0.05, sy: 0.05, sz: 0.05 }); b.put("cyl", 0x8d8578, { y: -0.02, sx: 0.045, sy: 0.045, sz: 0.045 }); b.put("cyl", 0x24333a, { y: 0.0245, sx: 0.033, sy: 0.002, sz: 0.033, ao: 1 }); for (const s of [-1, 1]) b.bone(0x6e4d31, [s * 0.024, 0, 0], [s * 0.024, 0.08, 0], 0.004); b.put("roof", 0x8a5a3c, { y: 0.075, sx: 0.07, sy: 0.026, sz: 0.055 }); });
+
+/** Where a town meets the water: a stone face going down below the surface, a coping, mooring posts and steps. */
+function quays(b: Builder, L: Look, site: Town, g: Ground) {
+  const n = site.rim.length, stone = mix(L.stone, 0x8a8172, 0.35), at = (i: number, o = 0) => { const a = (i / n) * 6.2832, q = site.rim[(i + n) % n] + o; return [Math.cos(a) * q, Math.sin(a) * q]; };
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n; if (!site.wet[i] || !site.wet[j]) continue;
+    const [ax, az] = at(i, 0.018), [bx, bz] = at(i + 1, 0.018), mx = (ax + bx) / 2, mz = (az + bz) / 2, len = Math.hypot(bx - ax, bz - az) + 0.012, a = Math.atan2(mz, mx), yaw = -Math.atan2(bz - az, bx - ax);
+    if (site.spec.bridged.some((d) => Math.cos(a + (Math.PI / 3) * d) > 0.985)) { b.at(mx, 0, mz, yaw, 1, () => b.put("box", stone, { y: -0.3, sx: len, sy: 0.3 + site.level - 0.03, sz: 0.05, ao: 0.5 })); continue; }
+    const top = Math.max(site.level, g(mx * 0.93, mz * 0.93)) + 0.004;
+    b.at(mx, 0, mz, yaw, 1, () => {
+      b.put("box", stone, { y: -0.3, sx: len, sy: 0.3 + top, sz: 0.05, ao: 0.45 });
+      b.put("box", mix(stone, 0xffffff, 0.22), { y: top, sx: len, sy: 0.014, sz: 0.064, ao: 0.9 });
       if (!b.level) return;
-      b.put("box", mix(stone, 0x5a5044, 0.25), { sx: 0.06, sy: 0.06, sz: len }); b.put("box", mix(stone, 0xffffff, 0.1), { y: H + 0.035, sx: 0.058, sy: 0.014, sz: len });
-      for (let k = 0; k < 11; k++) b.put("box", mix(stone, 0xffffff, 0.06 + (k % 3) * 0.04), { x: 0.021, y: H + 0.046, z: ((k + 0.5) / 11 - 0.5) * len, sx: 0.013, sy: 0.026, sz: len / 19 });
-      for (let k = 0; k < (b.level > 1 ? 16 : 7); k++) b.put("box", mix(stone, k % 2 ? 0x8d8168 : 0xe0d6be, 0.45), { x: 0.022, y: 0.065 + ((k * 5) % 7) * 0.015, z: (((k * 37) % 100) / 100 - 0.5) * len * 0.9, sx: 0.007, sy: 0.012, sz: 0.028 });
+      // The tide line, dark and green.
+      b.put("box", 0x4a5238, { y: -0.02, sx: len, sy: 0.045, sz: 0.054, ao: 0.9 });
+      if (i % 2 === 0) { b.put("cyl", 0x5a4634, { y: top + 0.006, sx: 0.017, sy: 0.032, sz: 0.017 }); b.put("cyl", 0x6f5a44, { y: top + 0.034, sx: 0.024, sy: 0.007, sz: 0.024 }); }
     });
-    const ty = Math.max(0, g(x, z)) - 0.05; tower(b, x, ty, z, 0.046, H + 0.11, mix(stone, 0x8a7d66, 0.3), L.roof);
-    if (b.level && i % 3 === 0) pole(b, color, x, ty + H + 0.2, z, 0.12);
   }
+}
+
+/** Curtain walls on the edge of town, with towers at the bends and a gatehouse wherever a street goes out. */
+function walls(b: Builder, L: Look, color: number, site: Town, g: Ground) {
+  const stone = L.stone, H = 0.15, TAU = Math.PI * 2, turnOf = (a: number) => ((a % TAU) + TAU) % TAU, gates = site.gates.map(turnOf).sort((p, q) => p - q), stops: [number, boolean][] = [];
+  gates.forEach((a, k) => { const half = 0.085 / site.at(a), next = (gates[k + 1] ?? gates[0] + TAU) - half, n = Math.max(1, Math.round((next - a - half) / 0.44)); stops.push([a - half, true]); for (let i = 0; i < n; i++) stops.push([a + half + ((next - a - half) * i) / n, false]); });
+  const spot = (a: number): [number, number] => { const q = site.at(a) + 0.012; return [Math.cos(a) * q, Math.sin(a) * q]; };
+  stops.forEach(([a, gate], i) => {
+    const [x, z] = spot(a), [x1, z1] = spot(stops[(i + 1) % stops.length][0]), mx = (x + x1) / 2, mz = (z + z1) / 2, len = Math.hypot(x1 - x, z1 - z), m = Math.atan2(mz, mx), yaw = Math.atan2(x1 - x, z1 - z), foot = Math.min(g(x, z), g(mx, mz), g(x1, z1)), ground = Math.max(g(mx, mz), 0.05), low = Math.max(foot, -0.2) - ground - 0.1;
+    // Outward is local +x, whichever way round the segment runs.
+    const face = Math.cos(yaw) * Math.cos(m) - Math.sin(yaw) * Math.sin(m) < 0 ? Math.PI : 0;
+    b.at(mx, ground, mz, yaw + face, 1, () => {
+      if (gate) {
+        for (const s of [-1, 1]) { b.put("box", stone, { x: 0.004, y: low, z: s * (len / 2 - 0.018), sx: 0.075, sy: H + 0.09 - low, sz: 0.05, ao: 0.6 }); tower(b, 0.012, low, s * (len / 2 + 0.006), 0.036, H + 0.13 - low, mix(stone, 0x8a7d66, 0.25), L.roof); }
+        b.put("box", stone, { x: 0.004, y: 0.105, sx: 0.075, sy: H - 0.015, sz: len, ao: 0.7 });
+        b.put("slab", color, { x: 0.046, y: 0.15, sx: 0.004, sy: 0.07, sz: 0.036, ao: 1 });
+        if (b.level) { for (let k = 0; k < 5; k++) b.bone(0x4a3a2c, [0.03, 0.098, (k / 4 - 0.5) * 0.075], [0.03, 0.072, (k / 4 - 0.5) * 0.075], 0.0026); for (const s of [-1, 1]) b.put("box", 0x5a4028, { x: -0.052, y: 0, z: s * 0.05, sx: 0.045, sy: 0.1, sz: 0.007 }); }
+      } else b.put("box", stone, { y: low, sx: 0.045, sy: H - low, sz: len, ao: 0.6 });
+      if (!b.level || gate) return;
+      b.put("box", mix(stone, 0x5a5044, 0.25), { y: low, sx: 0.06, sy: 0.03 - low, sz: len }); b.put("box", mix(stone, 0xffffff, 0.1), { y: H - 0.015, sx: 0.058, sy: 0.014, sz: len });
+      const teeth = Math.max(3, Math.round(len / 0.032)); for (let k = 0; k < teeth; k++) b.put("box", mix(stone, 0xffffff, 0.06 + (k % 3) * 0.04), { x: 0.021, y: H - 0.004, z: ((k + 0.5) / teeth - 0.5) * len, sx: 0.013, sy: 0.026, sz: (len / teeth) * 0.58 });
+      for (let k = 0; k < (b.level > 1 ? 14 : 6); k++) b.put("box", mix(stone, k % 2 ? 0x8d8168 : 0xe0d6be, 0.45), { x: 0.022, y: 0.015 + ((k * 5) % 7) * 0.015, z: (((k * 37) % 100) / 100 - 0.5) * len * 0.9, sx: 0.007, sy: 0.012, sz: 0.028 });
+    });
+    if (gate || stops[(i + stops.length - 1) % stops.length][1]) return;
+    const ty = Math.max(-0.25, g(x, z) - 0.12); tower(b, x, ty, z, 0.046, ground + H + 0.06 - ty, mix(stone, 0x8a7d66, 0.3), L.roof);
+    if (b.level && i % 3 === 0) pole(b, color, x, ground + H + 0.16, z, 0.12);
+  });
 }

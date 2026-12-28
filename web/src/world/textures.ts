@@ -51,3 +51,21 @@ export async function skyLight(r: THREE.WebGLRenderer): Promise<THREE.Texture> {
   p.dispose(); t.dispose();
   return out;
 }
+
+/** One picture per town (see Town.paint in site.ts): streets, edge, gardens and walls, seen from above. */
+export class TownMaps {
+  tex: THREE.DataArrayTexture;
+  private slots = new Map<number, number>();
+  private free: number[] = [];
+  constructor(readonly size: number, private layers = 32) { this.tex = this.make(layers); for (let i = layers - 1; i >= 0; i--) this.free.push(i); }
+  private make(n: number) { const S = this.size, t = new THREE.DataArrayTexture(new Uint8Array(S * S * 4 * n).fill(255), S, S, n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }
+  /** The page kept for a tile; the book grows when it is full. */
+  page(tile: number) {
+    let p = this.slots.get(tile); if (p !== undefined) return p;
+    if (!this.free.length && this.layers < 256) { const old = this.tex, was = old.image.data as Uint8Array, n = Math.min(256, this.layers * 2); this.tex = this.make(n); (this.tex.image.data as Uint8Array).set(was); old.dispose(); for (let i = n - 1; i >= this.layers; i--) this.free.push(i); this.layers = n; }
+    p = this.free.pop() ?? 0; this.slots.set(tile, p); return p;
+  }
+  drop(tile: number) { const p = this.slots.get(tile); if (p !== undefined) { this.slots.delete(tile); this.free.push(p); } }
+  put(tile: number, draw: (out: Uint8Array, from: number, n: number) => void) { draw(this.tex.image.data as Uint8Array, this.page(tile) * this.size * this.size * 4, this.size); this.tex.needsUpdate = true; }
+  dispose() { this.tex.dispose(); }
+}

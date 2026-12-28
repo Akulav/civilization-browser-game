@@ -12,6 +12,7 @@ export const uniforms = {
   uAtlas: { value: null as THREE.Texture | null },
   uOwn: { value: null as THREE.Texture | null },
   uWork: { value: null as THREE.Texture | null },
+  uTown: { value: null as THREE.Texture | null }, // a page per town: streets, edge, gardens, walls
   uMe: { value: -1 },
   uMark: { value: null as THREE.Texture | null },
   uGrid: { value: new THREE.Vector4(1, 1, 1, 1) }, // tiles w, h, world width, fog depth
@@ -37,14 +38,16 @@ export const uniforms = {
   uLamps: { value: 0 },
   uDay: { value: new THREE.Color(1, 1, 1) }, // daylight compared with a clear morning
   uGale: { value: 0 },
+  uFrost: { value: 0 }, // how cruel the winter is, 0 to 1
   uTrail: { value: null as THREE.Texture | null }, // dent, raised rim, scorching, foam round the camera
   uTrailAt: { value: new THREE.Vector4(0, 0, 1, 0) }, // centre, side, whether it is on
 };
 /** What the air is doing over a spot. Needs vn(), uGrid and uTime. */
-export const AIR = /* glsl */ `uniform vec4 uStorm[8], uFlash; uniform int uStorms;
+export const AIR = /* glsl */ `uniform vec4 uStorm[8], uFlash; uniform int uStorms; uniform float uFrost;
 /** x: rain, y: driven snow, z: sand, w: fog. */
 vec4 skyAt(vec2 p){
   vec4 s = vec4(0.);
+  if (uFrost > .01) s.y = uFrost*.72*smoothstep(.50,.86, vn(p*.17 - uTime*vec2(.13,.035))*.75 + vn(p*.41 - uTime*vec2(.22,.05))*.25); // squalls that cross the land in a hard winter
   for (int i=0;i<uStorms;i++){ vec4 f = uStorm[i]; vec2 d = p - f.xy; d.x -= uGrid.z*floor(d.x/uGrid.z + .5); float r = length(d)/f.z; if (r > 1.2) continue;
     float k = floor(f.w*.5), a = (f.w - k*2.)*(1. - smoothstep(.55, 1.08, r + (vn(p*.55 + uTime*.03) - .5)*.35));
     if (k < .5) s.x = max(s.x, a*.55); else if (k < 1.5) s.x = max(s.x, a); else if (k < 2.5) s.y = max(s.y, a); else if (k < 3.5) s.z = max(s.z, a); else s.w = max(s.w, a); }
@@ -316,7 +319,7 @@ export function groundMaterial(fine: boolean) {
     Object.assign((s as unknown as { uniforms: Record<string, unknown> }).uniforms, { uPaint: { value: maps.color }, uRelief: { value: maps.relief } });
     s.vertexShader = "attribute vec4 mat; varying vec4 vMat;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vMat = mat;");
     s.fragmentShader = /* glsl */ `precision highp sampler2DArray;
-      uniform sampler2DArray uPaint, uRelief; varying vec4 vMat;
+      uniform sampler2DArray uPaint, uRelief, uTown; varying vec4 vMat;
       float snowy = 0., wetness = 0.; vec3 lean = vec3(0.);
       struct Mat { vec3 c; float h; vec3 n; };
       // One material on one plane, looked up at two scales so the repeat never shows.
@@ -369,12 +372,33 @@ export function groundMaterial(fine: boolean) {
         if ((use > 0 || mask > 0 || (wk.a >> 4) > 0) && y > -.03) {
           vec2 bend = (vec2(vn(p*1.7), vn(p*1.7 + 9.)) - .5)*.15; float rough = vn(p*13.) - .5, rough2 = vn(p*4.3 + 5.) - .5;
           int line = wk.a >> 4; float steel = 9.; if (line > 0) { int ra, rb; railEnds(line, ra, rb); mask &= ~((1<<ra)|(1<<rb)); steel = railAt(lc, line); } float rd = mask > 0 ? roadAt(lc + bend, mask) : 9., m = 9.;
+          if (mask > 0 && (mask & (mask - 1)) == 0 && line == 0 && use != 10) { int w = 0; for (int d=0;d<6;d++) if (mask == (1<<d)) w = d; rd += .09*(1. - smoothstep(-.06,.34, dot(lc, DIR[w]) + rough2*.2)); } // a road to nowhere peters out
           if (use > 0) for (int d=0;d<6;d++) { bool join = tilled(int(cell(uWork, nb(hx, d)).r*255. + .5)) == tilled(use); m = min(m, .8660254 - dot(lc, DIR[d]) - (join ? .022 : .10)); }
-          m += rough*.022 + rough2*.05;
+          m += rough*.022 + rough2*.05; if (use < 3) m = min(min(m, min((y - .135)*1.4, (.15 - slope)*.7) + rough2*.03), rd - .118); // a verge along roads, grass on the banks
           float an = radians(float(V%3)*60. + 30.); vec2 U = vec2(cos(an), sin(an)), Q = vec2(-U.y, U.x); float u = dot(lc, U), v = dot(lc, Q);
           float s0 = (float((V>>2)&7)/7. - .5)*.36, s1 = (float((V>>3)&7)/7. - .5)*.5, s2 = (float((V>>5)&7)/7. - .5)*.5, su = v > s0 ? s1 : s2;
           float yard = length(vec2(u - .5, v - s0)) - .21 + rough*.03 + rough2*.06, wet = .8 + .35*vn(p*1.9);
           Mat e = paint(6, p, dx, dy, .95, X, Z); float clod = vn(p*34.)*.6 + vn(p*71.)*.4;
+          if (use == 10) {
+            vec4 tn = texture(uTown, vec3(lc/1.9 + .5, float(V))); int paved = wk.a & 3;
+            float fine_ = 1. - smoothstep(.012,.04,px), st = (tn.r - .5)*.2 + rough*.007*fine_, edge = (tn.g - .5)*.5 + rough2*.10 + rough*.03, wall = tn.a*.08, town = 1. - smoothstep(-.03,.07,edge);
+            // Yards: earth trodden bare by the doors, grass where nobody walks.
+            float tread = clamp(town*(.42 + .62*vn(p*7.3)) + smoothstep(.05,.012,wall)*.75 + smoothstep(.05,.0,st)*.45, 0., 1.);
+            Mat d; d.c = mix(vec3(.21,.150,.090), vec3(.40,.305,.195), clamp(clod*.45 + e.h*.6, 0., 1.))*(.8 + .3*vn(p*2.7)); d.h = .35 + e.h*.45; d.n = e.n;
+            g = lay(g, d, tread*smoothstep(.13,-.02,edge)); trod = max(trod, town);
+            // Kitchen gardens in their rows.
+            if (tn.b > .02) { Mat k; k.c = mix(vec3(.10,.056,.030), mix(vec3(.16,.30,.05), vec3(.30,.42,.09), vn(p*31.)), smoothstep(.62,.95,tn.b)*.85)*(.7 + .7*e.h); k.h = .4 + .3*tn.b; k.n = e.n*.8; g = lay(g, k, smoothstep(.08,.42,tn.b)); }
+            // Streets: dirt in a village, cobbles in a town, dressed setts with a gutter in a city; outside they turn into the road.
+            float in_ = smoothstep(.10,-.04,edge)*(paved == 0 ? smoothstep(.45,.2, length(lc))*.8 : 1.), k = smoothstep(.007,-.007,st);
+            if (k > .01) {
+              Mat r = d; r.c *= 1.10; r.h = .5; if (in_ > .01) { float S = paved == 2 ? .30 : .36; Mat c = paint(5, p, dx, dy, S, X, Z); c.c *= paved == 2 ? vec3(.36,.335,.29) : vec3(.335,.275,.205); c.c *= .84 + .32*vn(p*3.3); c.h = .45 + c.h*.4; r = lay(r, c, in_); }
+              float rut = smoothstep(.014,.003, abs(st + .040))*(1. - in_)*fine_; r.c *= 1. - .3*rut;
+              r.c *= 1. - .26*smoothstep(-.016,-.004,st)*fine_*in_; // the gutter
+              g = lay(g, r, k); }
+            if (paved > 0) { float kerb = smoothstep(.0045,.002, abs(st - .002))*fine_*in_; g.c = mix(g.c, vec3(.50,.46,.39)*(.7 + .5*h21(floor(p*38.))), kerb*.8); }
+            // Walls keep the light off the ground beside them, and rain splashes mud up against them.
+            g.c *= mix(1., mix(.50, 1., smoothstep(-.006,.046,wall)), 1. - .3*uFar); rd = 9.; use = 0;
+          }
           if (use == 1) {
             int id = (v > s0 ? 2 : 0) + (u > su ? 1 : 0), crop = (wk.a & 7) < 7 ? (wk.a & 7) : (V*7 + id*5 + (V>>4)) % 6;
             float lane = min(abs(v - s0), abs(u - su)) + rough*.012;
@@ -445,7 +469,6 @@ export function groundMaterial(fine: boolean) {
           d.c = mix(d.c, tile*.62*(.6+.8*d.h), smoothstep(.5,.85, vN.y)*(1.-smoothstep(.55,.95,y))*.55);
           g = lay(g, d, crag);
         }
-        if (vMat.z > .01) { Mat d = paint(5, p, dx, dy, .52, X, Z); d.c *= vec3(.50,.43,.34); g = lay(g, d, clamp(vMat.z + (n-.5)*.5, 0., 1.)); }
         if (y < .0) {
           float d = -y;
           g.c += g.c*vec3(1.,1.06,.92)*causticAt(p)*5.*smoothstep(.01,.09,d)*(1.-smoothstep(.40,1.,d));
@@ -584,7 +607,22 @@ vec3 leg(vec3 r, float H, vec3 step_, vec2 off, float bend){
   vec2 p = mix(thigh, shin, smoothstep(-L*.80, -L*1.20, v.y)); p = mix(p, heel, smoothstep(-ank*.90, -ank*1.0, v.y));
   return vec3(p + off, r.z);
 }
-vec3 limb(vec3 q, vec3 o, int part, vec4 A, float style, float id){
+/** Animals: the neck swings down to graze and round to look. F: how the spine bends, where the head turns, how far the body has sunk to the ground. */
+vec3 nod(vec3 r, vec4 A, vec4 F, float id){
+  float go = min(A.y, 1.), run = clamp(A.y - 1., 0., 1.), tug = A.w*max(0., sin(uTime*.55 + id*3.))*sin(uTime*5.2 + id)*.05;
+  r.xy = rot(r.xy, -A.w*1.15 + tug + sin(A.x*2. + .6)*.075*go*(1. - run) + (.16*sin(A.x + .4) - .16)*run + sin(uTime*.7 + id)*.03);
+  r.xz = rot(r.xz, -F.y*(1. - .5*A.w)); return r;
+}
+/** The trunk of a living thing is never stiff: it bends into a turn, rolls over the hips, heaves at a gallop and breathes. */
+vec3 supple(vec3 p, int part, vec4 A, vec4 F, float id){
+  float go = min(A.y, 1.), run = clamp(A.y - 1., 0., 1.); bool foot = part == 4 || part == 5;
+  if (part == 0) { float b = 1. + (.012 + .022*F.z)*sin(uTime*(1.5 + run*3.) + id*2.); p.z *= b; }
+  if (!foot) { p.z += sin(A.x + p.x*7.)*.0085*go*(1. - run); p.y += sin(A.x*2. + p.x*5.)*.0045*go*(1. - run) + sin(uTime*.45 + id*4.)*.002*(1. - go); }
+  float heave = run*.085*sin(A.x - 1.1); p.xy = rot(p.xy - vec2(0., .12), heave) + vec2(0., .12 + run*.022*(1. + sin(A.x + .5)));
+  if (!foot) p.y += run*.35*p.x*p.x*sin(A.x + 1.9);
+  float k = F.x; p.x *= 1. + k*p.z; p.z -= .5*k*p.x*p.x; p.y -= F.z; return p;
+}
+vec3 limb(vec3 q, vec3 o, int part, vec4 A, vec4 F, float style, float id){
   vec3 r = q - o; float ph = A.x, go = min(A.y, 1.), run = clamp(A.y - 1., 0., 1.), st = blow(A.z), kind = floor(A.z), hurt = max(0., -A.w), fall = max(0., A.w), span = max(.3, go)*smoothstep(0., .25, go);
   if (part == 1 || part == 2) {
     // Feet are planted: while a sole is down it travels back exactly as fast as the body goes forward.
@@ -597,7 +635,7 @@ vec3 limb(vec3 q, vec3 o, int part, vec4 A, float style, float id){
     // Four feet: one after the other at a walk, gathered and flung at a gallop. Hocks bend the other way from knees.
     bool front = o.x > 0., left = o.z < 0.; float w = (left ? .5 : 0.) + (front ? .25 : 0.), g = (front ? .45 : 0.) + (left ? .11 : 0.) + (front && left ? 0. : 0.);
     float s = mix(.64, .30, run), a = min((.357 + .536*run)*.5*s*span, o.y*.62); vec3 f = tread(ph/TAU + mix(w, g, smoothstep(.15,.7,run)), s, a, o.y*mix(.13, .30, run)*go);
-    r = leg(r, o.y, vec3(f.xy, f.z*.8), vec2(0., -o.y*.035*go), front ? 1. : -.75);
+    f.y += F.z; f.x += F.z*(front ? .35 : .55); r = leg(r, o.y, vec3(f.xy, f.z*.8), vec2(0., -o.y*.035*go), front ? 1. : -.75);
   } else if (part == 3 || part == 6) {
     float a = cos(ph)*mix(.18, .5, run)*go*(part == 6 ? .2 : 1.);
     if (style < .5) { // over the head, across the body, or straight in
@@ -618,8 +656,8 @@ vec3 limb(vec3 q, vec3 o, int part, vec4 A, float style, float id){
   else if (part == 8) r.x -= .09*pow(max(0., 1. - max(0., st - .5)*2.), 3.)*step(.5, st);
   else if (part == 12) r.xy = rot(r.xy, .12*bump01(.0, .3, .36, .42, st) - 1.55*bump01(.40, .50, .68, 1., st));
   else if (part == 10) { float a = sin(uTime*.41 + id*2.1)*sin(uTime*.23 + id)*.8*(1. - go); r.xz = rot(r.xz, a); }
-  else if (part == 14) r.xy = rot(r.xy, -A.w*1.15 + sin(ph*2.)*.05*go - .12*run + sin(uTime*.7 + id)*.04);
-  else if (part == 15) { r.z += sin(uTime*2.1 + id*3.)*r.y*.35; r.xy = rot(r.xy, -run*.85 - go*.12); }
+  else if (part == 14) r = nod(r, A, F, id);
+  else if (part == 15) { float flick = pow(max(0., sin(uTime*.6 + id*5.)), 6.); r.z += (sin(uTime*2.1 + id*3.)*.35 + sin(uTime*9. + id)*.9*flick + sin(ph)*.4*go)*r.y; r.xy = rot(r.xy, -run*(.85 + .12*sin(ph)) - go*.12); }
   else if (part == 16) { r.xz = rot(r.xz, .5*sin(ph)*go*sign(r.z)); r.y += max(0., cos(ph))*.32*abs(r.z)*go; }
   else if (part == 18) {
     // Wings beat from the shoulder and the tips follow late; at rest they are held a little raised, or folded.
@@ -630,8 +668,8 @@ vec3 limb(vec3 q, vec3 o, int part, vec4 A, float style, float id){
   else if (part == 21) { float t = max(0., o.x - q.x); r.y += sin(ph - t*2.6)*t*t*.42; }
   else if (part == 22) { float w = max(0., sin(uTime*1.3 + id*2. + sign(o.z))); r.y += w*w*.5*length(r.xz); }
   else if (part == 23) { float p = ph + o.x*70. + (o.z > 0. ? 0. : 2.6), d = length(r.xz); r.x += sin(p)*.35*d*go; r.y += max(0., cos(p))*.25*d*go; }
-  else if (part == 24) { float d = -min(r.y, 0.); r.x += (sin(uTime*.9 + id)*.5 + .15 + A.w*.8)*d*d*3.; r.z += sin(uTime*.67 + id*2.)*d*d*2.2; }
-  else if (part == 25) r.xz = rot(r.xz, sign(o.z)*(.12 + .3*pow(.5 + .5*sin(uTime*1.4 + id), 3.)));
+  else if (part == 24) { float d = -min(r.y, 0.); r.x += (sin(uTime*.9 + id)*.5 + .15 + A.w*.8 + .5*sin(ph)*go)*d*d*3.; r.z += sin(uTime*.67 + id*2.)*d*d*2.2; vec3 h = o - vec3(.17,.37,0.); r = nod(r + h, vec4(A.xyz, A.w*.35), F, id) - h; }
+  else if (part == 25) { r.xz = rot(r.xz, sign(o.z)*(.12 + .3*pow(.5 + .5*sin(uTime*1.4 + id), 3.))); vec3 h = o - vec3(.17,.37,0.); r = nod(r + h, vec4(A.xyz, A.w*.35), F, id) - h; }
   return o + r;
 }`;
 
@@ -644,7 +682,7 @@ const UNIT_BODY = /* glsl */ `
         int part = int(aux.w*255. + .5); vec4 W = uWhere[bodyNo], A = uDo[bodyNo], H = uHome[bodyNo]; float id = float(bodyNo)*1.7 + H.w;
         vec3 stand = H.y > .5 ? vec3(H.x, 0., H.z) : vec3(0.), q = transformed - stand, o = pin - stand;
         float go = min(A.y, 1.), run = clamp(A.y - 1., 0., 1.), st = blow(A.z), kind = floor(A.z), hurt = max(0., -A.w); bool legs = part == 1 || part == 2, foot = H.y > .5 && H.y < 1.5;
-        if (part > 0) q = limb(q, o, part, foot ? A : vec4(A.xyz, 0.), uStyle, id);
+        if (part > 0) q = limb(q, o, part, foot ? A : vec4(A.xyz, 0.), vec4(0.), uStyle, id);
         if (foot) { // on foot: the trunk turns against the hips, leans into the run and into the blow, reels when hit
           if (!legs) {
             const float hip = .150; float up = smoothstep(.01, .10, q.y - hip), wind = bump01(0., .32, .39, .48, st), hit = bump01(.40, .49, .62, 1., st), melee = step(uStyle, 1.5);
@@ -694,8 +732,8 @@ export function unitMaterial(): { mat: THREE.MeshStandardMaterial; depth: THREE.
 /** Animals and birds: drawn as instances, each with its own `pose` (gait phase, pace, action, second pose). */
 export function critterMaterial(kind: "beast" | "bird"): { mat: THREE.MeshStandardMaterial; depth: THREE.Material } {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }), flex = kind === "bird" ? "7." : "0.";
-  const head = `attribute vec3 pin; attribute vec4 pose;\n${MOTION}`;
-  const body = `{ int part = int(aux.w*255. + .5); if (part > 0) transformed = limb(transformed, pin, part, pose, ${flex}, float(gl_InstanceID)*1.37); }`;
+  const head = `attribute vec3 pin; attribute vec4 pose, flex;\n${MOTION}`;
+  const body = `{ int part = int(aux.w*255. + .5); float who = flex.w; if (part > 0) transformed = limb(transformed, pin, part, pose, flex, ${flex}, who); ${kind === "beast" ? "transformed = supple(transformed, part, pose, flex, who);" : ""} }`;
   weave(m, `critter${kind}`, (s) => { dressing(s, true, body); s.vertexShader = s.vertexShader.replace("uniform float uTime, uGale;\n", `uniform float uTime, uGale;\n${head}\n`); });
   return { mat: m, depth: shadowOf(`critter${kind}`, head, "", body, {}) };
 }

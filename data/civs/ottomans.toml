@@ -7,7 +7,7 @@ title = "Sultan"
 archetype = "Siege / Gunpowder"
 desc = "A house of tents that dreamed of a city, and then took it."
 trait_name = "Gunpowder Empire"
-trait_desc = "Siege units +3 strength, captured and founded cities +2 loyalty, +8% Gold, +3% Production."
+trait_desc = "Siege units +3 strength, captured and founded cities +2 loyalty, +12% Gold, +6% Production."
 color = "#1fa39a"
 color2 = "#ffffff"
 motif = "waves"
@@ -15,7 +15,7 @@ style = "ottoman"
 roof = "#6f8b93"
 temper = "Curious, cultured and utterly certain. Reads your poets while measuring your walls."
 flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#c8102e' d='M0 0h30v20H0z'/><circle cx='12.500' cy='10' r='5.600' fill='#fff'/><circle cx='14.100' cy='10' r='4.500' fill='#c8102e'/><path fill='#fff' transform='translate(20 10) rotate(-18)' d='M0-3l.7 2.030h2.150L1.120.33l.65 2.090L0 1.150-1.770 2.420l.65-2.090L-2.850-.97H-.7z'/></svg>"
-modifiers = [{ stat = "combat", add = 3, when = ["class:siege"] }, { stat = "loyalty", add = 2 }, { stat = "gold", pct = 8 }, { stat = "production", pct = 3 }]
+modifiers = [{ stat = "combat", add = 3, when = ["class:siege"] }, { stat = "loyalty", add = 2 }, { stat = "gold", pct = 12 }, { stat = "production", pct = 6 }]
 cities = ["Istanbul", "Bursa", "Edirne", "Konya", "Ankara", "Izmir", "Trabzon", "Amasya", "Sivas", "Kayseri", "Manisa", "Antalya", "Erzurum", "Diyarbakir"]
 
 [bias]

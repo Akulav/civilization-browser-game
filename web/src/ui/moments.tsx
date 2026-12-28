@@ -3,19 +3,20 @@
 import { nodePic } from "./pictures.ts";
 import { computed, effect, signal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
-import { anthem, play, type Sound } from "../audio/audio";
+import { anthem, atmosphere, play, type Sound } from "../audio/audio";
 import { game, log, order, panel, prefs, type Live } from "../state";
-import type { GameEvent, Music, Opening } from "../types";
+import type { GameEvent, HardshipDef, Music, Opening } from "../types";
 import { Btn, Flag, Icon } from "./bits";
 import { colorOf, eraName, openCity, openDiplomacy, pname, world } from "./hud";
-import { crisisDef, lawDef, standingOf } from "./statecraft";
+import { crisisDef, lawDef, sceneOf, standingOf } from "./statecraft";
+import { Theatre } from "./theatre";
 import { gives, looked, openingKey, proposals, Proposal, workDef, workPic } from "./mega";
 import { SkyShow } from "./sky";
 import { Badge, status, turnsText, UnlockList } from "./tree";
 import { book, modText, yieldText } from "./words";
 
 type Tone = "works" | "war" | "peace" | "triumph" | "science" | "culture" | "doom" | "nature" | "faith";
-export interface Moment { id: string; tone: Tone; eyebrow: string; title: string; text?: string; icon: string; sides?: [number, number]; tile?: number; sound: Sound; rank: number; hold?: boolean; quote?: { by: number; text: string }; music?: Music | null; /** A mega project to decide on. */ work?: Opening; node?: { kind: "tech" | "civic"; id: string }; go?: { label: string; run: () => void }; /** Keep the picture clear: the sky is the show. */ veil?: string }
+export interface Moment { id: string; tone: Tone; eyebrow: string; title: string; text?: string; icon: string; sides?: [number, number]; tile?: number; sound: Sound; rank: number; hold?: boolean; quote?: { by: number; text: string }; music?: Music | null; /** A mega project to decide on. */ work?: Opening; node?: { kind: "tech" | "civic"; id: string }; go?: { label: string; run: () => void }; /** Keep the picture clear: the sky is the show. */ veil?: string; /** Played on the painted stage. */ scene?: string; /** What it costs or brings, one line each. */ facts?: string[] }
 export const stage = signal<Moment[]>([]);
 export interface Ribbon { id: string; icon: string; text: string; tone: Tone; tile?: number; color?: string }
 export const ribbons = signal<Ribbon[]>([]);
@@ -33,6 +34,22 @@ export function seeAlert(a: Alert) { alerts.value = alerts.value.filter((x) => x
 const pick = (l: string[], n: number) => l[n % l.length];
 const WAR_LINES = ["The time for letters is over.", "Every forge now works for one purpose.", "Old maps are being redrawn in red ink.", "The drums will not stop until someone yields."];
 
+/** What a war means on its first day. */
+function warFacts(g: Live, e: GameEvent, foe: number): string[] {
+  const cb = g.rs.src.diplomacy.casus_belli.find((x) => x.id === e.data?.casus_belli || x.id === g.view.relations.find((r) => (r.a === foe && r.b === g.seat) || (r.b === foe && r.a === g.seat))?.war?.casus_belli), a = g.view.players[g.seat].might ?? 0, b = g.view.players[foe]?.might ?? 0;
+  return [cb && `The reason given: ${cb.name.toLowerCase()}`, a > 0 && b > 0 && (a > b * 1.25 ? "Your armies are the stronger ones" : b > a * 1.25 ? "Their armies are stronger than yours" : "The armies are evenly matched"), "Trade between you has stopped"].filter((x): x is string => !!x);
+}
+/** The price of a hard season in figures. */
+export const hardFacts = (h: HardshipDef) => [h.food_pct !== undefined && h.food_pct < 100 && `Harvests fall to ${h.food_pct}%`, h.production_pct !== undefined && h.production_pct < 100 && `Workshops slow to ${h.production_pct}%`, h.happiness && `${h.happiness < 0 ? "−" : "+"}${Math.abs(h.happiness)} happiness in cities without warm buildings`, h.unit_damage && `Armies outside your borders lose ${h.unit_damage} health every turn`].filter((x): x is string => !!x);
+/** The answer to a crisis names the same people as the question did: they are read back out of the event. */
+function named(g: Live, e: GameEvent, t?: string) {
+  if (!t?.includes("{")) return t;
+  const parts = t.split(/\{city\}|\{foe\}/), last = e.text.indexOf(parts.reduce((a, b) => (b.length > a.length ? b : a), ""));
+  if (last < 0) return t.replaceAll("{city}", "the city").replaceAll("{foe}", "the enemy");
+  const c = crisisDef(g, e.data?.crisis), name = c?.choice[e.data?.choice ?? -1]?.name ?? "", at = e.text.indexOf(`${name}. `);
+  return at >= 0 ? e.text.slice(at + name.length + 2) : e.text;
+}
+
 function read(g: Live, e: GameEvent): Moment | Ribbon | null {
   const me = g.seat, v = g.view, mine = e.actor === me, onMe = e.target === me, team = (p?: number) => p !== undefined && p !== me && v.players[p]?.team != null && v.players[p]?.team === v.players[me]?.team, id = `${e.turn}.${e.seq}`, who = (p?: number) => (p === undefined ? "Someone" : pname(g, p)), at = e.to ?? e.tile ?? undefined;
   const M = (m: Omit<Moment, "id">): Moment => ({ id, ...m }), R = (icon: string, tone: Tone): Ribbon => ({ id, icon, tone, text: e.text, tile: at, color: e.actor !== undefined ? colorOf(e.actor) : undefined });
@@ -45,7 +62,7 @@ function read(g: Live, e: GameEvent): Moment | Ribbon | null {
       if (!ours && !friend) return major(e.actor) && major(e.target) ? R("sword", "war") : null;
       const foe = mine ? e.target! : onMe ? e.actor! : team(e.actor) ? e.target! : e.actor!;
       if (!major(foe) && mine) return R("sword", "war");
-      return M({ tone: "war", eyebrow: mine ? "You have declared war" : onMe ? "War is upon you" : "Your ally is at war", title: `${mine || onMe ? "You" : who(mine ? e.actor : team(e.actor) ? e.actor : e.target)} against ${who(foe)}`, text: onMe ? `${e.text} ${pick(WAR_LINES, e.turn)}` : pick(WAR_LINES, e.turn), icon: "sword", sides: [me, foe], sound: "war", rank: 0, hold: onMe, quote: onMe || !mine ? says(foe, "war") : undefined, go: { label: "Look at their lands", run: () => { const c = Object.values(v.cities).find((x) => x.owner === foe); look(c?.tile, 18); } } });
+      return M({ tone: "war", eyebrow: mine ? "You have declared war" : onMe ? "War is upon you" : "Your ally is at war", title: `${mine || onMe ? "You" : who(mine ? e.actor : team(e.actor) ? e.actor : e.target)} against ${who(foe)}`, text: onMe ? `${e.text} ${pick(WAR_LINES, e.turn)}` : pick(WAR_LINES, e.turn), icon: "sword", sides: [me, foe], sound: "war", rank: 0, hold: true, scene: "war", facts: warFacts(g, e, foe), quote: onMe || !mine ? says(foe, "war") : undefined, go: { label: "Look at their lands", run: () => { const c = Object.values(v.cities).find((x) => x.owner === foe); look(c?.tile, 18); } } });
     }
     case "stronghold_found": return M({ tone: "nature", eyebrow: "???", title: "Something is standing out there", text: `${g.rs.src.rules.stronghold?.desc ?? ""} It does not greet you, and it does not attack. Leave it alone, or come back with a great deal of steel.`, icon: "question", tile: at, sound: "congress", rank: 0, hold: true, go: { label: "Look at it", run: () => look(at, 9) } });
     case "stronghold_wakes": return mine ? M({ tone: "war", eyebrow: "???", title: "It has noticed you", text: "Every light on the walls turns the same way. Anything of yours within two tiles will be struck, every turn.", icon: "question", tile: at, sound: "alarm", rank: 0, go: { label: "Look at it", run: () => look(at, 9) } }) : R("question", "war");
@@ -54,37 +71,41 @@ function read(g: Live, e: GameEvent): Moment | Ribbon | null {
       const b = book(g.rs).buildings.get(e.data?.building);
       return M({ tone: mine ? "triumph" : "nature", eyebrow: mine ? "The unknown fortress is yours" : "The unknown fortress has fallen", title: g.rs.src.rules.stronghold?.true_name ?? "", text: mine ? `${b?.name}. ${b?.desc} ${b ? book(g.rs).buildingStats(b) : ""}` : e.text, icon: "crown", tile: at, sound: mine ? "wonder" : "doom", rank: 0, hold: mine, go: { label: "Go there", run: () => look(at, 9) } });
     }
-    case "peace": return mine || onMe ? M({ tone: "peace", eyebrow: "The fighting stops", title: `Peace with ${who(mine ? e.target : e.actor)}`, text: "Soldiers walk home by roads they had forgotten.", icon: "dove", sides: [me, (mine ? e.target : e.actor)!], sound: "peace", rank: 1, quote: says(mine ? e.target : e.actor, "peace") }) : major(e.actor) && major(e.target) ? R("dove", "peace") : null;
+    case "peace": return mine || onMe ? M({ tone: "peace", eyebrow: "The fighting stops", title: `Peace with ${who(mine ? e.target : e.actor)}`, text: "Soldiers walk home by roads they had forgotten.", icon: "dove", sides: [me, (mine ? e.target : e.actor)!], sound: "peace", rank: 1, scene: "peace", quote: says(mine ? e.target : e.actor, "peace") }) : major(e.actor) && major(e.target) ? R("dove", "peace") : null;
     case "city_captured": {
-      if (mine) return M({ tone: "triumph", eyebrow: e.data?.capital ? "A capital falls" : "Victory", title: e.text.replace(/^.* captures /, "").replace(/!$/, " is yours"), text: `Your banners go up over what ${who(e.target)} built.`, icon: "crown", tile: at, quote: e.data?.capital ? says(e.target, "fall") : undefined, sound: "capture", rank: 0, go: { label: "Go there", run: () => { const c = Object.values(v.cities).find((x) => x.tile === at); c ? openCity(c.id) : look(at); } } });
-      if (onMe) return M({ tone: "doom", eyebrow: e.data?.capital ? "Your capital has fallen" : "A city is lost", title: e.text.replace(/!$/, ""), text: "The gates are open and the streets are quiet. It can be taken back.", icon: "flame", tile: at, quote: says(e.actor, "triumph"), sound: "doom", rank: 0, hold: true, go: { label: "Show me", run: () => look(at) } });
+      if (mine) return M({ tone: "triumph", eyebrow: e.data?.capital ? "A capital falls" : "Victory", title: e.text.replace(/^.* captures /, "").replace(/!$/, " is yours"), text: `Your banners go up over what ${who(e.target)} built.`, scene: "triumph", icon: "crown", tile: at, quote: e.data?.capital ? says(e.target, "fall") : undefined, sound: "capture", rank: 0, go: { label: "Go there", run: () => { const c = Object.values(v.cities).find((x) => x.tile === at); c ? openCity(c.id) : look(at); } } });
+      if (onMe) return M({ tone: "doom", eyebrow: e.data?.capital ? "Your capital has fallen" : "A city is lost", title: e.text.replace(/!$/, ""), text: "The gates are open and the streets are quiet. It can be taken back.", scene: "fire", icon: "flame", tile: at, quote: says(e.actor, "triumph"), sound: "doom", rank: 0, hold: true, go: { label: "Show me", run: () => look(at) } });
       return R("sword", "war");
     }
     case "liberated": return mine || onMe ? M({ tone: "triumph", eyebrow: "Freedom", title: e.text.replace(/\.$/, ""), icon: "dove", tile: at, sound: "triumph", rank: 1 }) : R("dove", "peace");
     case "flip": { const c = Object.values(v.cities).find((x) => x.tile === at), lost = !mine && Object.values(g.view.cities).every((x) => x.tile !== at || x.owner !== me); return mine ? M({ tone: "culture", eyebrow: "They chose you", title: `${c?.name ?? "A city"} joins your people`, text: "No army marched. They simply came to prefer your songs.", icon: "loyalty", tile: at, sound: "triumph", rank: 1 }) : lost ? R("loyalty", "doom") : R("loyalty", "culture"); }
-    case "revolt": return mine ? M({ tone: "doom", eyebrow: "Rebellion", title: e.text.replace(/!$/, ""), text: "Loyalty ran out. Garrisons, monuments and nearby cities keep people close.", icon: "flame", tile: at, sound: "doom", rank: 0, hold: true, go: { label: "Show me", run: () => look(at) } }) : R("flame", "doom");
-    case "era": return mine ? M({ tone: "triumph", eyebrow: "A new age begins", title: eraName(g, e.data?.era ?? v.players[me].era), text: "Your people wake to a world their grandparents would not recognise.", icon: "crown", sound: "era", rank: 1 }) : R("crown", "triumph");
+    case "revolt": return mine ? M({ tone: "doom", eyebrow: "Rebellion", title: e.text.replace(/!$/, ""), text: "Loyalty ran out. Garrisons, monuments and nearby cities keep people close.", scene: "crowd", icon: "flame", tile: at, sound: "doom", rank: 0, hold: true, go: { label: "Show me", run: () => look(at) } }) : R("flame", "doom");
+    case "era": return mine ? M({ tone: "triumph", eyebrow: "A new age begins", title: eraName(g, e.data?.era ?? v.players[me].era), text: "Your people wake to a world their grandparents would not recognise.", scene: "triumph", icon: "crown", sound: "era", rank: 1 }) : R("crown", "triumph");
     case "wonder": { const b = book(g.rs).buildings.get(e.data?.item); return mine ? M({ tone: "triumph", eyebrow: "A wonder is finished", title: b?.name ?? e.text, text: [b?.desc, b && book(g.rs).buildingStats(b)].filter(Boolean).join(" "), icon: "wonder", tile: at, sound: "wonder", rank: 1, go: { label: "See it", run: () => look(at, 9) } }) : R("wonder", "triumph"); }
     case "natural_wonder": { const f = g.rs.src.terrain.feature.find((x) => x.id === e.data?.feature), w = f?.natural_wonder; return M({ tone: "nature", eyebrow: e.data?.first ? "You are the first to see it" : "A natural wonder", title: f?.name ?? e.text, text: `${w?.desc ?? ""} ${yieldText(w?.aura) ? `Every tile beside it gives ${yieldText(w!.aura)}.` : ""}${e.data?.first && yieldText(w?.first) ? ` Being first earns you ${yieldText(w!.first)}.` : ""}`, icon: "star4", tile: at, sound: "wonder", rank: 2, go: { label: "See it", run: () => look(at, 9) } }); }
     case "great_person": return mine ? M({ tone: "triumph", eyebrow: "A great mind", title: e.text.replace(/!$/, ""), text: "One life, spent well, can move a century. Select them on the map to use their gift.", icon: "star4", tile: at, sound: "triumph", rank: 2, go: { label: "Meet them", run: () => look(at, 9) } }) : null;
-    case "religion": return mine ? M({ tone: "faith", eyebrow: "A faith is born", title: e.text.replace(/^.* founds the /, "The ").replace(/ in .*$/, ""), text: "It will travel along your roads and settle in your cities, and in some of theirs.", icon: "faith", tile: at, sound: "faith", rank: 1 }) : R("faith", "faith");
+    case "religion": return mine ? M({ tone: "faith", eyebrow: "A faith is born", title: e.text.replace(/^.* founds the /, "The ").replace(/ in .*$/, ""), text: "It will travel along your roads and settle in your cities, and in some of theirs.", scene: "court", icon: "faith", tile: at, sound: "faith", rank: 1 }) : R("faith", "faith");
     case "ideology": return mine ? M({ tone: "culture", eyebrow: "Your people have decided", title: e.text.replace(/^.* embraces /, "").replace(/\.$/, ""), text: "Those who chose otherwise will not ignore it.", icon: "scroll", sound: "triumph", rank: 1 }) : R("scroll", "culture");
-    case "eliminated": return mine ? null : M({ tone: "doom", eyebrow: "A civilization ends", title: e.text.replace(/\.$/, ""), text: "What remains is pottery and a few place names.", quote: says(e.target ?? e.actor, "fall"), icon: "skull", sides: undefined, sound: "doom", rank: 1 });
+    case "eliminated": return mine ? null : M({ tone: "doom", eyebrow: "A civilization ends", title: e.text.replace(/\.$/, ""), text: "What remains is pottery and a few place names.", scene: "grave", quote: says(e.target ?? e.actor, "fall"), icon: "skull", sides: undefined, sound: "doom", rank: 1 });
     case "victory_soon": return M({ tone: mine ? "triumph" : "doom", eyebrow: mine ? "Victory is close" : "Someone is about to win", title: e.text.replace(/[.!]$/, ""), text: mine ? "Hold on to what you have for a few more turns." : `Stop them. Open the victory screen to see what ${who(e.actor)} is close to.`, icon: "laurel", sound: mine ? "triumph" : "alarm", rank: 0, hold: !mine, go: { label: "Victory screen", run: () => { panel.value = "victory"; } } });
-    case "congress": return e.data?.passed === undefined ? M({ tone: "culture", eyebrow: "The world is meeting", title: e.text.replace(/^The World Congress convenes: /, "").replace(/\.$/, ""), text: "Your vote is waiting.", icon: "globe", sound: "congress", rank: 2, go: { label: "Cast your vote", run: () => { panel.value = "congress"; } } }) : R("globe", "culture");
+    case "congress": return e.data?.passed === undefined ? M({ tone: "culture", eyebrow: "The world is meeting", title: e.text.replace(/^The World Congress convenes: /, "").replace(/\.$/, ""), text: "Your vote is waiting.", icon: "globe", sound: "congress", scene: "court", rank: 2, go: { label: "Cast your vote", run: () => { panel.value = "congress"; } } }) : R("globe", "culture");
     case "vassal": return mine || onMe ? M({ tone: mine ? "triumph" : "doom", eyebrow: "A knee is bent", title: e.text.replace(/\.$/, ""), icon: "crown", sound: mine ? "triumph" : "doom", rank: 1 }) : R("crown", "culture");
     case "contact": {
       const them = mine ? e.target : e.actor, c = them === undefined ? undefined : g.rs.src.civs[v.players[them]?.civ];
       if (!major(them) || !c || !(mine || onMe)) return R("people", "peace");
       return M({ tone: "peace", eyebrow: "You meet a new people", title: v.players[them!].name, text: c.temper ? `${c.name}. ${c.temper}` : c.name, icon: "people", sides: [me, them!], quote: says(them, "hello"), sound: "peace", rank: 1, music: c.music, go: { label: "Open diplomacy", run: () => openDiplomacy(them!) } });
     }
-    case "disaster": return R("flame", "doom");
+    case "disaster": return onMe || mine || Object.values(v.cities).some((c) => c.owner === me && at !== undefined && world.peek()!.grid.distance(c.tile, at) <= 2) ? M({ tone: "doom", eyebrow: "Disaster", title: e.text.replace(/[.!]$/, ""), scene: ({ flood: "flood", earthquake: "quake", storm: "storm", plague: "plague" } as Record<string, string>)[e.data?.disaster] ?? "storm", icon: "flame", tile: at, sound: "disaster", rank: 1, go: { label: "Show me", run: () => look(at) } }) : R("flame", "doom");
+    case "forecast": { const h = g.rs.src.environment.season.flatMap((s) => s.hardship ?? []).find((x) => x.id === e.data?.hardship); return h ? M({ tone: "doom", eyebrow: "The signs are clear", title: h.name, text: `${h.desc} It is ${v.forecast?.[1] ?? "a few"} turns away. Granaries, warm houses and a full larder are what will count.`, scene: "snow", facts: hardFacts(h), icon: "winter", sound: "freeze", rank: 1, hold: true }) : null; }
+    case "insight": return R("lightbulb", "science");
+    case "spy_caught": return R("mask", "triumph");
+    case "torn_down": return R("hammer", "works");
     case "weather": return R(e.data?.weather ?? "winter", "nature");
     case "omen": { const o = g.rs.src.environment.omen?.find((x) => x.id === e.data?.omen); return M({ tone: e.data?.omen === "blood_moon" || e.data?.omen === "eclipse" ? "doom" : "nature", eyebrow: "A sign in the sky", title: o?.name ?? e.text, text: `${o?.desc ?? ""} For ${e.data?.turns} turns: ${(o?.modifiers ?? []).map(modText).join(", ")}.`, icon: e.data?.omen ?? "star4", sound: "faith", rank: 1, veil: e.data?.omen }); }
-    case "law": { const l = lawDef(g, e.data?.law), c = g.rs.src.decisions?.charter.find((x) => x.id === e.data?.charter); return mine ? M({ tone: l?.grim ? "doom" : "culture", eyebrow: c?.name ?? "It is law", title: l?.name ?? e.text, text: `${l?.desc ?? ""} There is no way back.`, icon: c?.icon ?? "scales", sound: l?.grim ? "doom" : "civic", rank: 1 }) : null; }
-    case "decided": { const c = crisisDef(g, e.data?.crisis), h = c?.choice[e.data?.choice ?? -1]; return M({ tone: h?.grim ? "doom" : "culture", eyebrow: e.text.startsWith("Nobody") ? "Decided without you" : c?.name ?? "It is decided", title: h?.name ?? e.text, text: h?.result, icon: c?.icon ?? "scales", sound: h?.grim ? "doom" : "faith", rank: 0 }); }
-    case "vow": return M({ tone: e.data?.kept ? "triumph" : "doom", eyebrow: e.data?.kept ? "You kept your word" : "You broke your word", title: e.text.replace(/^A promise \w+: /, "").replace(/\.$/, ""), text: e.data?.kept ? "They did not expect you to. They will not forget it." : "Nobody shouts. They only stop looking up when you pass.", icon: "quill", sound: e.data?.kept ? "triumph" : "doom", rank: 1 });
-    case "standing": { const s = g.rs.src.diplomacy.standing?.find((x) => x.id === e.data?.standing); return mine && e.data?.worse ? M({ tone: "doom", eyebrow: "The world has made up its mind", title: `You are ${(s ?? standingOf(g, 0))?.name.toLowerCase() ?? "remembered"}`, text: `${s?.desc ?? ""} Keep the peace and it fades with time.`, icon: "scales", sound: "doom", rank: 1 }) : R("scales", e.data?.worse ? "doom" : "peace"); }
+    case "law": { const l = lawDef(g, e.data?.law), c = g.rs.src.decisions?.charter.find((x) => x.id === e.data?.charter); return mine ? M({ tone: l?.grim ? "doom" : "culture", eyebrow: c?.name ?? "It is law", title: l?.name ?? e.text, text: `${l?.desc ?? ""} There is no way back.`, scene: "court", icon: c?.icon ?? "scales", sound: l?.grim ? "doom" : "civic", rank: 1 }) : null; }
+    case "decided": { const c = crisisDef(g, e.data?.crisis), h = c?.choice[e.data?.choice ?? -1]; return M({ tone: h?.grim ? "doom" : "culture", eyebrow: e.text.startsWith("Nobody") ? "Decided without you" : c?.name ?? "It is decided", title: h?.name ?? e.text, text: named(g, e, h?.result), scene: sceneOf(g, e.data?.crisis), icon: c?.icon ?? "scales", sound: h?.grim ? "doom" : "faith", rank: 0 }); }
+    case "vow": return M({ tone: e.data?.kept ? "triumph" : "doom", eyebrow: e.data?.kept ? "You kept your word" : "You broke your word", title: e.text.replace(/^A promise \w+: /, "").replace(/\.$/, ""), text: e.data?.kept ? "They did not expect you to. They will not forget it." : "Nobody shouts. They only stop looking up when you pass.", scene: e.data?.kept ? "peace" : "crowd", icon: "quill", sound: e.data?.kept ? "triumph" : "doom", rank: 1 });
+    case "standing": { const s = g.rs.src.diplomacy.standing?.find((x) => x.id === e.data?.standing); return mine && e.data?.worse ? M({ tone: "doom", eyebrow: "The world has made up its mind", title: `You are ${(s ?? standingOf(g, 0))?.name.toLowerCase() ?? "remembered"}`, text: `${s?.desc ?? ""} Keep the peace and it fades with time.`, icon: "scales", scene: "court", sound: "doom", rank: 1 }) : R("scales", e.data?.worse ? "doom" : "peace"); }
     case "mega_offer": { const d = workDef(g, e.data?.work), o = proposals(g).find((x) => x.kind === e.data?.work); if (!mine || !d || !o) return null; looked.value = [...looked.value, openingKey(o)]; return M({ tone: "works", eyebrow: "Your engineers have a plan", title: d.name, text: d.desc, icon: workPic(d.id), tile: o.tiles[Math.floor(o.tiles.length / 2)], sound: "congress", rank: 2, hold: true, work: o }); }
     case "mega_start": return mine ? null : R(workPic(e.data?.work), "works");
     case "mega_stage": return R(workPic(e.data?.work), "works");
@@ -124,6 +145,9 @@ function tell(g: Live) {
     if ("rank" in m) { if (prefs.value.moments) big.push(m); else if (m.node === undefined || m.rank < 3) small.push({ id: m.id, icon: m.icon, text: `${m.eyebrow}: ${m.title}`, tone: m.tone, tile: m.tile }); else small.push({ id: m.id, icon: m.icon, text: `${m.title} complete`, tone: m.tone }); if (!prefs.value.moments) play(m.sound); } else small.push(m);
   }
   if (dawn) {
+    // The first morning of a hard winter is not a line in the news.
+    const h = g.rs.src.environment.season.flatMap((x) => x.hardship ?? []).find((x) => x.id === g.view.hardship);
+    if (h && g.view.season_length !== undefined && g.view.season_left === g.view.season_length && prefs.value.moments) big.push({ id: `cold.${g.view.turn}`, tone: "doom", eyebrow: "Winter is here", title: h.name, text: `${g.view.season_left} turns until the thaw.`, facts: hardFacts(h), icon: "winter", scene: "snow", sound: "freeze", rank: 0, hold: true });
     // Yesterday's alarms are yesterday's news, unless they happened in this very update.
     const keep = new Set([...g.events].map((e) => alarm(g, e)?.text));
     for (const k of found.keys()) if (!keep.has(k)) found.delete(k);
@@ -181,17 +205,19 @@ function Epic({ m, g }: { m: Moment; g: Live }) {
   const ref = useRef<HTMLElement>(null), node = m.node ? g.rs.trees[g.view.players[g.seat].civ][m.node.kind].find((n) => n.id === m.node!.id) : null;
   useEffect(() => {
     play(m.sound); if (m.music) anthem(m.music); ref.current?.focus();
+    const hush = m.scene ? atmosphere(m.scene) : () => {};
     if (m.tile !== undefined) look(m.tile, 11);
-    if (m.hold || m.node) return;
-    const t = setTimeout(closeMoment, m.veil ? 14000 : 9000);
-    return () => clearTimeout(t);
+    if (m.hold || m.node) return hush;
+    const t = setTimeout(closeMoment, m.veil || m.scene ? 14000 : 9000);
+    return () => { hush(); clearTimeout(t); };
   }, [m.id]);
   const more = stage.value.length - 1;
-  return <section class={`epic ${m.tone}${node ? " study" : ""}${m.work ? " plan" : ""}${m.veil ? " open" : ""}`} role="alertdialog" aria-label={`${m.eyebrow}: ${m.title}`} tabIndex={-1} ref={ref} onKeyDown={(e) => { if (["Escape", "Enter", " "].includes(e.key) && (e.target === ref.current || e.key === "Escape")) { e.preventDefault(); e.stopPropagation(); closeMoment(); } }} onClick={(e) => { if (e.target === e.currentTarget && !m.node && !m.work) closeMoment(); }}>
-    {m.veil ? <SkyShow kind={m.veil} /> : <Sparks tone={m.tone} />}<i class="lbx t" /><i class="lbx b" />
+  return <section class={`epic ${m.tone}${node ? " study" : ""}${m.work ? " plan" : ""}${m.veil ? " open" : ""}${m.scene ? ` staged${m.sides ? " duel" : ""}` : ""}`} role="alertdialog" aria-label={`${m.eyebrow}: ${m.title}`} tabIndex={-1} ref={ref} onKeyDown={(e) => { if (["Escape", "Enter", " "].includes(e.key) && (e.target === ref.current || e.key === "Escape")) { e.preventDefault(); e.stopPropagation(); closeMoment(); } }} onClick={(e) => { if (e.target === e.currentTarget && !m.node && !m.work) closeMoment(); }}>
+    {m.scene ? <Theatre scene={m.scene} /> : m.veil ? <SkyShow kind={m.veil} /> : <Sparks tone={m.tone} />}{m.tone === "war" && m.scene && <i class="slash" />}<i class="lbx t" /><i class="lbx b" />
     <div class="epic-in">
       {m.sides ? <div class="versus"><Side g={g} p={m.sides[0]} /><span class="clash"><Icon id={m.icon} size={64} /></span><Side g={g} p={m.sides[1]} right /></div> : <div class="emblem"><i class="rays" /><Icon id={m.icon} size={node ? 74 : 76} /></div>}
       <small class="eyebrow">{m.eyebrow}</small><h1>{m.title}</h1>{m.text && <p class="lead-text">{m.text}</p>}
+      {!!m.facts?.length && <ul class="facts">{m.facts.map((f, i) => <li key={f} style={{ "--i": i }}>{f}</li>)}</ul>}
       {m.quote && <blockquote class="says">{m.quote.text}<cite>{g.view.players[m.quote.by]?.name}</cite></blockquote>}
       {node && <div class="studybody"><div><h3>You can now</h3><UnlockList big list={book(g.rs).gives(node, g.view.players[g.seat].civ)} /></div><div><NextPick g={g} kind={m.node!.kind} /></div></div>}
       {m.work && <Proposal big g={g} o={m.work} onDone={closeMoment} />}

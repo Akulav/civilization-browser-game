@@ -12,6 +12,8 @@ import { hash } from "./noise.ts";
 type Rand = () => number;
 type Ground = (x: number, z: number) => number;
 export const USE: Record<string, number> = { farm: 1, plantation: 2, pasture: 3, mine: 4, quarry: 5, camp: 6, lumber_mill: 7, fort: 8, oil_well: 9 };
+/** A town is drawn from its own picture (Town in site.ts). */
+export const USE_TOWN = 10;
 /** Fields, orchards and meadows run into each other without a gap. */
 const tilled = (u: number) => (u > 0 && u < 4 ? 1 : u);
 export const CROP = { wheat: 0, young: 1, ploughed: 2, cabbage: 3, stubble: 4, bloom: 5, rice: 6, mixed: 7 } as const;
@@ -34,12 +36,14 @@ export function railId(p: number, q: number) { const a = Math.min(p, q), b = Mat
 export const railPoint = (a: number, b: number, k: number): [number, number] => { const p = APO * (1 - k) ** 2, q = APO * k * k; return [DIR[a][0] * p + DIR[b][0] * q, DIR[a][1] * p + DIR[b][1] * q]; };
 /** Half the distance between the rails. */
 export const GAUGE = 0.036;
+/** Where a bridge rests: the roads on both banks have been brought to this height (see Way in site.ts). */
+const footing = (g: Ground, d: number) => { const [nx, nz] = DIR[d]; return Math.max(0.1, g(nx * (APO - 0.35), nz * (APO - 0.35)), g(nx * (APO + 0.35), nz * (APO + 0.35))); };
 /** The top of a bridge deck at a distance along it, or null beyond its ends. */
 export function deckAt(g: Ground, d: number, stone: boolean, x: number, z: number): number | null {
-  const [nx, nz] = DIR[d], u = x * nx + z * nz - APO, v = z * nx - x * nz, L = stone ? 0.34 : 0.31;
+  const [nx, nz] = DIR[d], u = x * nx + z * nz - APO, v = z * nx - x * nz, L = stone ? 0.34 : 0.33;
   if (Math.abs(u) > L + 0.02 || Math.abs(v) > 0.11) return null;
-  const y0 = Math.max(0.1, g(nx * (APO - 0.3), nz * (APO - 0.3)), g(nx * (APO + 0.3), nz * (APO + 0.3)));
-  return stone ? y0 + 0.024 + 0.05 * (1 - Math.min(1, u / L) ** 2) : y0 + 0.036;
+  const y0 = footing(g, d);
+  return stone ? y0 + 0.008 + 0.07 * (1 - Math.min(1, Math.abs(u) / L) ** 2) : y0 + 0.016;
 }
 /** Sleepers and steel, laid over the ground and over bridges. */
 export function track(b: Builder, line: number, g: Ground) {
@@ -68,14 +72,15 @@ export function station(b: Builder, g: Ground, d: number, color: number) {
   });
 }
 
-const APO = Math.sqrt(3) / 2, DIR = [0, 1, 2, 3, 4, 5].map((d) => [Math.cos((-Math.PI / 3) * d), Math.sin((-Math.PI / 3) * d)]);
+export const APO = Math.sqrt(3) / 2, DIR = [0, 1, 2, 3, 4, 5].map((d) => [Math.cos((-Math.PI / 3) * d), Math.sin((-Math.PI / 3) * d)]);
 /** The layout of one worked tile, the same as the shader draws it. */
 export class Plan {
   readonly use: number; readonly mask: number; readonly seed: number; readonly crop: number; readonly ruined: boolean; readonly broken: boolean;
   /** Along the furrows, and across them. */
   readonly u: [number, number]; readonly v: [number, number]; readonly line: number;
   readonly s0: number; readonly s1: number; readonly s2: number;
-  private paths: [number, number][][] = [];
+  /** The middle line of every road and railway on this tile. */
+  readonly paths: [number, number][][] = [];
   constructor(w: [number, number, number, number], readonly near: number[]) {
     this.use = w[0]; this.mask = w[1] & 63; this.broken = !!(w[1] & 64); this.seed = w[2]; this.crop = w[3] & 7; this.ruined = !!(w[3] & 8); this.line = w[3] >> 4;
     const a = ((this.seed % 3) * 60 + 30) * (Math.PI / 180), V = this.seed;
@@ -133,7 +138,7 @@ function rick(b: Builder, x: number, y: number, z: number, s: number) {
   if (b.level) b.put("cyl", 0x6e4d31, { x, y: y + s * 0.8, z, sx: s * 0.05, sy: s * 0.42, sz: s * 0.05 });
 }
 function bale(b: Builder, x: number, y: number, z: number, yaw: number) {
-  b.at(x, y + 0.036, z, yaw, 1, () => { b.tube(0xd9b85c, [[0, 0, -0.036, 0.042, 0.042, 0xc09a45], [0, 0, 0.036, 0.042, 0.042, 0xc09a45]], { side: [1, 0, 0], flat: true, mottle: 0.35, seg: b.level ? 16 : 8 }); if (b.level) for (const q of [-0.018, 0.018]) b.tube(0x9b7a34, [[0, 0, q - 0.002, 0.0435, 0.0435], [0, 0, q + 0.002, 0.0435, 0.0435]], { side: [1, 0, 0], flat: true, seg: 16 }); });
+  b.at(x, y + 0.027, z, yaw, 0.76, () => { b.tube(0xd9b85c, [[0, 0, -0.036, 0.042, 0.042, 0xc09a45], [0, 0, 0.036, 0.042, 0.042, 0xc09a45]], { side: [1, 0, 0], flat: true, mottle: 0.35, seg: b.level ? 16 : 8 }); if (b.level) for (const q of [-0.018, 0.018]) b.tube(0x9b7a34, [[0, 0, q - 0.002, 0.0435, 0.0435], [0, 0, q + 0.002, 0.0435, 0.0435]], { side: [1, 0, 0], flat: true, seg: 16 }); });
 }
 function wheel(b: Builder, x: number, y: number, z: number, rad: number) {
   b.put("ring", 0x5b3f29, { x, y, z, sx: rad * 2, sy: rad * 2, sz: rad * 2, rx: Math.PI / 2 });
@@ -250,8 +255,8 @@ export function furnish(b: Builder, id: string, res: string, r: Rand, g: Ground,
           // Each crop keeps its own spacing; the shader's furrows use the same numbers.
           const every = crop === 0 ? 4 : crop === 1 ? 3 : crop === 3 ? 5 : crop === 5 ? 3 : crop === 6 ? 4 : 0, along = crop === 3 || crop === 0 ? 2 : crop === 6 ? 2 : 2;
           if (!every || ((lane % every) + every) % every || k % along) continue;
-          if (q.lane < 0.04 || p.yard(u, v) < 0.02 || p.inside(x, z) < 0.03 || !clear(x, z, 0.105) || Math.hypot(x, z) < 0.13 || r() > step) continue;
-          const y = g(x, z), j = (r() - 0.5) * 0.012; if (y < 0.03) continue;
+          if (q.lane < 0.04 || p.yard(u, v) < 0.02 || p.inside(x, z) < 0.03 || !clear(x, z, 0.15) || Math.hypot(x, z) < 0.13 || r() > step) continue;
+          const y = g(x, z), j = (r() - 0.5) * 0.012; if (y < 0.15 || (y < 0.26 && Math.min(g(x + 0.06, z), g(x - 0.06, z), g(x, z + 0.06), g(x, z - 0.06)) < 0.12)) continue;
           if (crop === 0) b.plant("crop", x + j, y - 0.004, z - j, r() * 6, 0.15 + r() * 0.03, tint(BLADE, mix(0xd9ac3e, 0xf0cf6c, r())), 0.85 + r() * 0.2);
           else if (crop === 1) b.plant("crop", x + j, y - 0.004, z - j, r() * 6, 0.1, tint(BLADE, mix(0x6fae34, 0x9ccc4c, r())), 0.75);
           else if (crop === 3) b.plant("bush", x, y - 0.006, z, r() * 6, 0.056 + r() * 0.012, tint(LEAF, p.seed & 1 ? mix(0x5c9a5c, 0x8cc48a, r()) : mix(0x7a4a72, 0x9a6a90, r())), 0.75);
@@ -261,7 +266,7 @@ export function furnish(b: Builder, id: string, res: string, r: Rand, g: Ground,
       }
       for (let q = 0; q < 4; q++) {
         const cu = q & 1 ? 0.42 : -0.42, cv = q & 2 ? 0.42 : -0.42, crop = p.sown(q);
-        if (crop === 4) for (let k = 0; k < 7; k++) { const u = cu + (((k * 0.37) % 1) - 0.5) * 0.55, v = cv + (((k * 0.61) % 1) - 0.5) * 0.5, [x, z] = p.at(u, v); if (p.plot(u, v).id !== q || p.plot(u, v).lane < 0.06 || p.inside(x, z) < 0.06 || !clear(x, z, 0.13) || p.yard(u, v) < 0.05 || Math.hypot(x, z) < 0.24) continue; const y = g(x, z); k % 3 ? bale(b, x, y, z, p.yaw() + r() * 0.6) : rick(b, x, y, z, 0.13 + r() * 0.03); }
+        if (crop === 4) for (let k = 0; k < 7; k++) { const u = cu + (((k * 0.37) % 1) - 0.5) * 0.55, v = cv + (((k * 0.61) % 1) - 0.5) * 0.5, [x, z] = p.at(u, v); if (p.plot(u, v).id !== q || p.plot(u, v).lane < 0.06 || p.inside(x, z) < 0.06 || !clear(x, z, 0.13) || p.yard(u, v) < 0.05 || Math.hypot(x, z) < 0.24) continue; const y = g(x, z); k % 3 ? bale(b, x, y, z, p.yaw() + r() * 0.6) : rick(b, x, y, z, 0.1 + r() * 0.025); }
         else if (crop === 2 && q === p.seed % 4) { const [x, z] = p.at(cu * 0.9, cv); if (p.inside(x, z) > 0.08 && clear(x, z, 0.14)) scarecrow(b, x, g(x, z), z, r() * 6); }
       }
       const [hx, hz] = p.at(0.5, p.s0), a = p.yaw();
@@ -279,8 +284,8 @@ export function furnish(b: Builder, id: string, res: string, r: Rand, g: Ground,
     case "plantation": {
       const gapV = res === "bananas" ? 0.26 : res === "wine" || res === "sugar" ? 0.13 : 0.15, gapU = res === "bananas" ? 0.24 : res === "wine" ? 0.1 : res === "sugar" ? 0.07 : 0.125;
       for (let i = -8; i <= 8; i++) for (let k = -14; k <= 14; k++) {
-        const v = i * gapV + p.s0, u = k * gapU + (i & 1) * gapU * 0.5, [x, z] = p.at(u, v); if (p.inside(x, z) < 0.05 || p.yard(u, v) < 0.06 || !clear(x, z, 0.12) || Math.hypot(x, z) < 0.15) continue;
-        const y = g(x, z); if (y > 0.04) orchard(b, res, x, y, z, r, p.u);
+        const v = i * gapV + p.s0, u = k * gapU + (i & 1) * gapU * 0.5, [x, z] = p.at(u, v); if (p.inside(x, z) < 0.05 || p.yard(u, v) < 0.06 || !clear(x, z, 0.15) || Math.hypot(x, z) < 0.15) continue;
+        const y = g(x, z); if (y > 0.15) orchard(b, res, x, y, z, r, p.u);
       }
       const [hx, hz] = p.at(0.5, p.s0); if (clear(hx, hz, 0.15)) { hut(b, hx, g(hx, hz), hz, p.yaw(), 0.85, 0xf0e2c6, 0xb5663d); const [cx, cz] = p.at(0.36, p.s0 + 0.12); cart(b, cx, g(cx, cz), cz, p.yaw() + 0.5, 0x9a6a3a); const [kx, kz] = p.at(0.46, p.s0 - 0.13); crates(b, r, kx, g(kx, kz), kz); }
       border(0.075, (s, e, gap, d) => (pick(d) < 0.55 ? drywall(b, g, s, e, gap, r) : hedge(b, g, s, e, gap, r, oak)));
@@ -422,23 +427,34 @@ function scarecrow(b: Builder, x: number, y: number, z: number, yaw: number) {
 }
 /** Stone arches, or planks on trestles, where a road meets a river on this tile's edge. */
 export function bridge(b: Builder, g: Ground, d: number, stone: boolean) {
-  const [nx, nz] = DIR[d], y0 = Math.max(0.1, g(nx * (APO - 0.3), nz * (APO - 0.3)), g(nx * (APO + 0.3), nz * (APO + 0.3))), yaw = -Math.atan2(nz, nx);
+  const [nx, nz] = DIR[d], y0 = footing(g, d), yaw = -Math.atan2(nz, nx);
+  /** The ground beside the bridge, in its own frame. */
+  const G = (x: number, z: number) => g(nx * (APO + x) - nz * z, nz * (APO + x) + nx * z);
   b.at(nx * APO, 0, nz * APO, yaw, 1, () => {
     if (!stone) {
-      const L = 0.31, W = 0.066, H = y0 + 0.028, n = 17;
+      const L = 0.33, W = 0.066, H = y0 + 0.008, n = 18;
+      // Log cribs hold the banks, and planks run out over the earth.
+      for (const e of [-1, 1]) for (let k = 0; k < 4; k++) b.bone(mix(0x6e4d31, 0x4e3622, hash(k, d, 8)), [e * (L - 0.05 - k * 0.012), y0 - 0.012 - k * 0.03, -W * 1.5], [e * (L - 0.05 - k * 0.012), y0 - 0.012 - k * 0.03, W * 1.5], 0.015);
       for (const s of [-1, 1]) b.tube(0x6e4d31, [[-L, H - 0.012, s * W * 0.7, 0.009, 0.008], [L, H - 0.012, s * W * 0.7, 0.009, 0.008]], { flat: true, seg: 8 });
       for (let i = 0; i < n; i++) b.put("box", mix(0x9a7650, 0x7a5a3a, hash(i, d)), { x: ((i + 0.5) / n * 2 - 1) * L, y: H - 0.003 + hash(i, d, 2) * 0.004, sx: (2 * L) / n - 0.004, sy: 0.01, sz: W * 2 + (hash(i, d, 5) - 0.5) * 0.02, ry: (hash(i, d, 3) - 0.5) * 0.06 });
       for (const x of [-0.2, 0, 0.2]) { for (const s of [-1, 1]) b.bone(0x5f4329, [x, -0.3, s * W * 1.15], [x, H - 0.005, s * W * 0.75], 0.008); b.bone(0x5f4329, [x, H * 0.35, -W], [x, H * 0.7, W], 0.005); }
       for (const s of [-1, 1]) { for (const x of [-0.28, -0.1, 0.1, 0.28]) b.bone(0x7a5637, [x, H, s * W], [x, H + 0.065, s * W], 0.005); b.bone(0x8a6240, [-0.29, H + 0.06, s * W], [0.29, H + 0.06, s * W], 0.004); }
       return;
     }
-    const L = 0.34, W = 0.075, H = y0 + 0.02, n = b.level ? 14 : 8, rise = (u: number) => H + 0.05 * (1 - u * u);
+    const L = 0.34, W = 0.075, H = y0 + 0.004, n = b.level ? 18 : 8, rise = (u: number) => H + 0.07 * (1 - u * u);
     for (let i = 0; i < n; i++) {
       const u = ((i + 0.5) / n) * 2 - 1, x = u * L, top = rise(u), arch = Math.abs(u) < 0.56 ? Math.sqrt(1 - (u / 0.56) ** 2) * (H + 0.012) : -0.12;
       b.put("box", mix(0xb3a68f, 0x91866f, hash(i, d)), { x, y: arch, sx: (2 * L) / n + 0.002, sy: top - arch, sz: W * 2, rz: 0, ao: 0.65 });
       for (const s of [-1, 1]) b.put("box", mix(0xc2b69e, 0xa0947c, hash(i, d, 4)), { x, y: top, z: s * (W - 0.008), sx: (2 * L) / n + 0.001, sy: 0.034, sz: 0.017 });
       b.put("box", 0xa8946e, { x, y: top - 0.001, sx: (2 * L) / n + 0.001, sy: 0.005, sz: W * 1.75, ao: 0.95 });
     }
+    // Abutments: dressed stone that goes down into the bank, and wings that open toward the road and sink into the grass.
+    for (const e of [-1, 1]) {
+      b.put("box", 0x9a8f7a, { x: e * (L - 0.055), y: -0.25, sx: 0.13, sy: H + 0.245, sz: W * 2.36, ao: 0.55 });
+      for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const q = (k + 0.5) / 5, x = e * (L + 0.012 + q * 0.12), z = s * (W + 0.006 + q * q * 0.075), top = H + 0.034 - q * 0.034, low = Math.min(G(x, z), G(x, z + s * 0.03)) - 0.06; if (top > low) b.put("box", mix(0xb9ad95, 0x958a74, hash(k, d, 11 + s)), { x, y: low, z, sx: 0.031, sy: top - low, sz: 0.024, ry: -e * s * q * 0.95, ao: 0.6 }); }
+    }
+    // Cutwaters split the stream on either side of the arch, on stones thrown in to keep the river off.
+    for (const e of [-1, 1]) for (const s of [-1, 1]) { b.put("box", 0xa1967f, { x: e * 0.205, y: -0.25, z: s * W, sx: 0.05, sy: 0.25 + H * 0.75, sz: 0.05, ry: Math.PI / 4, ao: 0.6 }); b.put("pyramid", 0xb9ad95, { x: e * 0.205, y: H * 0.75, z: s * W, sx: 0.05, sy: 0.03, sz: 0.05, ry: Math.PI / 4 }); if (b.level) for (let k = 0; k < 3; k++) b.put("rock", mix(0x8a8172, 0xa39a88, hash(k, d, 21)), { x: e * (0.18 + 0.05 * hash(k, d, 22)), y: -0.12, z: s * (W + 0.03 + k * 0.022), s: 0.045 + 0.02 * hash(k, d, 23), ry: k * 2 }); }
     for (const s of [-1, 1]) for (const e of [-1, 1]) { b.put("box", 0xc2b69e, { x: e * L, y: -0.05, z: s * W, sx: 0.036, sy: H + 0.12, sz: 0.036 }); b.put("pyramid", 0xcfc4ac, { x: e * L, y: H + 0.07, z: s * W, sx: 0.044, sy: 0.022, sz: 0.044 }); }
   });
 }

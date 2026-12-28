@@ -10,14 +10,16 @@ import { Grid, SQ3 } from "./hex.ts";
 import { atlasTexture } from "./atlas.ts";
 import { palette } from "./colors.ts";
 import { clearOf, cutsOf, type Deck, deckLine, lights, lineDir, type Mega, megas, whole } from "./colossi.ts";
-import { deckAt, hearth, railId, workOf } from "./works.ts";
+import { deckAt, hearth, Plan, railId, USE_TOWN, workOf } from "./works.ts";
+import { type Site, Town, Works } from "./site.ts";
+import { TownMaps } from "./textures.ts";
 import { type MarkId, type Stamp, Trail } from "./trail.ts";
 import { type Line, railways, Trains } from "./trains.ts";
 import { Builder, hexColor, type Level, PLANT } from "./kit.ts";
 import { FINE, Models } from "./models.ts";
 import { type Badge, type Hit, Labels, css, inkOn, flagImage } from "./labels.ts";
 import { hash } from "./noise.ts";
-import { cityReach, tileProps } from "./props.ts";
+import { straight, tileProps } from "./props.ts";
 import { groundMaterial, leafMaterial, marginMaterial, MARK, propMaterial, setSkins, uniforms, waterMaterial } from "./shade.ts";
 import { type Fig, Stage } from "./stage.ts";
 import { Storms } from "./storm.ts";
@@ -43,7 +45,7 @@ export interface Hooks {
   pick(p: Pick): void;
   hover(tile: number): void;
   fx(kind: Fx, gain: number, pan: number): void;
-  /** What the place under the camera sounds like, a few times a minute. */ hear?(mix: { surf: number; rain: number; night: number; forest: number }): void;
+  /** What the place under the camera sounds like, a few times a minute. */ hear?(mix: { surf: number; rain: number; night: number; forest: number }, wind: number, frost: number): void;
 }
 interface Chunk { group: THREE.Group; x0: number; mid: number; c0: number; c1: number; r0: number; r1: number; k0: number; k1: number; j0: number; j1: number; land?: THREE.Mesh; water?: THREE.Mesh; props: (THREE.Mesh | null | undefined)[]; plants: { mesh: THREE.InstancedMesh; name: string }[]; level: Level; dirtyLand: boolean; dirtyProps: boolean }
 interface Ring { mesh: THREE.Mesh; t0: number; dur: number; size: number; tile: number }
@@ -111,6 +113,8 @@ export class World {
   private post: Post | null = null;
   private snow = { goal: 0, now: 0 };
   private fall = { goal: 0, now: 0 };
+  /** How cruel this winter is, from the harvest it leaves. */
+  private frost = { goal: 0, now: 0 };
   private shake = 0;
   private chimney = 0;
   private hint: { tile: number; ring: THREE.Mesh; beam: THREE.Mesh } | null = null;
@@ -143,9 +147,11 @@ export class World {
   edgePan = false;
   /** Holds the light at one hour of the day (0 to 1). */
   set hour(h: number) { this.storms.hour = h; this.storms.sync(this.view, true); }
+  /** Whether all the land in view is built. */
+  private standing() { return this.chunks.every((c) => (!c.dirtyLand && !c.dirtyProps && c.props[c.level] !== undefined) || Math.hypot(this.grid.dx(this.at.x, c.mid), (c.r0 + 4) * 1.5 - this.at.z) > this.at.d * 1.3 + 8); }
   /** Calls back once the land in view is complete, or after a few seconds on a slow machine. */
   whenWhole(f: () => void) {
-    const t0 = performance.now(), look = () => { if (this.dead) return; const whole = this.chunks.every((c) => (!c.dirtyLand && !c.dirtyProps && c.props[c.level] !== undefined) || Math.hypot(this.grid.dx(this.at.x, c.mid), (c.r0 + 4) * 1.5 - this.at.z) > this.at.d * 1.3 + 8); whole || performance.now() - t0 > 6000 ? f() : setTimeout(look, 60); };
+    let t0 = 0; const look = () => { if (this.dead) return; if (this.primed !== 2) { setTimeout(look, 60); return; } t0 ||= performance.now(); this.standing() || performance.now() - t0 > 6000 ? f() : setTimeout(look, 60); };
     setTimeout(look, 60);
   }
   /** Whether day turns to night. */
@@ -176,7 +182,7 @@ export class World {
       this.sun.shadow.radius = 2.4;
     }
     // The photographed sky fills the shadows; until it has loaded the plain one does.
-    void skyLight(this.renderer).then((t) => { if (this.dead) return t.dispose(); this.scene.environment = t; this.scene.environmentIntensity = 0.62; this.scene.environmentRotation.y = 0.9; this.fill = 0.5; }).catch(() => undefined);
+    void skyLight(this.renderer).finally(() => { this.lit = true; }).then((t) => { if (this.dead) return t.dispose(); this.scene.environment = t; this.scene.environmentIntensity = 0.62; this.scene.environmentRotation.y = 0.9; this.fill = 0.5; }).catch(() => undefined);
     this.detail = Math.max(2, Math.min(this.q.detail, Math.floor(Math.sqrt(1.7e6 / (3 * g.w * g.h)))));
     this.terrain = new Terrain(g, rs.src, this.detail);
     this.shore = new Shore(g.W, g.H, Math.min(10, Math.sqrt(1.6e6 / (g.W * g.H))) * (quality === "low" ? 0.6 : 1));
@@ -225,7 +231,7 @@ export class World {
       this.scene.add(group);
       this.chunks.push({ group, c0, c1, r0, r1, x0: g.x(c0), mid: (g.x(c0) + g.x(c1 - 1)) / 2, k0: 2 * n * c0, k1: 2 * n * c1, j0: r0 * 1.5 * n, j1: r1 >= g.h ? this.terrain.nj - 1 : r1 * 1.5 * n, props: [], plants: [], level: 0, dirtyLand: true, dirtyProps: true });
     }
-    this.listen(canvas);
+        this.listen(canvas);
     this.update(view, [], true);
     this.frame = this.frame.bind(this);
     this.raf = requestAnimationFrame(this.frame);
@@ -247,7 +253,7 @@ export class World {
     this.post?.dispose();
     Object.values(this.mats).forEach((m) => m.dispose());
     this.margin.dispose(); this.sheets.forEach((m) => m.geometry.dispose());
-    [this.shore, this.own, this.work, this.mark, this.fog.tex, uniforms.uAtlas.value!].forEach((t) => t.dispose());
+    [this.towns, this.shore, this.own, this.work, this.mark, this.fog.tex, uniforms.uAtlas.value!].forEach((t) => t.dispose());
     this.scene.environment?.dispose();
     this.renderer.dispose();
     this.el.replaceChildren();
@@ -307,20 +313,19 @@ export class World {
       if (c.walls !== undefined) this.walled.set(c.id, c.walls > 0);
       const k = `${c.tile}|${c.owner}|${Math.floor(c.pop / 2)}|${this.walled.get(c.id) ?? false}|${c.capital}|${c.loyalty < 40}|${this.colors[c.owner]}|${c.id === v.players[c.owner]?.capital}`;
       cities.set(c.id, k);
-      const reach = cityReach(c.pop);
-      if (this.cityKey.get(c.id) !== k) { (this.terrain.towns.get(c.tile) === reach ? dress : shape).push(c.tile); }
-      this.terrain.towns.set(c.tile, reach);
+      if (this.cityKey.get(c.id) !== k) dress.push(c.tile);
     }
-    for (const [id, k] of this.cityKey) if (!cities.has(id)) { const t = Number(k.split("|")[0]); this.terrain.towns.delete(t); shape.push(t); }
+    for (const [id, k] of this.cityKey) if (!cities.has(id)) { const t = Number(k.split("|")[0]); this.towns.drop(t); dress.push(t); }
     this.cityKey = cities;
-    if (first || shape.length > g.w * g.h * 0.3) { this.terrain.sculpt(v, null); this.shore.update((x, z) => this.terrain.at(x, z), 0, g.W, -1, g.H - 1); this.chunks.forEach((c) => (c.dirtyLand = c.dirtyProps = true)); }
+    if (dress.length || shape.length || first) this.paintWork();
+    if (first || shape.length > g.w * g.h * 0.3) { this.terrain.sculpt(v, null); this.settle(null); this.shore.update((x, z) => this.terrain.at(x, z), 0, g.W, -1, g.H - 1); this.chunks.forEach((c) => (c.dirtyLand = c.dirtyProps = true)); }
     else if (shape.length) {
       this.terrain.sculpt(v, shape);
+      this.settle([...shape, ...dress]);
       this.coast(shape);
       for (const t of shape) { this.touch(t, true); for (let d = 0; d < 6; d++) this.touch(g.neighbor(t, d), true); }
-    }
+    } else if (dress.length) for (const t of this.settle(dress)) { this.touch(t, true); if (this.damp(t)) this.coast([t]); }
     for (const t of dress) { this.touch(t, false); for (let d = 0; d < 6; d++) this.touch(g.neighbor(t, d), false); }
-    if (dress.length || shape.length || first) this.paintWork();
     if (fogged || recolor || first) this.paintOwners();
     if (fogged || first) this.paintFog(first || snap);
     this.season(v, first || snap);
@@ -333,6 +338,30 @@ export class World {
       this.lookAt(home, true);
     }
   }
+  /** Plans anew what people did to the ground on these tiles and their neighbours (everywhere when null), and digs it. Returns the tiles that changed. */
+  private settle(tiles: number[] | null): number[] {
+    const g = this.grid, v = this.view, T = this.terrain, all = new Set<number>(), done: number[] = [];
+    if (tiles) for (const t of tiles) { all.add(t); for (let d = 0; d < 6; d++) { const n = g.neighbor(t, d); if (n >= 0) all.add(n); } } else for (let t = 0; t < v.tiles.length; t++) all.add(t);
+    const cities = new Map(Object.values(v.cities).map((c) => [c.tile, c])), wonders = new Map<number, number>();
+    for (const o of Object.values(v.wonders)) if (o !== null) wonders.set(o, (wonders.get(o) ?? 0) + 1);
+    for (const t of all) {
+      const row = v.tiles[t], had = T.sites.get(t), city = cities.get(t), cx = g.x(t), cz = g.z(t), nature = (x: number, z: number) => T.natural(cx + x, cz + z); let site: Site | null = null;
+      if (row) {
+        const work = this.workAt(t), over = work[1] & 64 ? 0 : this.crossings(t) & work[1], bridged = [0, 1, 2, 3, 4, 5].filter((d) => over & (1 << d));
+        if (city) { const town = new Town({ seed: city.founder * 977 + t, pop: Math.floor(city.pop / 2) * 2, capital: city.capital, grid: straight(this.manner(city.founder).style), roads: work[1] & 63, bridged, hill: row[1] === 1, wonders: city.capital ? wonders.get(city.owner) ?? 0 : 0, walls: this.walled.get(city.id) ?? false }, nature); this.towns.put(t, (o, from, n) => town.paint(o, from, n)); site = town; }
+        else if (!this.rs.src.terrain.terrain[row[0]].water && (work[0] || work[1] & 63)) { const w = new Works(new Plan(work, this.around(t)), nature, bridged); if (!w.empty) site = w; }
+      }
+      if (site) T.sites.set(t, site); else T.sites.delete(t);
+      if (site || had) done.push(t);
+    }
+    uniforms.uTown.value = this.towns.tex;
+    T.grade(tiles ? all : done);
+    return done;
+  }
+  private towns = new TownMaps(96);
+  private around(t: number) { return [0, 1, 2, 3, 4, 5].map((d) => { const n = this.grid.neighbor(t, d); return n < 0 ? 0 : (this.work.image.data as Uint8Array)[n * 4]; }); }
+  /** Whether water touches this tile. */
+  private damp(t: number) { const te = this.rs.src.terrain.terrain; return this.crossings(t) > 0 || [0, 1, 2, 3, 4, 5].some((d) => { const n = this.grid.neighbor(t, d), row = n >= 0 ? this.view.tiles[n] : null; return !!row && te[row[0]].water; }); }
   /** Redraws the shoreline map around tiles whose ground changed, wrapping round the world if need be. */
   private coast(tiles: number[]) {
     const g = this.grid, x0 = g.x(tiles[0]), xs = tiles.map((t) => x0 + g.dx(x0, g.x(t))), zs = tiles.map((t) => g.z(t));
@@ -353,7 +382,7 @@ export class World {
     const g = this.grid, te = this.rs.src.terrain, close = Math.max(0, Math.min(1, (34 - this.at.d) / 22)), n = { sea: 0, wood: 0, all: 0 };
     for (let i = 0; i < 37; i++) { const a = i * 2.4, r = Math.sqrt(i / 37) * this.at.d * 0.45, x = this.at.x + Math.cos(a) * r, z = this.at.z + Math.sin(a) * r * 0.7, row = this.view.tiles[g.pick(((x % g.W) + g.W) % g.W, z)]; if (!row) continue; n.all++; if (te.terrain[row[0]].water) n.sea++; else if (row[2] >= 0 && /forest|jungle|rainforest/.test(te.feature[row[2]].id)) n.wood++; }
     const sea = n.sea / Math.max(1, n.all), wood = n.wood / Math.max(1, n.all), dark = uniforms.uNight.value, land = 1 - sea, rain = this.storms.rainAt(this.near(this.at.x), this.at.z);
-    this.hooks.hear({ surf: close * Math.min(1, sea * 2.2) * 0.55, rain: Math.max(0.25, close) * rain * 0.9, night: close * land * dark * 0.6, forest: close * Math.min(1, wood * 3) * (1 - dark) * (1 - this.snow.now * 0.8) * 0.55 });
+    this.hooks.hear({ surf: close * Math.min(1, sea * 2.2) * 0.55, rain: Math.max(0.25, close) * rain * 0.9, night: close * land * dark * 0.6, forest: close * Math.min(1, wood * 3) * (1 - dark) * (1 - this.snow.now * 0.8) * 0.55 }, (0.35 + 0.65 * close) * Math.max(this.storms.gale * 0.8, this.snow.now * (0.22 + 0.78 * this.frost.now)), this.frost.now);
   }
   private steel = (o: number) => { const v = this.view, p = v.players[o >= 0 ? o : v.pov ?? -1]; return !!p && (p.caps ? p.caps.includes(this.rs.src.rules.movement.rail_cap) : p.era >= 5); };
   private decks = new Map<number, [number, boolean][]>();
@@ -401,6 +430,8 @@ export class World {
   private paintWork() {
     const d = this.work.image.data as Uint8Array, te = this.rs.src.terrain, imp = te.improvement.map((x) => x.id), res = te.resource.map((x) => x.id), towns = new Set(Object.values(this.view.cities).map((c) => c.tile));
     for (let t = 0; t < this.view.tiles.length; t++) d.set(workOf(this.view, this.grid, t, imp, res, towns, this.railed.get(t), this.ends.get(t)), t * 4);
+    // A town is painted from a picture of its own; how it paves its streets depends on its size.
+    for (const c of Object.values(this.view.cities)) { d[c.tile * 4] = USE_TOWN; d[c.tile * 4 + 2] = this.towns.page(c.tile); d[c.tile * 4 + 3] = c.pop < 4 ? 0 : c.pop < 11 ? 1 : 2; }
     this.work.needsUpdate = true; this.decks.clear();
     for (let t = 0; t < this.view.tiles.length; t++) { const m = d[t * 4 + 1]; if (!(m & 63) || m & 64) continue; const over = this.crossings(t) & m; if (over) this.decks.set(t, [0, 1, 2, 3, 4, 5].filter((q) => over & (1 << q)).map((q) => [q, this.stone])); }
   }
@@ -459,7 +490,9 @@ export class World {
     // Snow builds up over the first turns of winter and melts away through early spring.
     this.snow.goal = id === "winter" ? Math.min(1, 0.45 + gone * 0.2) : id === "spring" && v.turn > len ? Math.max(0, 0.55 - gone * 0.2) : id === "autumn" && v.season_left <= 1 ? 0.18 : 0;
     this.fall.goal = id === "autumn" ? Math.min(1, 0.4 + gone * 0.25) : id === "winter" ? 0.7 : 0;
-    if (snap) { this.snow.now = this.snow.goal; this.fall.now = this.fall.goal; }
+    const hard = s?.hardship?.find((h) => h.id === v.hardship);
+    this.frost.goal = id === "winter" ? (hard ? Math.max(0, Math.min(1, (82 - (hard.food_pct ?? 82)) / 40)) : 0.15) * Math.min(1, 0.4 + gone * 0.2) : 0;
+    if (snap) { this.snow.now = this.snow.goal; this.fall.now = this.fall.goal; this.frost.now = this.frost.goal; }
     this.sky2?.weather.set(id);
   }
   private wintry = () => this.snow.now > 0.4;
@@ -519,7 +552,7 @@ export class World {
         if (!row) continue;
         const cx = g.x(t), cz = g.z(t), city = at.get(t);
         const mega = this.mega.get(t) ?? [], may = mega.length ? clearOf(mega) : null; b.grows = may && ((x, z) => may(x - cx + c.x0, z - cz));
-        b.at(cx - c.x0, 0, cz, 0, 1, () => tileProps(b, this.rs, { t, mega, polar: Math.abs((g.row(t) + 0.5) / g.h - 0.5) > 0.3, at: [cx, cz, g.W], row, stone: this.stone, over: this.crossings(t), towns: [0, 1, 2, 3, 4, 5].filter((d) => { const n = g.neighbor(t, d); return n >= 0 && at.has(n); }), flag: this.color(row[8] >= 0 ? row[8] : this.view.pov ?? 0), work: this.workAt(t), near: [0, 1, 2, 3, 4, 5].map((d) => { const n = g.neighbor(t, d); return n < 0 ? 0 : this.work.image.data![n * 4]; }), city: city ? { c: city.stale ? { ...city, walls: this.walled.get(city.id) ? 1 : 0 } : city, ...this.manner(city.founder), color: this.color(city.owner), wonders: city.capital ? (wonders.get(city.owner) ?? 0) : 0 } : null }, (x, z) => this.terrain.at(cx + x, cz + z), this.q.density, this.q.grass));
+        b.at(cx - c.x0, 0, cz, 0, 1, () => tileProps(b, this.rs, { t, mega, polar: Math.abs((g.row(t) + 0.5) / g.h - 0.5) > 0.3, at: [cx, cz, g.W], row, stone: this.stone, over: this.crossings(t), towns: [0, 1, 2, 3, 4, 5].filter((d) => { const n = g.neighbor(t, d); return n >= 0 && at.has(n); }), flag: this.color(row[8] >= 0 ? row[8] : this.view.pov ?? 0), work: this.workAt(t), near: this.around(t), city: city ? { c: city.stale ? { ...city, walls: this.walled.get(city.id) ? 1 : 0 } : city, ...this.manner(city.founder), site: this.terrain.sites.get(t) as Town, color: this.color(city.owner), wonders: city.capital ? (wonders.get(city.owner) ?? 0) : 0 } : null }, (x, z) => this.terrain.at(cx + x, cz + z), this.q.density, this.q.grass));
       }
       // Keep the simple model around for when the camera pulls back; the rest is made afresh.
       for (const l of [0, 1, 2] as Level[]) if (l !== c.level && (c.dirtyProps || l > 0)) { swap(c.props[l] ?? undefined, null, this.mats.prop, 0); c.props[l] = undefined; }
@@ -733,6 +766,20 @@ export class World {
     this.hooks.pick({ tile, unit: h?.unit, city: h?.city, button: button as 0 | 2, shift });
   }
 
+  /** Whether the sky has come (or failed to). */
+  private lit = false;
+  /** 0: gathering what there is to draw, 1: shaders are being built, 2: drawing. */
+  private primed = 0;
+  private born = performance.now();
+  /** Before the first picture: once the land in view stands, all shaders are built side by side while the page stays alive. */
+  private prime() {
+    const age = performance.now() - this.born;
+    if (this.primed || ((!this.standing() || !this.lit) && age < 4000)) return;
+    this.primed = 1;
+    const go = () => { this.primed = 2; }, r = this.renderer;
+    (this.post ? this.post.view.prime(r) : r.compileAsync(this.scene, this.cam)).then(go, go); setTimeout(go, 25000);
+  }
+
   // ---------- each frame ----------
   private frame(ms: number) {
     if (this.dead) return;
@@ -750,18 +797,19 @@ export class World {
     // Nearest unbuilt chunks first, within a small time slice.
     this.focus();
     const todo = this.chunks.filter((c) => c.dirtyLand || c.dirtyProps || c.props[c.level] === undefined);
-    if (todo.length) {
+    if (todo.length && (this.primed || !this.standing())) { // land out of view waits for the first picture
       const g = this.grid, d = (c: Chunk) => Math.hypot(g.dx(this.at.x, c.mid), (c.r0 + 4) * 1.5 - this.at.z);
       todo.sort((a, b) => d(a) - d(b));
       const t0 = performance.now();
-      for (const c of todo) { this.build(c); if (performance.now() - t0 > 14) break; }
+      for (const c of todo) { this.build(c); if (performance.now() - t0 > (this.primed ? 14 : 70)) break; }
     }
     const W = this.grid.W;
     for (const c of this.chunks) c.group.position.x = c.x0 + W * Math.round((this.at.x - c.mid) / W);
     for (const m of this.sheets) m.position.x = this.at.x;
     if (this.fog.left > 0) this.stepFog(dt);
     this.animate(dt);
-    if (this.post) { this.post.mood(this.snow.now, this.war ? 1 : 0); this.post.render(); } else this.renderer.render(this.scene, this.cam);
+    if (this.primed < 2) { this.prime(); return; }
+    if (this.post) { this.post.mood(this.snow.now * (1 + 0.45 * this.frost.now), this.war ? 1 : 0); this.post.render(); } else this.renderer.render(this.scene, this.cam);
     this.drawLabels(w, h);
   }
   /**
@@ -854,12 +902,12 @@ export class World {
     const now = this.clock, g = this.grid, T = this.terrain;
     this.trackSelection();
     this.snow.now += (this.snow.goal - this.snow.now) * Math.min(1, dt * 0.7);
-    uniforms.uSnow.value = this.snow.now;
+    uniforms.uSnow.value = this.snow.now; uniforms.uFrost.value = this.frost.now += (this.frost.goal - this.frost.now) * Math.min(1, dt * 0.5);
     uniforms.uFall.value = this.fall.now += (this.fall.goal - this.fall.now) * Math.min(1, dt * 0.7);
     this.storms.tick(dt, now, this.at, this.cam);
     const mood = this.storms.light;
     this.sun.color.copy(this.storms.sun);
-    this.sun.intensity = (4.1 - this.snow.now * 1.15) * mood.power;
+    this.sun.intensity = (4.1 - this.snow.now * 1.15 - this.frost.now * 0.75) * mood.power;
     this.scene.environmentIntensity = 0.62 * mood.fill;
     uniforms.uSun.value.copy(this.storms.dir); uniforms.uSunPow.value = (this.sun.color.g * this.sun.intensity * this.storms.dir.y) / Math.PI;
     this.sky.color.setHex(0xcfe2f6).multiply(uniforms.uDay.value); this.lamps(dt);

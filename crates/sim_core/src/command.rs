@@ -39,6 +39,9 @@ pub enum Command {
     Rush { city: CityId, item: Item },
     BuyTile { city: CityId, tile: TileId },
     Focus { city: CityId, focus: Focus },
+    /// What the city does by itself when nothing is left to build.
+    Purpose { city: CityId, purpose: Option<Id> },
+    TearDown { city: CityId, building: Id },
     CityStrike { city: CityId, target: TileId },
     Raze { city: CityId },
     Liberate { city: CityId },
@@ -134,6 +137,8 @@ impl Game {
             Rush { city, item } => self.cmd_rush(p, city, item),
             BuyTile { city, tile } => self.cmd_buy_tile(p, city, tile),
             Focus { city, focus } => self.cmd_focus(p, city, focus),
+            Purpose { city, purpose } => self.cmd_purpose(p, city, purpose),
+            TearDown { city, building } => self.cmd_tear_down(p, city, &building),
             CityStrike { city, target } => self.cmd_city_strike(p, city, target),
             Raze { city } => self.cmd_raze(p, city),
             Liberate { city } => self.cmd_liberate(p, city),

@@ -53,6 +53,31 @@ impl Game {
         Ok(())
     }
 
+    /// Agents of a city's owner who stand guard in it.
+    pub fn guards<'a>(&'a self, c: &'a City) -> impl Iterator<Item = &'a Spy> {
+        self.s.spies.values().filter(|x| x.owner == c.owner && x.city == Some(c.id) && !x.travelling && x.captured_by.is_none()).filter(|x| x.mission.as_ref().and_then(|m| self.rs.mission(m)).is_some_and(|m| m.defensive))
+    }
+    /// What the guards of a city are worth together: the best in full, each further one half of the
+    /// one before. Guards elsewhere in the realm send word, for a quarter of what they are worth there.
+    fn watch(&self, c: &City, worth: impl Fn(&Spy) -> i32) -> i32 {
+        let sum = |c: &City| {
+            let mut v: Vec<i32> = self.guards(c).map(&worth).collect();
+            v.sort_unstable_by(|a, b| b.cmp(a));
+            v.iter().enumerate().map(|(i, x)| x >> i.min(5)).sum::<i32>()
+        };
+        let away = self.s.cities_of(c.owner).filter(|o| o.id != c.id).map(sum).max().unwrap_or(0) / 4;
+        sum(c).max(away)
+    }
+    /// Chance each turn, in per cent, that the guards of `c` lay hands on a foreign agent there.
+    pub fn catch_chance(&self, c: &City, agent_level: u8) -> i32 {
+        let r = &self.rs.rules().espionage;
+        let hunt = self.watch(c, |x| r.guard_catch + (x.level as i32 - 1) * 6);
+        if hunt == 0 {
+            return 0;
+        }
+        (hunt + self.city_stat(c, Stat::SpyDefense).add / 3 - (agent_level as i32 - 1) * 4).clamp(2, 60)
+    }
+
     pub fn mission_odds(&self, s: &Spy, c: &City, m: &MissionDef) -> MissionOdds {
         let r = &self.rs.rules().espionage;
         if m.defensive {
@@ -60,16 +85,10 @@ impl Game {
         }
         let skill = (s.level as i32 - 1) * r.level_bonus + self.player_total(s.owner, Stat::SpyOffense, &Ctx::default()).add;
         let mut guard = self.city_stat(c, Stat::SpyDefense).add;
-        let counter = self
-            .s
-            .spies
-            .values()
-            .filter(|x| x.owner == c.owner && x.city == Some(c.id) && !x.travelling && x.captured_by.is_none())
-            .filter(|x| x.mission.as_ref().and_then(|m| self.rs.mission(m)).is_some_and(|m| m.defensive))
-            .map(|x| x.level as i32 * r.defender_level_penalty + 5)
-            .max()
-            .unwrap_or(0);
-        guard += counter;
+        guard += self.watch(c, |x| r.guard_base + (x.level as i32 - 1) * r.defender_level_penalty);
+        if self.s.player(c.owner).alert.get(&m.id).is_some_and(|&t| t > self.s.turn) {
+            guard += r.guard_base * 2;
+        }
         if self.s.player(c.owner).capital == Some(c.id) {
             guard += 5;
         }
@@ -136,12 +155,50 @@ impl Game {
                 }
                 continue;
             }
+            if self.hunted(&s) {
+                continue;
+            }
             let Some(m) = s.mission.as_ref().and_then(|m| self.rs.mission(m)).cloned() else { continue };
             if m.defensive || turn < s.busy_until {
                 continue;
             }
             self.resolve_mission(s, m);
         }
+    }
+
+    /// Guards do not wait for the deed: every turn an agent spends in a guarded city is a risk.
+    fn hunted(&mut self, s: &Spy) -> bool {
+        let Some(c) = s.city.and_then(|c| self.s.cities.get(&c)) else { return false };
+        let (holder, tile, cname) = (c.owner, c.tile, c.name.clone());
+        if self.s.allied(holder, s.owner) || s.mission.is_none() {
+            return false;
+        }
+        let chance = self.catch_chance(c, s.level);
+        if chance == 0 || !self.s.rng.percent(chance) {
+            return false;
+        }
+        let guard = self.guards(&self.s.cities[&s.city.unwrap()]).max_by_key(|g| (g.level, std::cmp::Reverse(g.id))).map(|g| (g.id, g.name.clone()));
+        let what = s.mission.as_ref().and_then(|m| self.rs.mission(m)).map_or(String::new(), |m| m.name.to_lowercase());
+        let x = self.s.spies.get_mut(&s.id).unwrap();
+        x.captured_by = Some(holder);
+        x.city = None;
+        x.mission = None;
+        let max = self.rs.rules().espionage.max_level;
+        if let Some(g) = guard.as_ref().and_then(|g| self.s.spies.get_mut(&g.0)) {
+            g.xp += 1;
+            if g.xp >= g.level * 2 && g.level < max {
+                g.level += 1;
+                g.xp = 0;
+            }
+        }
+        let until = self.s.turn + self.rs.rules().espionage.expelled_turns;
+        self.s.player_mut(holder).spy_offences.insert(s.owner, until);
+        self.s.add_grievance(holder, s.owner, self.rs.rules().diplomacy.grievance_spy / 2);
+        let by = guard.map_or("Our network".to_string(), |g| g.1);
+        let text = format!("{by} caught {}, an agent of {}, in {cname} before they could {what}.", s.name, self.pname(s.owner));
+        self.emit(Ev::new("spy_caught", text).by(holder).vs(s.owner).at(tile).private());
+        self.emit(Ev::new("spy_captured", format!("{} was captured in {cname}. They were waiting for us.", s.name)).by(s.owner).vs(holder).at(tile).private());
+        true
     }
 
     fn resolve_mission(&mut self, s: Spy, m: MissionDef) {
@@ -174,6 +231,9 @@ impl Game {
             self.s.player_mut(s.owner).stats.missions_done += 1;
             let ev = Ev::new("spy_success", format!("{}: {} in {cname} succeeded. {}.", s.name, m.name, lines.join("; ")));
             self.emit(ev.by(s.owner).at(tile).private());
+            if m.grievance > 0 {
+                self.s.player_mut(victim).alert.insert(m.id.clone(), turn + r.espionage.alert_turns);
+            }
             if m.id != "gather_intel" {
                 let who = if seen { format!("{} is responsible", self.pname(s.owner)) } else { "The culprits are unknown".into() };
                 self.emit(Ev::new("spy_hit", format!("{}: {} in {cname}. {who}.", self.pname(victim), m.name)).by(victim).at(tile).private());

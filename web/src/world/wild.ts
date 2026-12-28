@@ -2,7 +2,7 @@
 // that fly the way their kind flies. All of it is decoration drawn from tiles the player already knows.
 import * as THREE from "three";
 import type { Ruleset, View } from "../types";
-import { barred, FIXED, type Lane, lanes, part, space, swim } from "./crowd.ts";
+import { barred, FIXED, type Lane, lanes, part, SHAPES, space, swim } from "./crowd.ts";
 import { FAUNA } from "./fauna.ts";
 import { Builder, type Level } from "./kit.ts";
 import type { BurstId } from "./fx.ts";
@@ -18,12 +18,19 @@ const TAU = Math.PI * 2, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(
 export const SKERRY: [number, number, number][] = [[0.42, 0.16, 0.26], [-0.33, 0.37, 0.25], [-0.07, -0.43, 0.27]];
 /** Who lives where: species in the herd, how many, how large, how fast they walk. How much room each needs is in crowd.ts. */
 const HERDS: Record<string, { who: string[]; n: number; s: number; v: number; sea?: "school" | "whale" | "crab" }> = {
-  cattle: { who: ["cow", "ox", "cow"], n: 5, s: 0.92, v: 0.09 }, sheep: { who: ["sheep", "sheep", "sheep", "ram"], n: 7, s: 0.85, v: 0.08 }, bison: { who: ["bison"], n: 5, s: 1.0, v: 0.1 },
-  deer: { who: ["stag", "doe", "doe"], n: 5, s: 0.98, v: 0.16 }, horses: { who: ["bay", "dun", "black", "grey"], n: 5, s: 0.95, v: 0.2 }, ivory: { who: ["elephant"], n: 3, s: 0.92, v: 0.09 }, furs: { who: ["fox"], n: 4, s: 0.95, v: 0.2 },
+  cattle: { who: ["cow", "ox", "cow"], n: 5, s: 0.92, v: 0.15 }, sheep: { who: ["sheep", "sheep", "sheep", "ram"], n: 7, s: 0.85, v: 0.15 }, bison: { who: ["bison"], n: 5, s: 1.0, v: 0.16 },
+  deer: { who: ["stag", "doe", "doe"], n: 5, s: 0.98, v: 0.2 }, horses: { who: ["bay", "dun", "black", "grey"], n: 5, s: 0.95, v: 0.22 }, ivory: { who: ["elephant"], n: 3, s: 0.92, v: 0.17 }, furs: { who: ["fox"], n: 4, s: 0.95, v: 0.26 },
   fish: { who: ["fish", "fish", "snapper"], n: 13, s: 1.05, v: 0.3, sea: "school" }, tuna: { who: ["tuna"], n: 7, s: 1.1, v: 0.42, sea: "school" }, whales: { who: ["whale"], n: 2, s: 0.92, v: 0.2, sea: "whale" }, crabs: { who: ["crab"], n: 6, s: 0.95, v: 0.12, sea: "crab" },
 };
-interface Beast { kind: string; x: number; z: number; tx: number; tz: number; yaw: number; ph: number; pace: number; low: number; till: number; rest: boolean; s: number; hop: number; seed: number; spot: number }
-interface Herd { t: number; id: string; x: number; z: number; pen: boolean; m: Beast[]; lanes?: Lane[] }
+/** How a kind of animal is built and behaves: its hip height, how fast it runs, how quickly it turns, how far it sinks when it lies down (0: it never does), how easily it takes fright. */
+interface Ways { hip: number; run: number; turn: number; lie: number; shy: number }
+const WAYS: Record<string, Ways> = {
+  cattle: { hip: 0.18, run: 0.4, turn: 1.1, lie: 0.115, shy: 0.1 }, sheep: { hip: 0.105, run: 0.42, turn: 1.9, lie: 0.062, shy: 0.6 }, bison: { hip: 0.175, run: 0.5, turn: 1.0, lie: 0.1, shy: 0.3 },
+  deer: { hip: 0.205, run: 0.85, turn: 2.2, lie: 0.14, shy: 1 }, horses: { hip: 0.245, run: 0.85, turn: 1.6, lie: 0, shy: 0.7 }, ivory: { hip: 0.29, run: 0.36, turn: 0.65, lie: 0, shy: 0.1 }, furs: { hip: 0.112, run: 0.75, turn: 2.8, lie: 0.075, shy: 0.8 },
+};
+type Mood = "graze" | "stand" | "walk" | "lie" | "run";
+interface Beast { kind: string; x: number; z: number; tx: number; tz: number; yaw: number; ph: number; pace: number; low: number; till: number; rest: boolean; s: number; hop: number; seed: number; spot: number; mood: Mood; v: number; turn: number; bend: number; look: number; gaze: number; down: number }
+interface Herd { t: number; id: string; x: number; z: number; pen: boolean; m: Beast[]; lanes?: Lane[]; /** When the herd next moves on, until when it runs, and where on its round it is. */ next: number; dash: number; round: number; spin: number; manned: boolean }
 
 type Style = "glide" | "soar" | "vee" | "flutter" | "dart" | "swarm" | "wade";
 interface Kind { style: Style; n: [number, number]; h: [number, number]; v: number; beat: number; s: number; turn: number }
@@ -47,34 +54,36 @@ export class Wild {
   private bird = critterMaterial("bird");
   private n = new Map<string, number>();
   private wait = 0;
+  /** Tiles where people stand: the animals keep clear of them. */
+  private manned = new Set<number>();
   constructor(private e: WildEnv) {}
   dispose() { for (const g of this.geo.values()) g.dispose(); for (const m of this.mesh.values()) m.dispose(); for (const k of [this.beast, this.bird]) { k.mat.dispose(); k.depth.dispose(); } }
 
   /** Herds follow what the map shows; those already grazing stay where they are. */
   sync(taken: (t: number) => boolean) {
     const v = this.e.view(), te = this.e.rs.src.terrain, g = this.e.grid, old = new Map(this.herds.map((h) => [h.t, h]));
-    this.herds = [];
+    this.herds = []; this.manned = new Set(Object.values(v.units).map((u) => u.tile));
     v.tiles.forEach((row, t) => {
       const id = row && row[3] >= 0 ? te.resource[row[3]].id : "", k = HERDS[id];
       if (!row || !k || taken(t)) return;
       const pen = row[4] >= 0, was = old.get(t);
-      if (was?.id === id) { was.pen = pen; this.herds.push(was); return; }
+      if (was?.id === id) { was.pen = pen; if (this.manned.has(t) && !was.manned && Math.random() < WAYS[id]?.shy) was.dash = -1; was.manned = this.manned.has(t); this.herds.push(was); return; }
       const x = g.x(t), z = g.z(t), m = Array.from({ length: k.n }, (_, i): Beast => {
         const a = hash(t, i + 1) * TAU, r = 0.25 + hash(t, i + 40) * 0.42, spot = i % SKERRY.length;
         const calf = k.sea === "crab" ? 0.8 : id === "whales" ? (i ? 0.55 : 1) : i === k.n - 1 && k.n > 3 && !k.sea ? 0.68 : 0.9 + hash(t, i + 9) * 0.2;
-        return { kind: k.who[Math.floor(hash(t, i + 77) * k.who.length)], x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, tx: x, tz: z, yaw: hash(t, i + 5) * TAU, ph: hash(t, i) * TAU, pace: 0, low: 0, till: 0, rest: false, s: k.s * calf, hop: -1 - hash(t, i + 13) * 14, seed: hash(t, i + 21), spot };
+        return { kind: k.who[Math.floor(hash(t, i + 77) * k.who.length)], x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, tx: x, tz: z, yaw: hash(t, i + 5) * TAU, ph: hash(t, i) * TAU, pace: 0, low: 0, till: 0, rest: false, s: k.s * calf, hop: -1 - hash(t, i + 13) * 14, seed: hash(t, i + 21), spot, mood: hash(t, i + 60) < 0.6 ? "graze" : "stand", v: 0, turn: 0, bend: 0, look: 0, gaze: 0, down: 0 };
       });
       if (k.sea === "crab") for (const b of m) { const [sx, sz, r] = SKERRY[b.spot], a = b.ph + (m.indexOf(b) >= SKERRY.length ? Math.PI : 0); b.x = x + sx + Math.cos(a) * r * 0.5; b.z = z + sz + Math.sin(a) * r * 0.5; }
       if (!k.sea || k.sea === "crab") part(m, 30);
-      this.herds.push({ t, id, x, z, pen, m, lanes: k.sea === "school" ? lanes(id) : undefined });
+      this.herds.push({ t, id, x, z, pen, m, lanes: k.sea === "school" ? lanes(id) : undefined, next: 0, dash: 0, round: hash(t, 3) * TAU, spin: hash(t, 4) < 0.5 ? -1 : 1, manned: this.manned.has(t) });
     });
   }
 
-  private put(kind: string, level: Level, feather: boolean, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, s: number, ph: number, pace: number, a: number, b: number) {
+  private put(kind: string, level: Level, feather: boolean, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, s: number, ph: number, pace: number, a: number, b: number, bend = 0, look = 0, down = 0, id = 0) {
     const key = `${kind}${level}`; let m = this.mesh.get(key);
     if (!m) {
       let g = this.geo.get(key);
-      if (!g) { const q = new Builder(level); q.doll = true; FAUNA[kind](q); g = q.build(); g.setAttribute("pose", new THREE.InstancedBufferAttribute(new Float32Array(4 * 160), 4).setUsage(THREE.DynamicDrawUsage)); this.geo.set(key, g); }
+      if (!g) { const q = new Builder(level); q.doll = true; FAUNA[kind](q); g = q.build(); g.setAttribute("pose", new THREE.InstancedBufferAttribute(new Float32Array(4 * 160), 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute("flex", new THREE.InstancedBufferAttribute(new Float32Array(4 * 160), 4).setUsage(THREE.DynamicDrawUsage)); this.geo.set(key, g); }
       const k = feather ? this.bird : this.beast; m = new THREE.InstancedMesh(g, k.mat, 160); m.customDepthMaterial = k.depth; m.castShadow = m.receiveShadow = this.e.shadow; m.frustumCulled = false; m.count = 0; this.mesh.set(key, m); this.e.scene.add(m);
     }
     const i = this.n.get(key) ?? 0; if (i >= 160) return;
@@ -82,6 +91,7 @@ export class Wild {
     this.eu.set(roll, yaw, pitch, "YZX");
     m.setMatrixAt(i, this.m4.compose(this.at.set(this.e.near(x), y, z), this.qt.setFromEuler(this.eu), this.sc.setScalar(s)));
     (m.geometry.attributes.pose as THREE.InstancedBufferAttribute).setXYZW(i, ph, pace, a, b);
+    (m.geometry.attributes.flex as THREE.InstancedBufferAttribute).setXYZW(i, bend, look, down, id);
   }
   private m4 = new THREE.Matrix4(); private qt = new THREE.Quaternion(); private eu = new THREE.Euler(); private at = new THREE.Vector3(); private sc = new THREE.Vector3();
 
@@ -92,13 +102,13 @@ export class Wild {
     this.air(dt, now, cx, cz, d, level);
     for (const [key, m] of this.mesh) {
       m.count = this.n.get(key) ?? 0; m.visible = m.count > 0;
-      if (m.count) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; const p = m.geometry.attributes.pose as THREE.InstancedBufferAttribute; p.clearUpdateRanges(); p.addUpdateRange(0, m.count * 4); p.needsUpdate = true; }
+      if (m.count) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; for (const k of ["pose", "flex"]) { const p = m.geometry.attributes[k] as THREE.InstancedBufferAttribute; p.clearUpdateRanges(); p.addUpdateRange(0, m.count * 4); p.needsUpdate = true; } }
     }
   }
 
   // ---------- on the ground and in the water ----------
   private herd(h: Herd, dt: number, now: number, level: Level) {
-    const k = HERDS[h.id], T = this.e.terrain, rad = h.pen ? (h.id === "deer" || h.id === "furs" || h.id === "ivory" ? 0.3 : 0.44) : 0.68;
+    const k = HERDS[h.id];
     if (k.sea === "whale") return this.whales(h, dt, now, level);
     if (k.sea !== "school") part(h.m);
     h.m.forEach((b, i) => {
@@ -120,33 +130,71 @@ export class Wild {
         if (sp > 0.02) { const dy = wrap(Math.atan2(-dz, dx) + Math.PI / 2 - b.yaw); b.yaw += dy * Math.min(1, dt * 6); } b.ph += dt * sp * 160; b.pace += ((sp > 0.02 ? 1 : 0) - b.pace) * Math.min(1, dt * 10);
         const q = Math.hypot(b.x - h.x - sx, b.z - h.z - sz) / (r * 1.15); this.put(b.kind, level, false, b.x, 0.005 + 0.036 * Math.sqrt(Math.max(0, 1 - q * q)), b.z, b.yaw, 0, 0, b.s, b.ph, b.pace, 0, 0); return;
       }
-      // Graze a while, stroll a few steps, look up now and then.
-      if (now > b.till) {
-        b.rest = !b.rest || Math.random() < 0.4;
-        if (b.rest) b.till = now + rnd(3, 9); else { [b.tx, b.tz] = this.clear(h, b, () => { const a = Math.atan2(b.z - h.z, b.x - h.x) + rnd(-1.1, 1.1), r = rnd(0.26, 1) * rad; return [h.x + Math.cos(a) * r, h.z + Math.sin(a) * r]; }); b.till = now + 9; }
-      }
-      const dx = b.tx - b.x, dz = b.tz - b.z, far = Math.hypot(dx, dz); if (!b.rest && far < 0.04) { b.rest = true; b.till = now + rnd(3, 9); }
-      let sp = b.rest ? 0 : k.v * (b.s / k.s) ** 0.5;
-      // Nobody walks through a barn: step round it, and only choose places that can be reached in the open.
-      const solid = h.pen ? FIXED.get(h.t) : undefined;
-      if (solid) for (const [x, z, r] of solid) { const ox = b.x - h.x - x, oz = b.z - h.z - z, q = Math.hypot(ox, oz) || 1e-3, room = r + 0.13 * b.s - q; if (room > 0) { b.x += (ox / q) * room * Math.min(1, dt * 5); b.z += (oz / q) * room * Math.min(1, dt * 5); } }
-      if (sp && solid && barred(solid, b.x - h.x, b.z - h.z, b.tx - h.x, b.tz - h.z)) { sp = 0; b.rest = true; b.till = now + rnd(0.5, 2); }
-      // Somebody in the way: stop and graze, then choose another path.
-      const way = Math.atan2(-dz, dx); let hold = 1;
-      if (sp && this.blocked(h, b, way)) { sp = 0; b.rest = true; b.till = now + rnd(1, 3.5); } else if (sp && this.blocked(h, b, b.yaw)) hold = 0.02;
-      if (T.at(b.x, b.z) < 0.03) { b.tx = h.x; b.tz = h.z; b.rest = false; b.till = now + 5; }
-      if (sp) { const dy = wrap(way - b.yaw); b.yaw += Math.sign(dy) * Math.min(Math.abs(dy), dt * 1.8); sp *= hold * Math.max(0.15, Math.cos(dy)); b.x += Math.cos(b.yaw) * sp * dt; b.z -= Math.sin(b.yaw) * sp * dt; }
-      b.pace += ((sp > 0.01 ? 0.8 : 0) - b.pace) * Math.min(1, dt * 4); const was = b.ph; b.ph += ((sp * dt) / (0.3 * b.s * Math.max(0.3, b.pace))) * TAU;
-      if (sp > 0.01) for (const [at, side, ahead] of [[0, 1, -0.11], [0.25, 1, 0.13], [0.5, -1, -0.11], [0.75, -1, 0.13]]) if (Math.floor(was / TAU + at) !== Math.floor(b.ph / TAU + at)) { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), x = (ahead + 0.08) * b.s, z = side * 0.034 * b.s; this.e.tread("hoof", b.x + x * c + z * s, b.z - x * s + z * c, b.yaw, { len: 0.024 * b.s, wid: 0.021 * b.s, life: 1 }); }
-      const eat = b.rest && Math.sin(now * 0.31 + b.seed * 40) > -0.45 ? 1 : 0; b.low += (eat - b.low) * Math.min(1, dt * 1.6);
-      const q = 0.1 * b.s, c = Math.cos(b.yaw), s = Math.sin(b.yaw), pitch = Math.atan2(T.at(b.x + c * q, b.z - s * q) - T.at(b.x - c * q, b.z + s * q), 2 * q);
-      this.put(b.kind, level, false, b.x, T.at(b.x, b.z) - 0.004, b.z, b.yaw, pitch * 0.8, 0, b.s, b.ph, b.pace, 0, b.low);
     });
+    if (!k.sea) this.graze(h, dt, now, level);
+  }
+  /** Land animals. The herd decides together where to go; each one steers there by itself, giving way to the others, to trees, barns, people and the shore. */
+  private graze(h: Herd, dt: number, now: number, level: Level) {
+    const k = HERDS[h.id], w = WAYS[h.id], T = this.e.terrain, rad = h.pen ? (h.id === "deer" || h.id === "furs" || h.id === "ivory" ? 0.34 : 0.5) : 0.7, solid = FIXED.get(h.t) ?? [], step_ = Math.min(dt, 0.05);
+    const wall = h.manned && !h.pen ? [...solid, [0, 0, 0.34] as [number, number, number]] : solid;
+    /** Room for a gallop: a dry ring with nothing standing on it. */
+    const open = () => { for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, x = Math.cos(a) * 0.52, z = Math.sin(a) * 0.52; if (T.at(h.x + x, h.z + z) < 0.09 || wall.some(([u, v, r]) => Math.hypot(u - x, v - z) < r + 0.1)) return false; } return !h.pen; };
+    if (h.dash < 0) { if (open()) h.dash = now + rnd(2.5, 4); else { h.dash = 0; h.next = 0; } } // startled
+    if (now > h.next) {
+      h.next = now + rnd(16, 34);
+      if (w.run > 0.45 && Math.random() < 0.3 && open()) { h.dash = now + rnd(4, 7); h.spin = Math.random() < 0.5 ? -1 : 1; h.round = Math.atan2(h.m[0].z - h.z, h.m[0].x - h.x); }
+      else { // fresh grass a little further on
+        const a = Math.random() * TAU, q = rnd(0, 0.24) * (h.pen ? 0.5 : 1), cx = h.x + Math.cos(a) * q, cz = h.z + Math.sin(a) * q;
+        for (const b of h.m) if (Math.random() < 0.75) { [b.tx, b.tz] = this.clear(h, b, () => { const c = Math.random() * TAU, r = Math.sqrt(Math.random()) * rad * 0.8; return [cx + Math.cos(c) * r, cz + Math.sin(c) * r]; }, wall); b.mood = b.mood === "lie" && Math.random() < 0.7 ? "lie" : "walk"; b.till = now + rnd(9, 14); b.hop = now + rnd(0, 3.5); }
+      }
+    }
+    const dash = now < h.dash; if (dash) h.round += (h.spin * w.run * 0.9 * dt) / 0.52;
+    for (const [i, b] of h.m.entries()) {
+      const S = SHAPES[b.kind], half = S[2] * b.s;
+      if (dash && b.mood !== "run") { b.mood = "run"; b.till = h.dash + rnd(0, 0.7); } else if (!dash && b.mood === "run" && now > b.till) { b.mood = "stand"; b.till = now + rnd(2, 5); }
+      if (b.mood === "run" && dash) { const a = h.round - h.spin * i * (TAU / Math.max(6, h.m.length + 1)), r = 0.52 + 0.05 * Math.sin(i * 2.4); b.tx = h.x + Math.cos(a) * r; b.tz = h.z + Math.sin(a) * r; }
+      if (now > b.till && b.mood !== "run") {
+        const q = Math.random(), was = b.mood;
+        if (q < 0.2 && was !== "walk") { const a = b.yaw + rnd(-0.7, 0.7), d = rnd(0.09, 0.16); b.tx = b.x + Math.cos(a) * d; b.tz = b.z - Math.sin(a) * d; b.mood = "walk"; b.till = now + 4; b.hop = 0; if (Math.hypot(b.tx - h.x, b.tz - h.z) > rad) b.mood = "graze"; }
+        else if (q < 0.32 && w.lie && was !== "walk") { b.mood = "lie"; b.till = now + rnd(14, 30); }
+        else if (q < 0.55) { b.mood = "stand"; b.till = now + rnd(2.5, 6); }
+        else { b.mood = "graze"; b.till = now + rnd(5, 12); }
+      }
+      // Where it wants to go, and everything that pushes it aside.
+      let wx = 0, wz = 0, want = 0; const dx = b.tx - b.x, dz = b.tz - b.z, far = Math.hypot(dx, dz) || 1e-6, up = b.down < 0.02;
+      if (b.mood === "walk" && now > b.hop && up) { if (far < 0.035) { b.mood = Math.random() < 0.75 ? "graze" : "stand"; b.till = now + rnd(4, 11); } else { wx = dx / far; wz = dz / far; want = k.v * Math.min(1, 0.35 + far * 6) * (0.9 + 0.2 * b.seed); } }
+      else if (b.mood === "run" && up) { wx = dx / far; wz = dz / far; want = w.run * (0.75 + 0.35 * Math.min(1, far * 2.5)) * (0.94 + 0.12 * b.seed); }
+      const berth = want > k.v * 1.3 ? 0.13 : want ? 0.075 : 0.018; let px = 0, pz = 0;
+      for (const o of h.m) if (o !== b) { const [gap, nx, nz] = space(b, o); if (gap < berth) { const f = Math.min(1.6, ((berth - gap) / berth) * 1.25); px += nx * f; pz += nz * f; } }
+      for (const [x, z, r] of wall) { const ox = b.x - h.x - x, oz = b.z - h.z - z, q = Math.hypot(ox, oz) || 1e-3, gap = q - r - half - 0.03; if (gap < 0.11) { const f = Math.min(2, ((0.11 - gap) / 0.11) * 1.3), nx = ox / q, nz = oz / q, side = Math.sign(nx * wz - nz * wx) || 1; px += nx * f + (want ? nz * side * -f * 0.9 : 0); pz += nz * f + (want ? nx * side * f * 0.9 : 0); } }
+      const cx = b.x - h.x, cz = b.z - h.z, out = Math.hypot(cx, cz); if (out > rad) { px -= (cx / out) * (out - rad) * 9; pz -= (cz / out) * (out - rad) * 9; }
+      const c0 = Math.cos(b.yaw), s0 = -Math.sin(b.yaw); if (T.at(b.x + c0 * 0.2, b.z + s0 * 0.2) < 0.06) { px -= (cx / (out || 1)) * 1.6; pz -= (cz / (out || 1)) * 1.6; }
+      const push = Math.hypot(px, pz); if (!want && push > 0.25 && up) { want = k.v * 0.7; b.mood = b.mood === "lie" ? "stand" : b.mood; } // somebody leans on it: it takes a step
+      const vx = wx + px, vz = wz + pz, free = Math.hypot(vx, vz); let dy = 0;
+      if (want && free > 0.05) { dy = wrap(Math.atan2(-vz, vx) - b.yaw); if (free < 0.45 && wx * px + wz * pz < 0) want *= 0.25; want *= Math.max(0.12, Math.cos(Math.min(1.5, Math.abs(dy)))); } else want = 0;
+      // Heavy bodies start slowly, stop slowly and swing round on a curve.
+      const fast = b.mood === "run" ? 1.5 : 1, spin = want ? Math.max(-w.turn * fast, Math.min(w.turn * fast, dy * 2.6)) : 0;
+      b.turn += (spin - b.turn) * Math.min(1, dt * 5); b.v += Math.max(-0.7 * step_, Math.min((b.mood === "run" ? 0.75 : 0.28) * step_, want - b.v)); if (b.v < 0.002 && !want) b.v = 0;
+      b.yaw += b.turn * step_; b.x += Math.cos(b.yaw) * b.v * step_; b.z -= Math.sin(b.yaw) * b.v * step_;
+      // Feet cover exactly the ground the body does (the same sums as in limb, shade.ts), and step on the spot in a tight turn.
+      const pacing = Math.max(b.v, Math.abs(b.turn) * 0.05 * b.s), gait = pacing < 0.004 ? 0 : pacing <= k.v * 1.25 ? Math.min(1, 0.45 + (0.55 * pacing) / k.v) : 1 + Math.min(1, (pacing - k.v * 1.25) / (w.run - k.v * 1.25));
+      b.pace += (gait - b.pace) * Math.min(1, dt * 4.5);
+      const go = Math.min(b.pace, 1), run = Math.max(0, Math.min(1, b.pace - 1)), hold = 0.64 - 0.34 * run, e = Math.min(1, go / 0.25), arc = Math.min((0.357 + 0.536 * run) * 0.5 * hold * Math.max(0.3, go) * e * e * (3 - 2 * e), w.hip * 0.62), was = b.ph;
+      if (arc > 0.004) b.ph += Math.min(0.12, (pacing * step_) / (((2 * arc) / hold) * b.s)) * TAU;
+      if (pacing > 0.01) for (const [at, side, ahead] of [[0, 1, -0.11], [0.25, 1, 0.13], [0.5, -1, -0.11], [0.75, -1, 0.13]]) if (Math.floor(was / TAU + at) !== Math.floor(b.ph / TAU + at)) { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), x = (ahead + 0.08) * b.s, z = side * 0.034 * b.s; this.e.tread("hoof", b.x + x * c + z * s, b.z - x * s + z * c, b.yaw, { len: 0.024 * b.s, wid: 0.021 * b.s, life: 1 }); if (run > 0.6 && ahead < 0 && Math.random() < 0.35) this.e.puff("dust", b.x + x * c, b.z - x * s, { y: 0.01, k: 0.3, n: 1 }); }
+      // Head down to eat, up and round to look; the neck goes first into every turn.
+      const still = !want && b.v < 0.02, eat = b.mood === "graze" && Math.sin(now * 0.31 + b.seed * 40) > -0.6 ? 1 : 0; b.low += (eat * (still ? 1 : 0.8) * (1 - run) - b.low) * Math.min(1, dt * 1.5);
+      if (Math.sin(now * (0.5 + 0.3 * b.seed) + b.seed * 50) > 0.985) b.gaze = rnd(-0.85, 0.85); const turnTo = still ? (b.mood === "stand" || b.mood === "lie" ? b.gaze : b.gaze * 0.35) : Math.max(-0.7, Math.min(0.7, dy * 0.7)); b.look += (turnTo - b.look) * Math.min(1, dt * 2.6);
+      const curve = Math.max(-2.4, Math.min(2.4, b.turn / Math.max(0.16, b.v * 2))) * 0.85 + b.look * (still ? 0.35 : 0); b.bend += (curve - b.bend) * Math.min(1, dt * 4);
+      const sink = b.mood === "lie" && still ? w.lie : 0; b.down += Math.max(-0.085 * step_, Math.min(0.055 * step_, sink - b.down));
+      const q = 0.1 * b.s, c = Math.cos(b.yaw), s = Math.sin(b.yaw), pitch = Math.atan2(T.at(b.x + c * q, b.z - s * q) - T.at(b.x - c * q, b.z + s * q), 2 * q), lean = Math.max(-0.22, Math.min(0.22, b.turn * b.v * 0.28));
+      this.put(b.kind, level, false, b.x, T.at(b.x, b.z) - 0.004, b.z, b.yaw, pitch * 0.8, lean, b.s, b.ph, b.pace, 0, b.low, b.bend, b.look, b.down, b.seed * 60);
+    }
   }
   /** Of a few places to go, the one with the most room around it. */
-  private clear(h: Herd, b: Beast, pick: () => [number, number]): [number, number] {
+  private clear(h: Herd, b: Beast, pick: () => [number, number], wall?: [number, number, number][]): [number, number] {
     let best = pick(), room = -1;
-    for (let n = 0; n < 8; n++) { const p = n ? pick() : best; let q = barred(h.pen && !HERDS[h.id].sea ? FIXED.get(h.t) : undefined, b.x - h.x, b.z - h.z, p[0] - h.x, p[1] - h.z, 0.08) ? 0 : 9; for (const o of h.m) if (o !== b) q = Math.min(q, Math.hypot(p[0] - o.x, p[1] - o.z), Math.hypot(p[0] - o.tx, p[1] - o.tz)); if (q > room) { room = q; best = p; } }
+    for (let n = 0; n < 8; n++) { const p = n ? pick() : best; let q = wall?.some(([x, z, r]) => Math.hypot(p[0] - h.x - x, p[1] - h.z - z) < r + 0.14) || (wall && this.e.terrain.at(p[0], p[1]) < 0.09) ? 0 : barred(wall, b.x - h.x, b.z - h.z, p[0] - h.x, p[1] - h.z, 0.05) ? 0.05 : 9; for (const o of h.m) if (o !== b) q = Math.min(q, Math.hypot(p[0] - o.x, p[1] - o.z), Math.hypot(p[0] - o.tx, p[1] - o.tz)); if (q > room) { room = q; best = p; } }
     return best;
   }
   /** Whether somebody stands right in front on the way along `yaw`. */

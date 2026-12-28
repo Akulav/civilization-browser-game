@@ -4,7 +4,13 @@
 law_cooldown = 5
 crisis_from = 14
 crisis_turns = 4
-crisis_gap = 20
+crisis_gap = 30
+# Something in the world (hunger, cold, war, disaster) may break in after this many turns.
+urgent_gap = 13
+# Nothing comes twice in a match unless it says `again`.
+fresh_only = true
+# Prices and gains grow with every era by this many per cent.
+era_pct = 45
 
 [[charter]]
 id = "justice"
@@ -173,6 +179,7 @@ law = [
 
 [[crisis]]
 id = "refugees"
+scene = "road"
 name = "The Column on the Road"
 desc = "Four hundred people are walking toward the city with everything they own. Their valley is gone. They have seen your smoke and taken it for a promise."
 icon = "early_empire"
@@ -180,25 +187,29 @@ weight = 10
 era = [0, 4]
 silence = 1
 choice = [
-  { name = "Open the granaries", result = "They sleep in the market hall. By spring they have opinions about the bread.", effects = [{ kind = "city_growth", amount = 1 }], modifiers = [{ stat = "food", pct = -8 }], turns = 8, appeal = { loyalty = 4, expansion = 3 } },
-  { name = "Close the gate", result = "In the morning there are fewer of them. Nobody asks where the others went.", grim = true, modifiers = [{ stat = "loyalty", add = -2 }, { stat = "happiness", add = -1 }], turns = 12, appeal = { aggression = 3 } },
+  { name = "Open the granaries", result = "They sleep in the market hall. By spring they have opinions about the bread.", effects = [{ kind = "city_growth", amount = 1 }], modifiers = [{ stat = "food", pct = -13 }], turns = 12, appeal = { loyalty = 4, expansion = 3 } },
+  { name = "Close the gate", result = "In the morning there are fewer of them. Nobody asks where the others went.", grim = true, modifiers = [{ stat = "loyalty", add = -3 }, { stat = "happiness", add = -2 }], turns = 18, appeal = { aggression = 3 } },
   { name = "Work for shelter", result = "They build the road they came on. It is a good road.", grim = true, effects = [{ kind = "gain_production", amount = 60 }], then = "road_builders", after = 12, appeal = { gold = 3, military = 2 } },
 ]
 
 [[crisis]]
 id = "road_builders"
+scene = "road"
 name = "The Road Builders"
 desc = "The people you took in for their labour have finished the road. They have sent one old woman to ask what they are now."
 icon = "the_wheel"
 weight = 0
 silence = 1
 choice = [
-  { name = "Citizens", result = "She nods, as if she had known, and goes to tell them. The singing lasts until dawn.", modifiers = [{ stat = "happiness", add = 1 }], scar = "The Road Builders", turns = 0, gold = 60, appeal = { loyalty = 5, culture = 3 } },
-  { name = "Builders of roads", result = "There is always another road. There is always another old woman.", grim = true, modifiers = [{ stat = "production", pct = 5 }, { stat = "loyalty", add = -1 }], scar = "The Unfree Roads", turns = 0, appeal = { gold = 3, aggression = 3 } },
+  { name = "Citizens", result = "She nods, as if she had known, and goes to tell them. The singing lasts until dawn.", modifiers = [{ stat = "happiness", add = 2 }], scar = "The Road Builders", turns = 0, gold = 60, appeal = { loyalty = 5, culture = 3 } },
+  { name = "Builders of roads", result = "There is always another road. There is always another old woman.", grim = true, modifiers = [{ stat = "production", pct = 8 }, { stat = "loyalty", add = -2 }], scar = "The Unfree Roads", turns = 0, appeal = { gold = 3, aggression = 3 } },
 ]
 
 [[crisis]]
 id = "hungry_winter"
+scene = "famine"
+gravity = 1
+urgent = true
 name = "The Hungry Winter"
 desc = "The stores were counted twice. The clerk who counted them has been crying."
 icon = "agriculture"
@@ -206,13 +217,16 @@ weight = 26
 test = "starving"
 silence = 2
 choice = [
-  { name = "Buy grain at any price", result = "The merchants have never been so sorry, or so rich.", gold = 90, modifiers = [{ stat = "food", add = 3, when = ["capital"] }], turns = 10, appeal = { gold = 2, loyalty = 3 } },
-  { name = "Half rations for everyone", result = "The palace eats what the street eats. People notice. People are still hungry.", modifiers = [{ stat = "food", pct = 10 }, { stat = "happiness", add = -2 }], turns = 8, vow = { text = "No city will go hungry.", test = "fed", amount = 0, turns = 10, kept = [{ kind = "gain_influence", amount = 20 }], kept_mods = [{ stat = "loyalty", add = 2 }], broken_mods = [{ stat = "loyalty", add = -3 }, { stat = "happiness", add = -1 }], echo = 15 }, appeal = { loyalty = 3, culture = 2 } },
-  { name = "Feed those who work", result = "The old ones stop coming to the queue. They say they are not hungry.", grim = true, modifiers = [{ stat = "production", pct = 6 }, { stat = "loyalty", add = -2 }], turns = 20, scar = "Those Who Were Not Hungry", appeal = { military = 3, aggression = 2 } },
+  { name = "Buy grain at any price", result = "The merchants have never been so sorry, or so rich.", gold = 90, modifiers = [{ stat = "food", add = 3, when = ["capital"] }], turns = 15, appeal = { gold = 2, loyalty = 3 } },
+  { name = "Half rations for everyone", result = "The palace eats what the street eats. People notice. People are still hungry.", modifiers = [{ stat = "food", pct = 16 }, { stat = "happiness", add = -3 }], turns = 12, vow = { text = "No city will go hungry.", test = "fed", amount = 0, turns = 15, kept = [{ kind = "gain_influence", amount = 20 }], kept_mods = [{ stat = "loyalty", add = 3 }], broken_mods = [{ stat = "loyalty", add = -5 }, { stat = "happiness", add = -2 }], echo = 15 }, appeal = { loyalty = 3, culture = 2 } },
+  { name = "Feed those who work", result = "The old ones stop coming to the queue. They say they are not hungry.", grim = true, modifiers = [{ stat = "production", pct = 10 }, { stat = "loyalty", add = -3 }], turns = 30, scar = "Those Who Were Not Hungry", appeal = { military = 3, aggression = 2 } },
 ]
 
 [[crisis]]
 id = "deep_frost"
+scene = "snow"
+gravity = 1
+urgent = true
 name = "The Deep Frost"
 desc = "The river has frozen to the bed. The great furnace needs wood, and the nearest wood is in people's houses."
 icon = "masonry"
@@ -220,13 +234,15 @@ weight = 16
 test = "winter"
 silence = 1
 choice = [
-  { name = "Burn the palace panelling", result = "Three hundred years of carved oak. It smells wonderful. Nobody will forget who gave it.", influence = 15, modifiers = [{ stat = "loyalty", add = 2 }, { stat = "happiness", add = 1 }], turns = 14, appeal = { loyalty = 4, culture = 1 } },
-  { name = "Everyone in the great hall", result = "It is loud, and it stinks, and by the thaw two couples are engaged.", modifiers = [{ stat = "production", pct = -10 }, { stat = "culture", pct = 8 }], turns = 7, appeal = { culture = 4 } },
-  { name = "Keep the forges lit, not the homes", result = "The work does not stop. In spring the ground is soft enough to count.", grim = true, effects = [{ kind = "gain_production", amount = 90 }], modifiers = [{ stat = "happiness", add = -2 }], turns = 12, appeal = { military = 4, gold = 2 } },
+  { name = "Burn the palace panelling", result = "Three hundred years of carved oak. It smells wonderful. Nobody will forget who gave it.", influence = 15, modifiers = [{ stat = "loyalty", add = 3 }, { stat = "happiness", add = 2 }], turns = 21, appeal = { loyalty = 4, culture = 1 } },
+  { name = "Everyone in the great hall", result = "It is loud, and it stinks, and by the thaw two couples are engaged.", modifiers = [{ stat = "production", pct = -16 }, { stat = "culture", pct = 13 }], turns = 10, appeal = { culture = 4 } },
+  { name = "Keep the forges lit, not the homes", result = "The work does not stop. In spring the ground is soft enough to count.", grim = true, effects = [{ kind = "gain_production", amount = 90 }], modifiers = [{ stat = "happiness", add = -3 }], turns = 18, appeal = { military = 4, gold = 2 } },
 ]
 
 [[crisis]]
 id = "the_strike"
+scene = "street"
+urgent = true
 name = "The Silent Yards"
 desc = "Not one hammer this morning. They are sitting on their tools, very politely, and they have a list."
 icon = "craftsmanship"
@@ -235,25 +251,30 @@ test = "unhappy"
 amount = 1
 silence = 0
 choice = [
-  { name = "Wait them out", result = "It takes nine days. It costs everyone something.", modifiers = [{ stat = "production", pct = -12 }], turns = 7, appeal = { gold = 2 } },
-  { name = "Sign the list", result = "They read it back to you, to be sure. Then the hammers start, slightly out of time.", gold = 70, modifiers = [{ stat = "happiness", add = 2 }], turns = 18, vow = { text = "Every city will be content.", test = "happy", amount = 0, turns = 14, kept_mods = [{ stat = "production", pct = 5 }], broken_mods = [{ stat = "production", pct = -8 }, { stat = "loyalty", add = -2 }], echo = 15 }, appeal = { loyalty = 5 } },
-  { name = "Send in the guard", result = "The yards are working by noon. The list is still there, nailed up, with one more line on it.", grim = true, modifiers = [{ stat = "production", pct = 6 }, { stat = "loyalty", add = -3 }], turns = 14, then = "the_line_on_the_list", after = 15, appeal = { aggression = 5, military = 3 } },
+  { name = "Wait them out", result = "It takes nine days. It costs everyone something.", modifiers = [{ stat = "production", pct = -19 }], turns = 10, appeal = { gold = 2 } },
+  { name = "Sign the list", result = "They read it back to you, to be sure. Then the hammers start, slightly out of time.", gold = 70, modifiers = [{ stat = "happiness", add = 3 }], turns = 27, vow = { text = "Every city will be content.", test = "happy", amount = 0, turns = 21, kept_mods = [{ stat = "production", pct = 8 }], broken_mods = [{ stat = "production", pct = -13 }, { stat = "loyalty", add = -3 }], echo = 15 }, appeal = { loyalty = 5 } },
+  { name = "Send in the guard", result = "The yards are working by noon. The list is still there, nailed up, with one more line on it.", grim = true, modifiers = [{ stat = "production", pct = 10 }, { stat = "loyalty", add = -5 }], turns = 21, then = "the_line_on_the_list", after = 15, appeal = { aggression = 5, military = 3 } },
 ]
 
 [[crisis]]
 id = "the_line_on_the_list"
+scene = "grave"
+gravity = 1
 name = "One More Line"
 desc = "The names of the dead have been read aloud in the yards every morning since. Today the guard took off their helmets."
 icon = "code_of_laws"
 weight = 0
 silence = 1
 choice = [
-  { name = "Go down and read them yourself", result = "Your voice breaks on the fourth. It is the first true thing they have heard from this balcony.", influence = 20, modifiers = [{ stat = "loyalty", add = 2 }], scar = "The Names Read Aloud", turns = 0, appeal = { loyalty = 5, culture = 3 } },
-  { name = "Replace the guard", result = "The new ones do not take off their helmets. They do not take off anything.", grim = true, modifiers = [{ stat = "combat", add = 1 }, { stat = "happiness", add = -1 }], scar = "The Iron Guard", turns = 0, appeal = { aggression = 5, military = 4 } },
+  { name = "Go down and read them yourself", result = "Your voice breaks on the fourth. It is the first true thing they have heard from this balcony.", influence = 20, modifiers = [{ stat = "loyalty", add = 3 }], scar = "The Names Read Aloud", turns = 0, appeal = { loyalty = 5, culture = 3 } },
+  { name = "Replace the guard", result = "The new ones do not take off their helmets. They do not take off anything.", grim = true, modifiers = [{ stat = "combat", add = 1 }, { stat = "happiness", add = -2 }], scar = "The Iron Guard", turns = 0, appeal = { aggression = 5, military = 4 } },
 ]
 
 [[crisis]]
 id = "war_weary"
+scene = "crowd"
+gravity = 1
+urgent = true
 name = "The Mothers at the Gate"
 desc = "They have brought nothing. No banners, no stones. They stand in the snow of their own breath and look at the windows."
 icon = "military_tradition"
@@ -262,13 +283,16 @@ test = "weary"
 amount = 25
 silence = 1
 choice = [
-  { name = "Promise peace", result = "You give them a date. They write it down.", weariness = -12, vow = { text = "There will be peace.", test = "peace", turns = 10, kept = [{ kind = "gain_influence", amount = 30 }], kept_mods = [{ stat = "happiness", add = 2 }], broken_mods = [{ stat = "happiness", add = -2 }, { stat = "loyalty", add = -3 }], echo = 20 }, appeal = { culture = 4, science = 3, loyalty = 2 } },
-  { name = "Tell them it is nearly won", result = "They have heard it before. Some of them have heard it from you.", modifiers = [{ stat = "loyalty", add = -1 }], turns = 10, appeal = { military = 2 } },
-  { name = "Clear the square", result = "The square is clear. It has never been so quiet.", grim = true, weariness = -25, modifiers = [{ stat = "loyalty", add = -2 }, { stat = "culture", pct = -5 }], scar = "The Cleared Square", turns = 0, appeal = { aggression = 5 } },
+  { name = "Promise peace", result = "You give them a date. They write it down.", weariness = -12, vow = { text = "There will be peace.", test = "peace", turns = 15, kept = [{ kind = "gain_influence", amount = 30 }], kept_mods = [{ stat = "happiness", add = 3 }], broken_mods = [{ stat = "happiness", add = -3 }, { stat = "loyalty", add = -5 }], echo = 20 }, appeal = { culture = 4, science = 3, loyalty = 2 } },
+  { name = "Tell them it is nearly won", result = "They have heard it before. Some of them have heard it from you.", modifiers = [{ stat = "loyalty", add = -2 }], turns = 15, appeal = { military = 2 } },
+  { name = "Clear the square", result = "The square is clear. It has never been so quiet.", grim = true, weariness = -25, modifiers = [{ stat = "loyalty", add = -3 }, { stat = "culture", pct = -8 }], scar = "The Cleared Square", turns = 0, appeal = { aggression = 5 } },
 ]
 
 [[crisis]]
 id = "occupied_city"
+scene = "street"
+gravity = 1
+urgent = true
 name = "A City That Is Not Yours"
 desc = "The governor writes that the streets are calm. In the margin, in another hand: they turn their backs when we pass."
 icon = "castles"
@@ -276,13 +300,16 @@ weight = 26
 test = "occupier"
 silence = 2
 choice = [
-  { name = "Let them keep their mayor", result = "He is insufferable. The trams run.", influence = 15, effects = [{ kind = "gain_culture", amount = 30 }], modifiers = [{ stat = "loyalty", add = 2 }], turns = 20, appeal = { loyalty = 4, culture = 3 } },
-  { name = "Move our own people in", result = "New names on the doors. The old ones are still under the paint.", grim = true, effects = [{ kind = "city_growth", amount = 1 }], modifiers = [{ stat = "happiness", add = -1 }, { stat = "grievance", pct = 15 }], scar = "Names Under the Paint", turns = 0, appeal = { expansion = 5, aggression = 3 } },
-  { name = "Double the patrols", result = "Calm, writes the governor. Calm.", modifiers = [{ stat = "gold", pct = -6 }, { stat = "loyalty", add = 1 }], turns = 12, appeal = { military = 3 } },
+  { name = "Let them keep their mayor", result = "He is insufferable. The trams run.", influence = 15, effects = [{ kind = "gain_culture", amount = 30 }], modifiers = [{ stat = "loyalty", add = 3 }], turns = 30, appeal = { loyalty = 4, culture = 3 } },
+  { name = "Move our own people in", result = "New names on the doors. The old ones are still under the paint.", grim = true, effects = [{ kind = "city_growth", amount = 1 }], modifiers = [{ stat = "happiness", add = -2 }, { stat = "grievance", pct = 24 }], scar = "Names Under the Paint", turns = 0, appeal = { expansion = 5, aggression = 3 } },
+  { name = "Double the patrols", result = "Calm, writes the governor. Calm.", modifiers = [{ stat = "gold", pct = -10 }, { stat = "loyalty", add = 2 }], turns = 18, appeal = { military = 3 } },
 ]
 
 [[crisis]]
 id = "lost_city"
+scene = "court"
+gravity = 1
+urgent = true
 name = "The Empty Chair"
 desc = "At the council table there is a chair for every city. One has been empty since the walls fell. Nobody has moved it."
 icon = "masonry"
@@ -291,12 +318,14 @@ test = "lost_city"
 once = true
 silence = 1
 choice = [
-  { name = "Swear to bring them home", result = "The whole table stands. It is a fine moment. It is also a debt.", modifiers = [{ stat = "combat", add = 2 }], turns = 20, vow = { text = "Our lost city will be ours again.", test = "retake", amount = 1, turns = 22, kept = [{ kind = "gain_culture", amount = 120 }, { kind = "gain_influence", amount = 40 }], kept_mods = [{ stat = "loyalty", add = 3 }, { stat = "happiness", add = 2 }], broken_mods = [{ stat = "loyalty", add = -3 }, { stat = "happiness", add = -2 }], echo = 20 }, appeal = { aggression = 5, military = 4 } },
-  { name = "Take the chair away", result = "Someone keeps putting it back.", modifiers = [{ stat = "culture", pct = 5 }, { stat = "happiness", add = -1 }], turns = 20, appeal = { science = 3, gold = 3 } },
+  { name = "Swear to bring them home", result = "The whole table stands. It is a fine moment. It is also a debt.", modifiers = [{ stat = "combat", add = 2 }], turns = 30, vow = { text = "Our lost city will be ours again.", test = "retake", amount = 1, turns = 33, kept = [{ kind = "gain_culture", amount = 120 }, { kind = "gain_influence", amount = 40 }], kept_mods = [{ stat = "loyalty", add = 5 }, { stat = "happiness", add = 3 }], broken_mods = [{ stat = "loyalty", add = -5 }, { stat = "happiness", add = -3 }], echo = 20 }, appeal = { aggression = 5, military = 4 } },
+  { name = "Take the chair away", result = "Someone keeps putting it back.", modifiers = [{ stat = "culture", pct = 8 }, { stat = "happiness", add = -2 }], turns = 30, appeal = { science = 3, gold = 3 } },
 ]
 
 [[crisis]]
 id = "empty_treasury"
+scene = "court"
+urgent = true
 name = "The Echo in the Vault"
 desc = "The treasurer asks you to come down in person. He has lit all the lamps so that you can see how much of it is floor."
 icon = "currency"
@@ -306,26 +335,28 @@ amount = 15
 silence = 1
 from_turn = 30
 choice = [
-  { name = "Borrow from the merchant houses", result = "They are delighted. They have brought their own pens.", effects = [{ kind = "gain_gold", amount = 160 }], modifiers = [{ stat = "gold", pct = -10 }], turns = 22, then = "the_creditors", after = 18, appeal = { gold = 4 } },
-  { name = "Tax the poor", result = "There are so many of them. It adds up.", grim = true, effects = [{ kind = "gain_gold", amount = 90 }], modifiers = [{ stat = "happiness", add = -2 }], turns = 12, appeal = { aggression = 3 } },
-  { name = "Sell the crown jewels", result = "You feel lighter. The next envoy looks at your head a moment too long.", influence = 20, effects = [{ kind = "gain_gold", amount = 130 }], modifiers = [{ stat = "happiness", add = 1 }], turns = 10, appeal = { loyalty = 4 } },
+  { name = "Borrow from the merchant houses", result = "They are delighted. They have brought their own pens.", effects = [{ kind = "gain_gold", amount = 160 }], modifiers = [{ stat = "gold", pct = -16 }], turns = 33, then = "the_creditors", after = 18, appeal = { gold = 4 } },
+  { name = "Tax the poor", result = "There are so many of them. It adds up.", grim = true, effects = [{ kind = "gain_gold", amount = 90 }], modifiers = [{ stat = "happiness", add = -3 }], turns = 18, appeal = { aggression = 3 } },
+  { name = "Sell the crown jewels", result = "You feel lighter. The next envoy looks at your head a moment too long.", influence = 20, effects = [{ kind = "gain_gold", amount = 130 }], modifiers = [{ stat = "happiness", add = 2 }], turns = 15, appeal = { loyalty = 4 } },
 ]
 
 [[crisis]]
 id = "the_creditors"
+scene = "court"
 name = "The Merchant Houses Remember"
 desc = "They would never dream of rushing you. They have simply bought the building next to the palace."
 icon = "banking"
 weight = 0
 silence = 1
 choice = [
-  { name = "Pay in full", result = "The pens go back into their case with a small, disappointed click.", gold = 150, modifiers = [{ stat = "gold", pct = 5 }], scar = "Good Credit", turns = 0, appeal = { gold = 5 } },
-  { name = "Give them the harbour dues", result = "It was only ever a number in a book. Now it is a number in theirs.", modifiers = [{ stat = "gold", pct = -4 }, { stat = "trade_yield", pct = 10 }], scar = "The Harbour Dues", turns = 0, appeal = { culture = 2, science = 2 } },
-  { name = "Forget the debt. Forget the houses", result = "The building next to the palace is empty again. It takes a long time to find another lender.", grim = true, effects = [{ kind = "gain_gold", amount = 120 }], modifiers = [{ stat = "trade_yield", pct = -20 }, { stat = "loyalty", add = 1 }], scar = "The Empty Counting House", turns = 0, appeal = { aggression = 6 } },
+  { name = "Pay in full", result = "The pens go back into their case with a small, disappointed click.", gold = 150, modifiers = [{ stat = "gold", pct = 8 }], scar = "Good Credit", turns = 0, appeal = { gold = 5 } },
+  { name = "Give them the harbour dues", result = "It was only ever a number in a book. Now it is a number in theirs.", modifiers = [{ stat = "gold", pct = -6 }, { stat = "trade_yield", pct = 16 }], scar = "The Harbour Dues", turns = 0, appeal = { culture = 2, science = 2 } },
+  { name = "Forget the debt. Forget the houses", result = "The building next to the palace is empty again. It takes a long time to find another lender.", grim = true, effects = [{ kind = "gain_gold", amount = 120 }], modifiers = [{ stat = "trade_yield", pct = -32 }, { stat = "loyalty", add = 2 }], scar = "The Empty Counting House", turns = 0, appeal = { aggression = 6 } },
 ]
 
 [[crisis]]
 id = "golden_calf"
+scene = "court"
 name = "More Than Enough"
 desc = "For the first time the vault does not close. Three ministers have each explained, separately, what must obviously be done."
 icon = "economics"
@@ -334,13 +365,14 @@ test = "rich"
 amount = 500
 silence = 2
 choice = [
-  { name = "A festival nobody will forget", result = "They will also not remember all of it.", gold = 200, effects = [{ kind = "gain_culture", amount = 120 }], modifiers = [{ stat = "happiness", add = 2 }], turns = 14, appeal = { culture = 6 } },
-  { name = "A house for thinkers", result = "They ask for windows, silence and a very large blackboard.", gold = 250, modifiers = [{ stat = "science", pct = 5 }], scar = "The House of Windows", turns = 0, appeal = { science = 6 } },
-  { name = "Leave it where it is", result = "You go down sometimes, just to hear it be quiet.", modifiers = [{ stat = "gold", pct = 5 }, { stat = "happiness", add = -1 }], turns = 14, appeal = { gold = 4 } },
+  { name = "A festival nobody will forget", result = "They will also not remember all of it.", gold = 200, effects = [{ kind = "gain_culture", amount = 120 }], modifiers = [{ stat = "happiness", add = 3 }], turns = 21, appeal = { culture = 6 } },
+  { name = "A house for thinkers", result = "They ask for windows, silence and a very large blackboard.", gold = 250, modifiers = [{ stat = "science", pct = 8 }], scar = "The House of Windows", turns = 0, appeal = { science = 6 } },
+  { name = "Leave it where it is", result = "You go down sometimes, just to hear it be quiet.", modifiers = [{ stat = "gold", pct = 8 }, { stat = "happiness", add = -2 }], turns = 21, appeal = { gold = 4 } },
 ]
 
 [[crisis]]
 id = "the_heretic"
+scene = "night"
 name = "The Woman Who Measures Shadows"
 desc = "She says the world is older than the temple says, and she has the sticks to prove it. The priests have firewood."
 icon = "astronomy"
@@ -350,13 +382,14 @@ era = [1, 3]
 once = true
 silence = 1
 choice = [
-  { name = "Give her a tower", result = "The priests can see it from the altar. That is not why you put it there. It is a little bit why.", modifiers = [{ stat = "science", pct = 6 }, { stat = "loyalty", add = -1 }], scar = "The Tower of Shadows", turns = 0, appeal = { science = 6 } },
-  { name = "Let the temple decide", result = "It takes them an afternoon. The sticks burn like any other sticks.", grim = true, modifiers = [{ stat = "loyalty", add = 2 }, { stat = "science", pct = -4 }], scar = "The Burned Sticks", turns = 0, appeal = { loyalty = 5 } },
+  { name = "Give her a tower", result = "The priests can see it from the altar. That is not why you put it there. It is a little bit why.", modifiers = [{ stat = "science", pct = 10 }, { stat = "loyalty", add = -2 }], scar = "The Tower of Shadows", turns = 0, appeal = { science = 6 } },
+  { name = "Let the temple decide", result = "It takes them an afternoon. The sticks burn like any other sticks.", grim = true, modifiers = [{ stat = "loyalty", add = 3 }, { stat = "science", pct = -6 }], scar = "The Burned Sticks", turns = 0, appeal = { loyalty = 5 } },
   { name = "Send her away with a purse", result = "Years later you get a letter, with a map in it. It is a very good map.", gold = 40, effects = [{ kind = "gain_science", amount = 45 }], appeal = { gold = 3, culture = 2 } },
 ]
 
 [[crisis]]
 id = "the_twins"
+scene = "war"
 name = "Two Captains"
 desc = "Both held the pass. Both say the other ran. The army has begun to wear two colours of ribbon."
 icon = "military_tradition"
@@ -365,13 +398,15 @@ test = "at_war"
 amount = 4
 silence = 2
 choice = [
-  { name = "Honour both", result = "They embrace. Neither means it. The ribbons are quietly put away.", gold = 60, modifiers = [{ stat = "xp", pct = 15 }], turns = 20, appeal = { gold = 2, loyalty = 3 } },
-  { name = "Choose the one who tells the worse story", result = "It was the true one. The other rides out before dawn, and some go too.", modifiers = [{ stat = "combat", add = 2 }, { stat = "unit_upkeep", pct = 15 }], turns = 16, appeal = { military = 4 } },
-  { name = "Break them both", result = "Two swords, one hammer. Nobody wears ribbons any more. Nobody volunteers, either.", grim = true, modifiers = [{ stat = "unit_cost", pct = 10 }, { stat = "loyalty", add = 1 }], turns = 16, appeal = { aggression = 3 } },
+  { name = "Honour both", result = "They embrace. Neither means it. The ribbons are quietly put away.", gold = 60, modifiers = [{ stat = "xp", pct = 24 }], turns = 30, appeal = { gold = 2, loyalty = 3 } },
+  { name = "Choose the one who tells the worse story", result = "It was the true one. The other rides out before dawn, and some go too.", modifiers = [{ stat = "combat", add = 2 }, { stat = "unit_upkeep", pct = 24 }], turns = 24, appeal = { military = 4 } },
+  { name = "Break them both", result = "Two swords, one hammer. Nobody wears ribbons any more. Nobody volunteers, either.", grim = true, modifiers = [{ stat = "unit_cost", pct = 16 }, { stat = "loyalty", add = 2 }], turns = 24, appeal = { aggression = 3 } },
 ]
 
 [[crisis]]
 id = "the_plague_ship"
+scene = "sea"
+gravity = 1
 name = "The Ship with No Lights"
 desc = "It drifted in on the tide. The harbour master counted the living from a long way off, and did not need both hands."
 icon = "sailing"
@@ -379,13 +414,14 @@ weight = 9
 era = [1, 4]
 silence = 2
 choice = [
-  { name = "Send doctors", result = "Two do not come back. The rest know how it spreads.", gold = 60, effects = [{ kind = "gain_science", amount = 60 }], modifiers = [{ stat = "growth", pct = -10 }], turns = 8, appeal = { science = 5, loyalty = 2 } },
-  { name = "Tow it out and burn it", result = "It lights the whole bay. On the beach, people hold their children a little too tightly.", grim = true, modifiers = [{ stat = "loyalty", add = -1 }, { stat = "growth", pct = 5 }], turns = 14, appeal = { aggression = 4, military = 2 } },
-  { name = "Close the harbour", result = "For a season, the only thing that comes in is weather.", modifiers = [{ stat = "trade_yield", pct = -30 }], turns = 10, appeal = { culture = 2, gold = -2 } },
+  { name = "Send doctors", result = "Two do not come back. The rest know how it spreads.", gold = 60, effects = [{ kind = "gain_science", amount = 60 }], modifiers = [{ stat = "growth", pct = -16 }], turns = 12, appeal = { science = 5, loyalty = 2 } },
+  { name = "Tow it out and burn it", result = "It lights the whole bay. On the beach, people hold their children a little too tightly.", grim = true, modifiers = [{ stat = "loyalty", add = -2 }, { stat = "growth", pct = 8 }], turns = 21, appeal = { aggression = 4, military = 2 } },
+  { name = "Close the harbour", result = "For a season, the only thing that comes in is weather.", modifiers = [{ stat = "trade_yield", pct = -48 }], turns = 15, appeal = { culture = 2, gold = -2 } },
 ]
 
 [[crisis]]
 id = "the_machine"
+scene = "works"
 name = "The Machine in the Mill"
 desc = "It does the work of forty and it does not sleep. The forty are outside, and neither do they."
 icon = "industrialization"
@@ -394,13 +430,15 @@ era = [4, 5]
 once = true
 silence = 0
 choice = [
-  { name = "Let it run", result = "The cloth is cheap and perfect. The forty learn to hate the sound of it.", modifiers = [{ stat = "production", pct = 7 }, { stat = "happiness", add = -1 }], scar = "The Tireless Mill", turns = 0, appeal = { gold = 4, military = 2 } },
-  { name = "Teach the forty to build more", result = "It is slow. In ten years they own the patents.", gold = 150, modifiers = [{ stat = "science", pct = 6 }], scar = "The Forty", turns = 0, appeal = { science = 5, loyalty = 3 } },
-  { name = "Break it", result = "They cheer. Across the border, somebody buys the drawings for almost nothing.", modifiers = [{ stat = "happiness", add = 2 }, { stat = "production", pct = -5 }], scar = "The Broken Loom", turns = 0, appeal = { culture = 4 } },
+  { name = "Let it run", result = "The cloth is cheap and perfect. The forty learn to hate the sound of it.", modifiers = [{ stat = "production", pct = 11 }, { stat = "happiness", add = -2 }], scar = "The Tireless Mill", turns = 0, appeal = { gold = 4, military = 2 } },
+  { name = "Teach the forty to build more", result = "It is slow. In ten years they own the patents.", gold = 150, modifiers = [{ stat = "science", pct = 10 }], scar = "The Forty", turns = 0, appeal = { science = 5, loyalty = 3 } },
+  { name = "Break it", result = "They cheer. Across the border, somebody buys the drawings for almost nothing.", modifiers = [{ stat = "happiness", add = 3 }, { stat = "production", pct = -8 }], scar = "The Broken Loom", turns = 0, appeal = { culture = 4 } },
 ]
 
 [[crisis]]
 id = "small_graves"
+scene = "grave"
+gravity = 2
 name = "The Shift Bell"
 desc = "The inspector's report is one page long. It has eleven names and eleven ages, and he has not added them up for you."
 icon = "dynamite"
@@ -409,12 +447,13 @@ after_law = "small_hands"
 once = true
 silence = 1
 choice = [
-  { name = "Close the mines until they are safe", result = "It takes a year. The bell is recast, smaller, and hung in the school.", modifiers = [{ stat = "production", pct = -10 }], turns = 14, vow = { text = "Six new buildings, and safer ones.", test = "buildings", amount = 6, turns = 25, kept_mods = [{ stat = "loyalty", add = 3 }, { stat = "happiness", add = 1 }], broken_mods = [{ stat = "loyalty", add = -4 }], echo = 25 }, appeal = { loyalty = 5, science = 3 } },
-  { name = "File the report", result = "It goes into a drawer with the others. The drawer is getting hard to close.", grim = true, modifiers = [{ stat = "loyalty", add = -2 }], scar = "The Drawer", turns = 0, appeal = { gold = 4, aggression = 3 } },
+  { name = "Close the mines until they are safe", result = "It takes a year. The bell is recast, smaller, and hung in the school.", modifiers = [{ stat = "production", pct = -16 }], turns = 21, vow = { text = "Six new buildings, and safer ones.", test = "buildings", amount = 6, turns = 38, kept_mods = [{ stat = "loyalty", add = 5 }, { stat = "happiness", add = 2 }], broken_mods = [{ stat = "loyalty", add = -4 }], echo = 25 }, appeal = { loyalty = 5, science = 3 } },
+  { name = "File the report", result = "It goes into a drawer with the others. The drawer is getting hard to close.", grim = true, modifiers = [{ stat = "loyalty", add = -3 }], scar = "The Drawer", turns = 0, appeal = { gold = 4, aggression = 3 } },
 ]
 
 [[crisis]]
 id = "informers"
+scene = "night"
 name = "A List of Listeners"
 desc = "The bureau has two thousand names of people who hear things. One of them is your cook. One of them is your brother."
 icon = "cryptography"
@@ -423,12 +462,15 @@ after_law = "royal_seal"
 once = true
 silence = 0
 choice = [
-  { name = "Read on", result = "By midnight you know everything about everyone, and nobody at all.", grim = true, modifiers = [{ stat = "spy_defense", add = 25 }, { stat = "culture", pct = -5 }], scar = "The Two Thousand", turns = 0, appeal = { espionage = 5, aggression = 3 } },
-  { name = "Burn the list", result = "The fire takes all night. In the morning the cook has made your favourite.", modifiers = [{ stat = "happiness", add = 2 }, { stat = "spy_defense", add = -10 }], scar = "The Burned List", turns = 0, appeal = { loyalty = 4, culture = 4 } },
+  { name = "Read on", result = "By midnight you know everything about everyone, and nobody at all.", grim = true, modifiers = [{ stat = "spy_defense", add = 25 }, { stat = "culture", pct = -8 }], scar = "The Two Thousand", turns = 0, appeal = { espionage = 5, aggression = 3 } },
+  { name = "Burn the list", result = "The fire takes all night. In the morning the cook has made your favourite.", modifiers = [{ stat = "happiness", add = 3 }, { stat = "spy_defense", add = -10 }], scar = "The Burned List", turns = 0, appeal = { loyalty = 4, culture = 4 } },
 ]
 
 [[crisis]]
 id = "the_envoys"
+scene = "court"
+gravity = 1
+urgent = true
 name = "Grey Coats in the Hall"
 desc = "Six envoys from six courts, and only one letter between them. They would like you to stop. They have stopped being polite about it."
 icon = "diplomatic_service"
@@ -437,13 +479,14 @@ test = "infamous"
 amount = 60
 silence = 1
 choice = [
-  { name = "Pay what you broke", result = "They count it in front of you. All of it. Twice.", gold = 180, modifiers = [{ stat = "influence", add = 2, when = ["capital"] }], turns = 20, vow = { text = "No more war.", test = "peace", turns = 14, kept = [{ kind = "infamy", amount = -45 }], broken = [{ kind = "infamy", amount = 30 }], echo = 1 }, appeal = { gold = 3, culture = 3 } },
-  { name = "Show them out", result = "Six coats, one door, no hurry. The letter is still on the table.", modifiers = [{ stat = "trade_yield", pct = -15 }], turns = 20, appeal = { military = 3 } },
-  { name = "Send back the letter, and one glove", result = "They understand. So does everyone else.", grim = true, effects = [{ kind = "infamy", amount = 15 }], modifiers = [{ stat = "combat", add = 2 }], turns = 18, appeal = { aggression = 6 } },
+  { name = "Pay what you broke", result = "They count it in front of you. All of it. Twice.", gold = 180, modifiers = [{ stat = "influence", add = 2, when = ["capital"] }], turns = 30, vow = { text = "No more war.", test = "peace", turns = 21, kept = [{ kind = "infamy", amount = -45 }], broken = [{ kind = "infamy", amount = 30 }], echo = 1 }, appeal = { gold = 3, culture = 3 } },
+  { name = "Show them out", result = "Six coats, one door, no hurry. The letter is still on the table.", modifiers = [{ stat = "trade_yield", pct = -24 }], turns = 30, appeal = { military = 3 } },
+  { name = "Send back the letter, and one glove", result = "They understand. So does everyone else.", grim = true, effects = [{ kind = "infamy", amount = 15 }], modifiers = [{ stat = "combat", add = 2 }], turns = 27, appeal = { aggression = 6 } },
 ]
 
 [[crisis]]
 id = "the_old_forest"
+scene = "road"
 name = "The Tree with a Name"
 desc = "The road should go straight through. The tree is older than the city, and people have been married under it since before there were priests to do it."
 icon = "mining"
@@ -452,12 +495,13 @@ era = [0, 3]
 once = true
 silence = 0
 choice = [
-  { name = "Go around", result = "There is a bend in the road. Travellers ask why, and are told, and slow down.", modifiers = [{ stat = "culture", pct = 4 }], scar = "The Bend in the Road", turns = 0, appeal = { culture = 6, loyalty = 2 } },
-  { name = "Straight through", result = "Very good timber. Nobody will say which house has the door made from it.", grim = true, effects = [{ kind = "gain_production", amount = 80 }], modifiers = [{ stat = "loyalty", add = -1 }], turns = 20, appeal = { gold = 3, military = 3 } },
+  { name = "Go around", result = "There is a bend in the road. Travellers ask why, and are told, and slow down.", modifiers = [{ stat = "culture", pct = 6 }], scar = "The Bend in the Road", turns = 0, appeal = { culture = 6, loyalty = 2 } },
+  { name = "Straight through", result = "Very good timber. Nobody will say which house has the door made from it.", grim = true, effects = [{ kind = "gain_production", amount = 80 }], modifiers = [{ stat = "loyalty", add = -2 }], turns = 30, appeal = { gold = 3, military = 3 } },
 ]
 
 [[crisis]]
 id = "the_heir"
+scene = "court"
 name = "The Question of After"
 desc = "You coughed at dinner. By dessert there were three parties."
 icon = "divine_right"
@@ -466,7 +510,617 @@ era = [2, 5]
 once = true
 silence = 2
 choice = [
-  { name = "Name the clever one", result = "The others smile. The clever one notices exactly how.", modifiers = [{ stat = "science", pct = 5 }, { stat = "loyalty", add = -1 }], scar = "The Clever Heir", turns = 0, appeal = { science = 5 } },
-  { name = "Name the loved one", result = "The bells ring without being asked to.", modifiers = [{ stat = "loyalty", add = 2 }, { stat = "gold", pct = -4 }], scar = "The Loved Heir", turns = 0, appeal = { loyalty = 5, culture = 2 } },
-  { name = "Name nobody", result = "You will simply have to live for ever.", modifiers = [{ stat = "influence", pct = 10 }, { stat = "happiness", add = -1 }], turns = 25, appeal = { aggression = 4, espionage = 3 } },
+  { name = "Name the clever one", result = "The others smile. The clever one notices exactly how.", modifiers = [{ stat = "science", pct = 8 }, { stat = "loyalty", add = -2 }], scar = "The Clever Heir", turns = 0, appeal = { science = 5 } },
+  { name = "Name the loved one", result = "The bells ring without being asked to.", modifiers = [{ stat = "loyalty", add = 3 }, { stat = "gold", pct = -6 }], scar = "The Loved Heir", turns = 0, appeal = { loyalty = 5, culture = 2 } },
+  { name = "Name nobody", result = "You will simply have to live for ever.", modifiers = [{ stat = "influence", pct = 16 }, { stat = "happiness", add = -2 }], turns = 38, appeal = { aggression = 4, espionage = 3 } },
+]
+
+# ---------- called up by the world ----------
+# `urgent` crises answer something that is happening: hunger, cold, war, disaster. They are heard first.
+# {city} and {foe} are filled in with the place and the rival they are about.
+
+[[crisis]]
+id = "second_loaf"
+name = "The Second Loaf"
+desc = "{city} has bread for forty days. Winter has sixty left. The quartermaster has written three plans, and slept after none of them."
+icon = "pottery"
+weight = 30
+test = "cold"
+amount = 1
+urgent = true
+gravity = 1
+scene = "snow"
+silence = 1
+choice = [
+  { name = "Full bowls while they last", result = "It is a warm month. Then it is not.", effects = [{ kind = "stores", amount = -60 }], modifiers = [{ stat = "happiness", add = 3 }], turns = 10, appeal = { loyalty = 4, culture = 1 } },
+  { name = "Half rations, palace included", result = "Belts are taken in. In {city} they have begun to boil the leather ones.", effects = [{ kind = "stores", amount = 35 }], modifiers = [{ stat = "happiness", add = -4 }, { stat = "production", pct = -10 }], turns = 16, vow = { text = "No city will go hungry.", test = "fed", amount = 0, turns = 22, kept = [{ kind = "gain_influence", amount = 40 }], kept_mods = [{ stat = "loyalty", add = 4 }], broken = [{ kind = "loyalty_all", amount = -20 }], broken_mods = [{ stat = "happiness", add = -3 }], echo = 20 }, appeal = { loyalty = 4, science = 2 } },
+  { name = "Cut the flour with sawdust", result = "It rises. It almost smells right. Nobody is told.", grim = true, effects = [{ kind = "stores", amount = 70 }], then = "white_cough", after = 10, appeal = { gold = 3, military = 3, aggression = 2 } },
+]
+
+[[crisis]]
+id = "white_cough"
+name = "What Was in the Bread"
+desc = "The children were first. A baker in {city} has come forward with a sack, a sieve and a name. The name is yours."
+icon = "apothecaries"
+weight = 0
+gravity = 2
+scene = "plague"
+silence = 2
+choice = [
+  { name = "Eat a slice in the square", result = "You finish it. The silence does not lift, but it changes.", effects = [{ kind = "lose_people_all", amount = 1 }, { kind = "loyalty_all", amount = -8 }], influence = 25, modifiers = [{ stat = "loyalty", add = 2 }], scar = "The Slice in the Square", turns = 0, appeal = { loyalty = 5, culture = 3 } },
+  { name = "Hang the baker for it", result = "He says nothing from the ladder. He looks at the palace, once.", grim = true, effects = [{ kind = "lose_people_all", amount = 1 }], modifiers = [{ stat = "loyalty", add = -3 }, { stat = "production", pct = 8 }], scar = "The Baker's Look", turns = 0, appeal = { aggression = 5, military = 3 } },
+  { name = "Deny there was ever a sack", result = "By evening every wall in {city} has a small drawing of a sieve.", effects = [{ kind = "lose_people_all", amount = 1 }, { kind = "loyalty_all", amount = -25 }], appeal = { gold = 3 } },
+]
+
+[[crisis]]
+id = "old_walk_out"
+name = "The Old Walk Out"
+desc = "They came at dawn, two hundred of them, in their best coats. They have done the sums themselves. They ask only that the gate be opened quietly, before the grandchildren wake."
+icon = "storytelling"
+weight = 40
+test = "cold"
+amount = 3
+urgent = true
+gravity = 2
+scene = "snow"
+silence = 1
+choice = [
+  { name = "Open the gate", result = "No drum, no speech. The tracks fill in before noon. That night there is enough for everyone.", grim = true, effects = [{ kind = "lose_people_all", amount = 2 }, { kind = "stores", amount = 80 }], modifiers = [{ stat = "happiness", add = -2 }, { stat = "culture", pct = -8 }], scar = "The Best Coats", turns = 0, appeal = { military = 4, aggression = 3 } },
+  { name = "Bar it, and share what there is", result = "An old man strikes you. Then he weeps on your shoulder. Then everybody is hungry together.", effects = [{ kind = "stores", amount = -80 }, { kind = "loyalty_all", amount = 15 }], modifiers = [{ stat = "loyalty", add = 3 }, { stat = "production", pct = -15 }], turns = 24, appeal = { loyalty = 6, culture = 4 } },
+  { name = "Strip the army's stores instead", result = "The soldiers carry the sacks in themselves. By the thaw some of them can no longer carry a spear.", effects = [{ kind = "wound_army", amount = 45 }, { kind = "stores", amount = 40 }], modifiers = [{ stat = "combat", add = -4 }], turns = 18, appeal = { culture = 3, science = 3 } },
+]
+
+[[crisis]]
+id = "last_orchard"
+name = "The Last Orchard"
+desc = "The coal is gone in {city} and the river is a road. There is one stand of wood left inside the walls. It took ninety years to grow, and it feeds the valley every autumn."
+icon = "carpentry"
+weight = 30
+test = "cold"
+amount = 2
+urgent = true
+gravity = 1
+scene = "snow"
+silence = 0
+choice = [
+  { name = "Cut it", result = "The stoves roar for a month. In spring there is a very large, very quiet field.", effects = [{ kind = "gain_production", amount = 60 }], modifiers = [{ stat = "food", pct = -8 }, { stat = "happiness", add = 1 }], scar = "The Quiet Field", turns = 0, appeal = { military = 3, gold = 2 } },
+  { name = "Burn the library's shelves, then its books", result = "Astronomy burns blue. The librarian sorts them herself, worst first. She runs out of bad ones on the fourth night.", grim = true, modifiers = [{ stat = "science", pct = -18 }, { stat = "happiness", add = 1 }], turns = 30, appeal = { military = 4, aggression = 3 } },
+  { name = "Touch neither", result = "Every morning the cart goes round. By February the driver has stopped knocking.", effects = [{ kind = "lose_people", amount = 3 }, { kind = "loyalty_all", amount = -10 }], modifiers = [{ stat = "culture", pct = 12 }], turns = 30, appeal = { science = 4, culture = 4 } },
+]
+
+[[crisis]]
+id = "granary_doors"
+name = "The Granary Doors"
+desc = "Half of {city} is in front of the granary. The other half is behind them, pushing. The captain has eighteen men and wants to know, quickly, what the word is."
+icon = "agriculture"
+weight = 45
+test = "starving"
+urgent = true
+again = 90
+gravity = 1
+scene = "famine"
+silence = 0
+choice = [
+  { name = "Hold the doors", result = "They hold. It takes until dark to clear the steps, and longer to wash them.", grim = true, effects = [{ kind = "lose_people", amount = 1 }, { kind = "loyalty", amount = -35 }], modifiers = [{ stat = "production", pct = 6 }], turns = 20, appeal = { military = 5, aggression = 4 } },
+  { name = "Open them", result = "It is gone in one night: this month, next month and the seed.", effects = [{ kind = "stores", amount = -100 }, { kind = "loyalty", amount = 20 }], modifiers = [{ stat = "happiness", add = 2 }, { stat = "growth", pct = -40 }], turns = 14, appeal = { loyalty = 5 } },
+  { name = "Buy the whole market out", result = "Wagons for three days. The price of bread doubles in every town they left.", gold = 140, effects = [{ kind = "stores", amount = 50 }], modifiers = [{ stat = "gold", pct = -8 }], turns = 14, appeal = { gold = 5 } },
+]
+
+[[crisis]]
+id = "grain_ship"
+name = "The Ship That Stopped for Water"
+desc = "She is low in the hull and she is not ours. Four hundred tons of wheat, bound for people who are also waiting. Her captain is asleep at the inn."
+icon = "sailing"
+weight = 26
+test = "starving"
+urgent = true
+gravity = 1
+scene = "sea"
+silence = 2
+choice = [
+  { name = "Take the ship", result = "The captain wakes to church bells. Somewhere down the coast nobody rings anything.", grim = true, effects = [{ kind = "stores", amount = 100 }, { kind = "infamy", amount = 25 }], modifiers = [{ stat = "trade_yield", pct = -20 }], turns = 30, appeal = { aggression = 6, naval = 2 } },
+  { name = "Beg him for a third", result = "He looks at the pier, at all the faces along it. He gives you half, and will not sit down.", influence = 40, effects = [{ kind = "stores", amount = 50 }], modifiers = [{ stat = "envoy_influence", pct = 20 }], turns = 30, appeal = { culture = 4, loyalty = 4 } },
+  { name = "Fill his casks and let him go", result = "The whole town watches the sail until it is a splinter, and then until it is not there.", effects = [{ kind = "lose_people", amount = 2 }, { kind = "infamy", amount = -15 }], modifiers = [{ stat = "influence", pct = 30 }], turns = 30, appeal = { science = 3, culture = 3 } },
+]
+
+[[crisis]]
+id = "useless_mouths"
+name = "The Useless Mouths"
+desc = "{foe} has closed the ring around {city}. The commander writes that the walls will stand for as long as the flour does, and that there are nine thousand people in there who cannot hold a spear. He asks permission to put them outside."
+icon = "castles"
+weight = 60
+test = "besieged"
+urgent = true
+again = 100
+gravity = 2
+scene = "siege"
+silence = 2
+choice = [
+  { name = "Put them out", result = "{foe} does not let them through. They live in the ditch between the walls for eleven days.", grim = true, effects = [{ kind = "lose_people", amount = 4 }], modifiers = [{ stat = "city_strength", add = 12 }, { stat = "happiness", add = -3 }], turns = 25, scar = "Eleven Days in the Ditch", appeal = { military = 5, aggression = 4 } },
+  { name = "Arm them", result = "Cooks, clerks, a choir. They are terrible. They do not run.", effects = [{ kind = "lose_people", amount = 2 }, { kind = "militia", amount = 2 }], modifiers = [{ stat = "combat", add = 3, when = ["defending"] }], turns = 15, appeal = { loyalty = 5, military = 2 } },
+  { name = "Everyone eats, for as long as it lasts", result = "The commander reads your answer aloud on the wall. Even {foe}'s pickets go quiet to hear it.", effects = [{ kind = "stores", amount = -70 }, { kind = "loyalty", amount = 40 }], modifiers = [{ stat = "loyalty", add = 4 }], turns = 25, appeal = { culture = 5, loyalty = 4 } },
+]
+
+[[crisis]]
+id = "scorched_fields"
+name = "Ash or Bread"
+desc = "{foe}'s columns are living off our barns. The harvest around {city} is a week from ripe. We can still reach it with torches."
+icon = "crop_rotation"
+weight = 40
+test = "invaded"
+urgent = true
+again = 120
+gravity = 1
+scene = "fire"
+silence = 1
+choice = [
+  { name = "Burn it all", result = "You can read a letter by it at midnight, twelve miles off. They will find nothing. Neither will we.", grim = true, effects = [{ kind = "stores", amount = -70 }], modifiers = [{ stat = "combat", add = 6, when = ["defending", "friendly_land"] }, { stat = "food", pct = -15 }], turns = 14, appeal = { aggression = 4, military = 4 } },
+  { name = "Leave it standing", result = "They reap it for us. Badly.", modifiers = [{ stat = "combat", add = -2 }, { stat = "loyalty", add = -2 }], turns = 14, appeal = { gold = 2 } },
+  { name = "Bring it in tonight, by hand", result = "Old men, girls, the bishop with his sleeves rolled. Not everyone comes back from the far rows.", effects = [{ kind = "lose_people", amount = 1 }, { kind = "stores", amount = 40 }, { kind = "loyalty", amount = 15 }], appeal = { loyalty = 5, culture = 2 } },
+]
+
+[[crisis]]
+id = "everyone_who_can_stand"
+name = "Everyone Who Can Stand"
+desc = "{foe} has more soldiers than we have uniforms. The recruiting office has begun to measure people against a mark on the door. This morning somebody moved the mark down."
+icon = "military_tradition"
+weight = 50
+test = "losing"
+amount = 170
+urgent = true
+gravity = 2
+scene = "war"
+silence = 2
+choice = [
+  { name = "Take them at fourteen", result = "They sing on the way to the station. The song has the wrong words, and nobody corrects them.", grim = true, effects = [{ kind = "militia", amount = 4 }, { kind = "lose_people_all", amount = 1 }], modifiers = [{ stat = "growth", pct = -20 }, { stat = "science", pct = -8 }], scar = "The Mark on the Door", turns = 0, appeal = { aggression = 5, military = 5 } },
+  { name = "Empty the prisons into the line", result = "Freedom, if you live. Some of them are very good at this. That is why they were in prison.", effects = [{ kind = "militia", amount = 2 }], modifiers = [{ stat = "combat", add = 3 }, { stat = "loyalty", add = -3 }], turns = 25, appeal = { gold = 3, military = 2 } },
+  { name = "Put the mark back", result = "You nail it there yourself. We will have to be cleverer instead.", modifiers = [{ stat = "xp", pct = 40 }, { stat = "city_strength", add = 8 }, { stat = "happiness", add = 1 }], turns = 25, appeal = { science = 5, culture = 4 } },
+]
+
+[[crisis]]
+id = "the_letters"
+name = "The Letters"
+desc = "There are eleven sacks of them in the cellar of the ministry. Each one begins: It is my duty to inform you. The clerk wants to know whether he should post them all on the same day."
+icon = "writing"
+weight = 34
+test = "fallen"
+amount = 4
+urgent = true
+gravity = 1
+scene = "grave"
+silence = 1
+choice = [
+  { name = "All of them, today, and the flags down", result = "The whole country stops at four in the afternoon. It is the loudest thing anyone has ever heard.", effects = [{ kind = "weariness", amount = 25 }, { kind = "loyalty_all", amount = 12 }], modifiers = [{ stat = "loyalty", add = 2 }], scar = "Four in the Afternoon", turns = 0, appeal = { culture = 5, loyalty = 4 } },
+  { name = "A few each week", result = "Mothers learn to read the postman's walk.", grim = true, effects = [{ kind = "weariness", amount = 8 }], modifiers = [{ stat = "happiness", add = -2 }], turns = 24, appeal = { gold = 3, science = 2 } },
+  { name = "Burn the sacks", result = "Missing, says the ministry. Missing, missing. They go on laying a plate.", grim = true, effects = [{ kind = "weariness", amount = -20 }], then = "the_empty_plates", after = 14, appeal = { aggression = 6 } },
+]
+
+[[crisis]]
+id = "the_empty_plates"
+name = "The Empty Plates"
+desc = "They have carried them here from every street in {city}: one plate each, clean, set down on the palace steps in rows. There are more steps than you remembered, and not enough of them."
+icon = "drama"
+weight = 0
+gravity = 2
+scene = "crowd"
+silence = 2
+choice = [
+  { name = "Tell them", result = "You read for two days. Someone brings you water. Nobody says thank you.", influence = 30, effects = [{ kind = "weariness", amount = 30 }, { kind = "loyalty_all", amount = -10 }], modifiers = [{ stat = "culture", pct = 8 }], scar = "Two Days of Names", turns = 0, appeal = { culture = 5, loyalty = 4 } },
+  { name = "Sweep the steps", result = "It takes eleven carts. For years afterwards people find small white pieces in the garden.", grim = true, effects = [{ kind = "loyalty_all", amount = -30 }], modifiers = [{ stat = "combat", add = 2 }, { stat = "happiness", add = -2 }], scar = "White Pieces", turns = 0, appeal = { aggression = 6, military = 4 } },
+  { name = "Fill the plates", result = "A meal is not an answer. They eat it anyway. That is worse.", gold = 160, effects = [{ kind = "loyalty_all", amount = -12 }], appeal = { gold = 5 } },
+]
+
+[[crisis]]
+id = "triage"
+name = "Red Chalk, White Chalk"
+desc = "The surgeon walks the rows with two pieces of chalk. White will live anyway. Red might, with everything we have. He has not said what he does when he writes nothing."
+icon = "apothecaries"
+weight = 36
+test = "wounded"
+amount = 60
+urgent = true
+again = 110
+gravity = 1
+scene = "war"
+silence = 0
+choice = [
+  { name = "Save the ones who can fight again", result = "It is a good system. It works. The surgeon asks to be relieved and is refused.", grim = true, effects = [{ kind = "wound_army", amount = -45 }, { kind = "desert", amount = 1 }], appeal = { military = 5, science = 2 } },
+  { name = "Open the houses to them", result = "Every spare bed in the country has a stranger in it. Some of them will still be there at Christmas, with a different name for the family.", effects = [{ kind = "wound_army", amount = -30 }], modifiers = [{ stat = "loyalty", add = 3 }, { stat = "production", pct = -12 }], turns = 14, appeal = { loyalty = 5, culture = 3 } },
+  { name = "Back to the line, all of them", result = "They go. You have never been so ashamed of being obeyed.", grim = true, effects = [{ kind = "weariness", amount = 15 }], modifiers = [{ stat = "combat", add = 5 }, { stat = "heal", add = -8 }], turns = 10, appeal = { aggression = 6 } },
+]
+
+[[crisis]]
+id = "unpaid"
+name = "Back Pay"
+desc = "The army has not marched on the capital. It has simply camped rather near it, and sent a sergeant with very clean boots to ask about the winter's wages."
+icon = "bronze_working"
+weight = 28
+test = "big_army"
+amount = 6
+urgent = true
+gravity = 1
+scene = "war"
+silence = 2
+choice = [
+  { name = "Pay every coin", result = "They count it twice, shake hands and go. The treasury echoes.", gold = 220, modifiers = [{ stat = "xp", pct = 20 }], turns = 25, appeal = { gold = 3, military = 4 } },
+  { name = "Pay them in land", result = "Rows of small square houses with spears over the doors. The people who lived there before are asked to be reasonable.", grim = true, effects = [{ kind = "loyalty_all", amount = -18 }], modifiers = [{ stat = "unit_upkeep", pct = -20 }], scar = "The Soldiers' Rows", turns = 0, appeal = { expansion = 5, military = 3 } },
+  { name = "Send the half of them home", result = "They leave the spears in a very neat pile. {foe} hears about the pile.", effects = [{ kind = "desert", amount = 3 }], modifiers = [{ stat = "gold", pct = 15 }, { stat = "happiness", add = 1 }], turns = 25, appeal = { science = 3, culture = 3 } },
+]
+
+[[crisis]]
+id = "prisoners_bread"
+name = "Six Hundred Coats"
+desc = "They were {foe}'s until Tuesday. Now they are ours: six hundred men behind a rope, in the rain, looking at the kitchen."
+icon = "code_of_laws"
+weight = 26
+test = "at_war"
+amount = 6
+urgent = true
+gravity = 1
+scene = "war"
+silence = 0
+choice = [
+  { name = "Feed them what we eat", result = "One of them turns out to be a baker. By the end of the week they are feeding us.", effects = [{ kind = "stores", amount = -30 }, { kind = "infamy", amount = -25 }], modifiers = [{ stat = "influence", pct = 25 }], turns = 25, appeal = { culture = 5, loyalty = 3 } },
+  { name = "The mines need hands", result = "They go down singing something you do not understand. Fewer verses each week.", grim = true, effects = [{ kind = "gain_production", amount = 160 }, { kind = "infamy", amount = 20 }], modifiers = [{ stat = "production", pct = 10 }], turns = 25, appeal = { gold = 4, military = 3 } },
+  { name = "No rope, no bread, no prisoners", result = "The report is one line long. {foe} will read a longer one.", grim = true, effects = [{ kind = "infamy", amount = 45 }], modifiers = [{ stat = "combat", add = 4 }, { stat = "loyalty", add = -2 }], scar = "One Line Long", turns = 0, appeal = { aggression = 7 } },
+]
+
+[[crisis]]
+id = "red_doors"
+name = "Red Paint on the Doors"
+desc = "The sickness in {city} keeps to nine streets, for now. The physicians want them walled off tonight, before the people inside have time to understand what the masons are for."
+icon = "anatomy"
+weight = 80
+test = "struck"
+of = ["plague"]
+urgent = true
+again = 90
+gravity = 2
+scene = "plague"
+silence = 2
+choice = [
+  { name = "Brick up the nine streets", result = "They hear the trowels and come out to watch. A child asks one of the masons what it is going to be.", grim = true, effects = [{ kind = "lose_people", amount = 4 }], modifiers = [{ stat = "loyalty", add = -3 }], turns = 30, scar = "The Nine Streets", appeal = { military = 4, science = 2, aggression = 3 } },
+  { name = "Close the whole city, yourself inside", result = "Forty days. You carry buckets. Two of your ministers do not come out again.", influence = 30, effects = [{ kind = "lose_people", amount = 2 }, { kind = "loyalty_all", amount = 25 }], modifiers = [{ stat = "gold", pct = -20 }, { stat = "production", pct = -10 }], turns = 12, appeal = { loyalty = 6, culture = 3 } },
+  { name = "Say it is only a fever", result = "By the end of the month it is everybody's fever.", effects = [{ kind = "lose_people_all", amount = 2 }], appeal = { gold = 4 } },
+]
+
+[[crisis]]
+id = "the_dyke"
+name = "Which Bank"
+desc = "The river is going to come over in {city}. The engineer has drawn a line on the map. If we break the dyke here, by the tanneries, it spares the granaries and the old town. People live by the tanneries. He keeps saying that they are, on the whole, small houses."
+icon = "engineering"
+weight = 80
+test = "struck"
+of = ["flood"]
+urgent = true
+again = 100
+gravity = 1
+scene = "flood"
+silence = 1
+choice = [
+  { name = "Break it by the tanneries", result = "In the morning there are only roofs, and on the roofs only cats.", grim = true, effects = [{ kind = "lose_people", amount = 3 }, { kind = "loyalty", amount = -20 }], modifiers = [{ stat = "gold", pct = 10 }], turns = 25, appeal = { gold = 5, military = 2 } },
+  { name = "Let it choose for itself", result = "It chooses the granaries. And the hospital.", effects = [{ kind = "stores", amount = -80 }, { kind = "burn_building", amount = 1 }], appeal = { culture = 2 } },
+  { name = "Everyone to the dyke, with whatever holds earth", result = "Aprons, coffins, a harp case. It holds. It holds.", influence = 20, effects = [{ kind = "loyalty", amount = 30 }], modifiers = [{ stat = "production", pct = -20 }], turns = 8, appeal = { loyalty = 6 } },
+]
+
+[[crisis]]
+id = "voices_under_stone"
+name = "Voices Under the Stone"
+desc = "In {city} they can hear knocking. Three days now, slower each night. To dig there the crews must leave the bridge, the wells and the hospital wall, and the ground has not finished moving."
+icon = "masonry"
+weight = 80
+test = "struck"
+of = ["earthquake"]
+urgent = true
+again = 100
+gravity = 2
+scene = "quake"
+silence = 1
+choice = [
+  { name = "Dig", result = "Sixty-one alive, grey as statues. Fourteen of the diggers are not. Nobody in {city} ever speaks ill of you again.", effects = [{ kind = "lose_people", amount = 1 }, { kind = "loyalty", amount = 60 }, { kind = "burn_building", amount = 1 }], modifiers = [{ stat = "loyalty", add = 2 }], scar = "Sixty-One Alive", turns = 0, appeal = { loyalty = 6, culture = 3 } },
+  { name = "Shore up what stands", result = "The knocking stops on the sixth night. The men on the scaffold go on hammering, a little louder.", grim = true, effects = [{ kind = "lose_people", amount = 2 }, { kind = "loyalty", amount = -25 }], modifiers = [{ stat = "production", pct = 10 }], turns = 20, appeal = { science = 3, military = 3 } },
+]
+
+[[crisis]]
+id = "harbour_lights"
+name = "The Harbour Lights"
+desc = "Fourteen boats from {city} are still out there. To light the great beacon somebody has to climb it, in this. The keeper has a rope, two sons and a way of not looking at you."
+icon = "lighthouses"
+weight = 60
+test = "struck"
+of = ["storm"]
+urgent = true
+gravity = 1
+scene = "storm"
+silence = 1
+choice = [
+  { name = "Ask him to climb", result = "The light burns until morning. Thirteen boats. One son.", effects = [{ kind = "loyalty", amount = 25 }], modifiers = [{ stat = "embarked_moves", add = 1 }, { stat = "happiness", add = 1 }], scar = "The Keeper's Light", turns = 0, appeal = { loyalty = 3, naval = 4 } },
+  { name = "Nobody climbs", result = "They ring the bell instead. It is a small bell. It is a very large sea.", effects = [{ kind = "lose_people", amount = 2 }], modifiers = [{ stat = "food", pct = -10 }], turns = 18, appeal = { science = 3, culture = 2 } },
+  { name = "Set fire to the customs house", result = "You can see it from the far headland. All fourteen come home, steering for a column of burning tea.", effects = [{ kind = "burn_building", amount = 1 }, { kind = "loyalty", amount = 35 }], gold = 80, appeal = { loyalty = 5, gold = -3, aggression = 1 } },
+]
+
+[[crisis]]
+id = "forty_in_the_pass"
+name = "Forty in the Pass"
+desc = "The blizzard caught the winter caravan above {city}. The guides say they can reach it if they go now. The guides also say, when pressed, that they do not all expect to come down."
+icon = "the_wheel"
+weight = 44
+test = "weather"
+of = ["blizzard"]
+urgent = true
+gravity = 1
+scene = "snow"
+silence = 1
+choice = [
+  { name = "Send the guides", result = "They come down roped together, carrying the ones who could not walk. The last rope is cut at the end.", effects = [{ kind = "loyalty", amount = 20 }, { kind = "city_growth", amount = 1 }], modifiers = [{ stat = "culture", pct = 8 }], turns = 25, appeal = { loyalty = 5 } },
+  { name = "Wait for the wind to drop", result = "It drops on the ninth day. The cargo is in excellent condition.", grim = true, effects = [{ kind = "gain_gold", amount = 130 }, { kind = "loyalty", amount = -20 }], appeal = { gold = 5 } },
+  { name = "Send soldiers", result = "Orders are orders, also at forty below.", effects = [{ kind = "wound_army", amount = 30 }, { kind = "gain_gold", amount = 90 }, { kind = "loyalty", amount = 15 }], appeal = { military = 4 } },
+]
+
+[[crisis]]
+id = "fire_in_the_straw_market"
+name = "Fire in the Straw Market"
+desc = "One bolt, and the lower half of {city} is orange. The wind is behind it. Between the fire and the rest of the town stands one street of good houses, and they belong to people who know you by name."
+icon = "brickmaking"
+weight = 34
+test = "weather"
+of = ["thunderstorm"]
+urgent = true
+gravity = 1
+scene = "fire"
+silence = 1
+choice = [
+  { name = "Blow up the good houses", result = "The fire reaches the gap, leans over it, and lies down. Several invitations are withdrawn.", influence = 30, effects = [{ kind = "loyalty", amount = 25 }], modifiers = [{ stat = "gold", pct = -8 }], turns = 20, appeal = { loyalty = 5, science = 2 } },
+  { name = "Bucket lines. Save what we can", result = "What we can turns out to be a clock, some hens and a great many people with nowhere to sleep.", effects = [{ kind = "burn_building", amount = 1 }, { kind = "burn_building", amount = 1 }, { kind = "lose_people", amount = 1 }], appeal = { culture = 2 } },
+  { name = "Close the lower gate and let it burn out", result = "It is out by noon. There was somebody at the gate, says the guard. He does not finish the sentence.", grim = true, effects = [{ kind = "lose_people", amount = 3 }, { kind = "loyalty", amount = -30 }], modifiers = [{ stat = "building_cost", pct = -15 }], turns = 20, appeal = { aggression = 4, gold = 4 } },
+]
+
+[[crisis]]
+id = "noon_that_was_not"
+name = "The Noon That Was Not"
+desc = "When the light went the whole of {city} went down on its knees. It is back, now, and they have not got up. The high priest has explained what it wants. He has a list of names."
+icon = "philosophy"
+weight = 60
+test = "omen"
+of = ["eclipse", "blood_moon"]
+era = [0, 3]
+urgent = true
+gravity = 2
+scene = "night"
+silence = 2
+choice = [
+  { name = "Give him the names", result = "It is done at dawn, on the hill. The sun rises. Naturally it rises.", grim = true, effects = [{ kind = "lose_people", amount = 1 }], modifiers = [{ stat = "loyalty", add = 4 }, { stat = "science", pct = -12 }], scar = "The Hill at Dawn", turns = 0, appeal = { loyalty = 3, aggression = 5 } },
+  { name = "Give him yours", result = "He looks at it for a long while. Then he folds the list, very small, and puts it in his mouth.", influence = 35, effects = [{ kind = "loyalty_all", amount = 20 }], modifiers = [{ stat = "doctrine_pressure", pct = -30 }, { stat = "happiness", add = 1 }], scar = "The Swallowed List", turns = 0, appeal = { culture = 5, loyalty = 5 } },
+  { name = "Explain about the moon", result = "You use two oranges and a lamp. A third of them believe you. The other two thirds have brought stones.", effects = [{ kind = "loyalty_all", amount = -20 }, { kind = "gain_science", amount = 180 }], modifiers = [{ stat = "science", pct = 8 }], turns = 40, appeal = { science = 7 } },
+]
+
+[[crisis]]
+id = "someone_to_blame"
+name = "Someone to Blame"
+desc = "It hangs over {city} every night and nobody has slept. Now they have found a reason: a family at the end of Kiln Lane, who keep different holidays. The crowd has got as far as the well."
+icon = "civil_service"
+weight = 40
+test = "omen"
+urgent = true
+gravity = 1
+scene = "crowd"
+silence = 2
+choice = [
+  { name = "Stand in front of the door", result = "It is a very ordinary door. You will remember the grain of the wood. In the end somebody coughs, and they start going home.", effects = [{ kind = "loyalty", amount = -10 }], modifiers = [{ stat = "culture", pct = 8 }, { stat = "happiness", add = 1 }], scar = "Kiln Lane", turns = 0, influence = 25, appeal = { culture = 5, science = 4 } },
+  { name = "Get the family out by the back", result = "They live. So does the reason.", effects = [{ kind = "gain_influence", amount = 20 }], modifiers = [{ stat = "loyalty", add = -1 }], turns = 25, appeal = { science = 2, gold = 2 } },
+  { name = "The people have spoken", result = "They sleep very well that night. That is what you keep coming back to.", grim = true, effects = [{ kind = "lose_people", amount = 1 }, { kind = "loyalty", amount = 30 }], modifiers = [{ stat = "loyalty", add = 2 }, { stat = "culture", pct = -12 }, { stat = "science", pct = -6 }], scar = "The People Slept", turns = 0, appeal = { aggression = 6 } },
+]
+
+[[crisis]]
+id = "nine_to_a_room"
+name = "Nine to a Room"
+desc = "In the river quarter of {city} they sleep in shifts, and the beds never get cold. The landlords have sent flowers."
+icon = "bath_houses"
+weight = 26
+test = "crowded"
+amount = 10
+urgent = true
+gravity = 0
+scene = "street"
+silence = 1
+choice = [
+  { name = "Tear it down and build it decently", result = "For two years it is mud. Then there are windows. They stand in front of them, not doing anything.", gold = 180, modifiers = [{ stat = "happiness", add = 3 }, { stat = "growth", pct = 20 }], turns = 45, appeal = { loyalty = 5, culture = 2 } },
+  { name = "Accept the flowers", result = "They are beautiful flowers. The cough on the stairs has a name now.", grim = true, effects = [{ kind = "gain_gold", amount = 240 }, { kind = "lose_people", amount = 2 }], modifiers = [{ stat = "loyalty", add = -3 }], turns = 30, appeal = { gold = 6 } },
+  { name = "Move every third family to the frontier", result = "By lottery. The drum is oak, with a small brass door. People dream about it.", grim = true, effects = [{ kind = "lose_people", amount = 3 }], modifiers = [{ stat = "settler_cost", pct = -40 }, { stat = "border_growth", pct = 40 }, { stat = "happiness", add = -1 }], turns = 30, appeal = { expansion = 6 } },
+]
+
+[[crisis]]
+id = "letters_from_abroad"
+name = "The Lamp That Needs No Oil"
+desc = "A merchant has set it on the council table. He bought it in a shop. Nobody at the table can say how it works, and he is watching you find that out."
+icon = "education"
+weight = 30
+test = "behind"
+amount = 6
+urgent = true
+gravity = 0
+scene = "court"
+silence = 2
+choice = [
+  { name = "Send our best away to learn", result = "The quay is full of clever young people pretending not to cry. Two thirds come back. They bring everything.", effects = [{ kind = "lose_people", amount = 1 }, { kind = "gain_science", amount = 260 }], modifiers = [{ stat = "science", pct = 10 }], turns = 30, appeal = { science = 7 } },
+  { name = "Buy the man who made it", result = "He is unhappy, brilliant and expensive, in that order.", gold = 260, effects = [{ kind = "gain_science", amount = 340 }], modifiers = [{ stat = "great_points", pct = 25 }], turns = 30, appeal = { gold = 5, science = 3 } },
+  { name = "Smash it", result = "There. Everybody breathes out. It was only a lamp. In the dark somebody quietly picks up the pieces.", grim = true, modifiers = [{ stat = "loyalty", add = 4 }, { stat = "culture", pct = 10 }, { stat = "science", pct = -15 }], turns = 40, appeal = { loyalty = 4, aggression = 3 } },
+]
+
+[[crisis]]
+id = "in_the_foundation"
+name = "In the Foundation"
+desc = "The fourth pillar gave way at night, into wet mortar. The foreman says that to get them out would mean starting over. He says that it is, when you think about it, a kind of monument."
+icon = "engineering"
+weight = 40
+test = "works"
+amount = 20
+urgent = true
+gravity = 2
+scene = "works"
+silence = 1
+choice = [
+  { name = "Start over", result = "They lie in the churchyard, all nine, with their right names. The new pillar stands a hand's breadth from the old place.", gold = 200, effects = [{ kind = "loyalty_all", amount = 15 }], modifiers = [{ stat = "happiness", add = 2 }], turns = 30, appeal = { loyalty = 6, culture = 2 } },
+  { name = "Build on", result = "It is the strongest pillar of them all. The crews touch their caps to it, and will not eat in its shade.", grim = true, effects = [{ kind = "gain_production", amount = 200 }, { kind = "loyalty_all", amount = -15 }], modifiers = [{ stat = "production", pct = 6 }, { stat = "happiness", add = -1 }], scar = "The Fourth Pillar", turns = 0, appeal = { military = 4, gold = 4, aggression = 3 } },
+]
+
+[[crisis]]
+id = "the_poisoned_cup"
+name = "The Taster"
+desc = "He had done it for nineteen years, and he always made the same joke. Today he did not get to the end of it. Everyone who was in the kitchen is in the courtyard now, in the rain, in a line."
+icon = "cryptography"
+weight = 40
+test = "infamous"
+amount = 60
+urgent = true
+gravity = 2
+scene = "night"
+silence = 2
+choice = [
+  { name = "All of them", result = "One of them did it. You are almost certain that one of them did it.", grim = true, modifiers = [{ stat = "spy_defense", add = 30 }, { stat = "loyalty", add = -3 }, { stat = "happiness", add = -2 }], scar = "The Line in the Rain", turns = 0, appeal = { aggression = 7 } },
+  { name = "Find out who, however long it takes", result = "It takes a year. It was the pastry cook. He had a brother in one of the cities.", gold = 150, modifiers = [{ stat = "spy_defense", add = 15 }, { stat = "influence", pct = 15 }], turns = 40, appeal = { science = 4, espionage = 4 } },
+  { name = "Finish the joke at his funeral", result = "It is not a very good joke. Half the city laughs until it cries. The other half is thinking.", influence = 40, effects = [{ kind = "infamy", amount = -40 }, { kind = "loyalty_all", amount = 10 }], modifiers = [{ stat = "grievance", pct = 20 }], turns = 40, appeal = { culture = 5, loyalty = 4 } },
+]
+
+[[crisis]]
+id = "far_province"
+name = "The Far Province"
+desc = "The governor sends his warmest regards, some excellent cheese, and no taxes, for the third year. His portrait is on the coins there. It is a good likeness."
+icon = "feudalism"
+weight = 24
+test = "cities"
+amount = 8
+gravity = 1
+scene = "court"
+silence = 1
+choice = [
+  { name = "Go there with an army", result = "He receives you at the border, on foot, with bread and salt and eleven thousand archers. You eat the bread.", effects = [{ kind = "wound_army", amount = 25 }, { kind = "weariness", amount = 12 }], modifiers = [{ stat = "loyalty", add = 4 }, { stat = "gold", pct = 8 }], turns = 40, appeal = { military = 5, aggression = 5 } },
+  { name = "Enjoy the cheese", result = "The other governors ask for the recipe.", modifiers = [{ stat = "gold", pct = -15 }, { stat = "happiness", add = 2 }], turns = 40, appeal = { culture = 3 } },
+  { name = "Give every province its own council", result = "They argue about roads, bells and the price of fish. Nobody has time to be a king.", influence = 45, modifiers = [{ stat = "happiness", add = 2 }, { stat = "culture", pct = 8 }, { stat = "production", pct = -8 }], scar = "The Provincial Councils", turns = 0, appeal = { loyalty = 5, science = 3 } },
+]
+
+# ---------- any day ----------
+
+[[crisis]]
+id = "the_census"
+name = "The Column Marked Other"
+desc = "The census is finished. It is a beautiful piece of work: every hearth, every goat. The last column is headed Other, and the ministry has asked what you would like done with it."
+icon = "code_of_laws"
+weight = 12
+era = [1, 5]
+gravity = 1
+scene = "court"
+silence = 1
+choice = [
+  { name = "Strike the column", result = "The clerks have to redo it from the start. It takes a year and nobody knows what for. A few people know.", gold = 120, modifiers = [{ stat = "happiness", add = 2 }, { stat = "loyalty", add = 1 }], scar = "One Column Fewer", turns = 0, appeal = { culture = 5, loyalty = 3 } },
+  { name = "Tax it", result = "It is only a small addition. They are used to small additions.", grim = true, modifiers = [{ stat = "gold", pct = 12 }, { stat = "loyalty", add = -3 }], scar = "The Small Addition", turns = 0, appeal = { gold = 6, aggression = 3 } },
+  { name = "File it", result = "It goes into a good dry cellar. Such things keep for a very long time.", modifiers = [{ stat = "science", pct = 5 }], turns = 40, then = "the_cellar", after = 40, appeal = { science = 5 } },
+]
+
+[[crisis]]
+id = "the_cellar"
+name = "The Good Dry Cellar"
+desc = "A young minister has found the old census. He is polite, energetic and well shaved. He has already had it typed."
+icon = "civil_service"
+weight = 0
+gravity = 2
+scene = "night"
+silence = 1
+choice = [
+  { name = "Light a match", result = "It takes the two of you all night. He does not help. He does write something down.", influence = 40, modifiers = [{ stat = "loyalty", add = 2 }, { stat = "happiness", add = 1 }], scar = "The Burned Census", turns = 0, appeal = { culture = 6, loyalty = 5 } },
+  { name = "Let him make his proposal", result = "It is very well organised. They begin to leave before he has read it to the end, with what they can carry.", grim = true, effects = [{ kind = "lose_people_all", amount = 2 }, { kind = "infamy", amount = 80 }], modifiers = [{ stat = "production", pct = 6 }, { stat = "culture", pct = -20 }, { stat = "happiness", add = -3 }], scar = "The Typed List", turns = 0, appeal = { aggression = 8 } },
+]
+
+[[crisis]]
+id = "the_orphans"
+name = "The House on Tallow Street"
+desc = "Sixty children, four beds, one woman. She is not asking for anything. Her roof came in last night, and she has brought them all here to get out of the rain. They are being very good."
+icon = "drama"
+weight = 12
+era = [0, 5]
+scene = "crowd"
+silence = 2
+choice = [
+  { name = "Give them the east wing", result = "Something is always broken after that, and there is always somebody laughing on the stairs.", modifiers = [{ stat = "culture", pct = 8 }, { stat = "happiness", add = 1 }], scar = "The East Wing", turns = 0, gold = 150, appeal = { loyalty = 5, culture = 4 } },
+  { name = "The army takes them from seven years old", result = "Warm coats, three meals, a number. They grow up straight as nails, and they have only ever belonged to one thing.", grim = true, modifiers = [{ stat = "combat", add = 2 }, { stat = "happiness", add = -1 }], scar = "The Numbered Children", turns = 0, appeal = { military = 7, aggression = 3 } },
+  { name = "Mend the roof", result = "It is a good roof. She says thank you. They go back in a long line, holding hands, and the youngest one waves.", gold = 40, appeal = { gold = 3 } },
+]
+
+[[crisis]]
+id = "the_mine_that_breathes"
+name = "The Mine That Breathes"
+desc = "The canaries have stopped singing on the lowest level. The seam down there is the richest anyone has ever seen. The men have been told about the seam."
+icon = "mining"
+weight = 12
+era = [2, 5]
+gravity = 1
+scene = "works"
+silence = 1
+choice = [
+  { name = "Close the level", result = "Six weeks later it goes up by itself, with nobody in it. The men hear it in church. They look at each other, and then at you.", modifiers = [{ stat = "production", pct = -6 }, { stat = "loyalty", add = 3 }], turns = 40, appeal = { loyalty = 5, science = 3 } },
+  { name = "Double wages for the lowest level", result = "There is a queue. It is made of fathers.", grim = true, gold = 100, effects = [{ kind = "gain_production", amount = 320 }, { kind = "lose_people", amount = 2 }], modifiers = [{ stat = "happiness", add = -2 }], turns = 25, appeal = { gold = 6, military = 2 } },
+  { name = "Pump it, line it, light it", result = "The engineers curse for two years. What they learn down there ends up in every building in the country.", gold = 240, effects = [{ kind = "gain_production", amount = 200 }, { kind = "gain_science", amount = 200 }], appeal = { science = 7 } },
+]
+
+[[crisis]]
+id = "the_drowned_valley"
+name = "The Bells of Ostrow"
+desc = "The dam will light three cities. Behind it, for eleven miles, the valley will be a lake. There is a village in it with a church, and the church has the oldest bells in the land. They ring them for you, to show you."
+icon = "hydropower"
+weight = 16
+era = [4, 6]
+gravity = 1
+scene = "flood"
+silence = 1
+choice = [
+  { name = "Fill the valley", result = "On still nights the ferrymen say that they can hear them. The lamps are very bright.", grim = true, effects = [{ kind = "gain_production", amount = 400 }], modifiers = [{ stat = "production", pct = 10 }, { stat = "culture", pct = -8 }], scar = "The Bells of Ostrow", turns = 0, appeal = { military = 3, gold = 5 } },
+  { name = "Find another river", result = "There is no other river. Three cities go to bed early. In Ostrow they ring until their arms give out.", modifiers = [{ stat = "culture", pct = 10 }, { stat = "production", pct = -8 }, { stat = "happiness", add = 1 }], scar = "The Dark Cities", turns = 0, appeal = { culture = 6, loyalty = 3 } },
+  { name = "Carry Ostrow up the hill, stone by stone", result = "Every stone is numbered. The bells go last. From up there you can see the whole lake.", gold = 380, effects = [{ kind = "gain_production", amount = 250 }], modifiers = [{ stat = "happiness", add = 1 }], turns = 40, appeal = { loyalty = 5, science = 3 } },
+]
+
+[[crisis]]
+id = "the_doctors_question"
+name = "The Doctor's Question"
+desc = "He can cure it. He is quite sure. He needs two hundred healthy people to become ill, and he would prefer that they did not know. He has brought coffee."
+icon = "vaccination"
+weight = 16
+era = [4, 6]
+gravity = 2
+scene = "court"
+silence = 1
+choice = [
+  { name = "The prison has two hundred", result = "It works. Your own grandchildren will be given it, on a lump of sugar.", grim = true, effects = [{ kind = "gain_science", amount = 600 }], modifiers = [{ stat = "growth", pct = 15 }, { stat = "loyalty", add = -2 }], scar = "The Two Hundred", turns = 0, appeal = { science = 6, aggression = 4 } },
+  { name = "Show him out", result = "He leaves the coffee. That year it takes eleven thousand.", effects = [{ kind = "lose_people_all", amount = 1 }], modifiers = [{ stat = "loyalty", add = 3 }], scar = "The Closed Door", turns = 0, appeal = { culture = 4, loyalty = 4 } },
+  { name = "Ask for volunteers. Go first", result = "You are ill for a month. When you can stand again there is a queue outside, all the way to the bridge.", influence = 80, effects = [{ kind = "gain_science", amount = 400 }, { kind = "loyalty_all", amount = 20 }], appeal = { loyalty = 6, science = 4 } },
+]
+
+[[crisis]]
+id = "the_flash"
+name = "The Second Sun"
+desc = "They tested it at dawn, a long way from anybody. The physicists came back very quiet. The generals came back with a map. There is one more, ready, in a crate, on a train."
+icon = "quantum_physics"
+weight = 22
+era = [6, 6]
+gravity = 2
+scene = "night"
+silence = 1
+choice = [
+  { name = "Show it to the world", result = "An empty island is not there any more. The telephones start ringing before the cloud has finished opening.", grim = true, effects = [{ kind = "infamy", amount = 60 }], modifiers = [{ stat = "combat", add = 6 }, { stat = "influence", pct = -25 }, { stat = "happiness", add = -2 }], scar = "The Second Sun", turns = 0, appeal = { aggression = 7, military = 5 } },
+  { name = "Take the crate apart", result = "It is done with ordinary screwdrivers. One of the physicists keeps a screw. She wears it on a string.", modifiers = [{ stat = "culture", pct = 15 }, { stat = "congress_votes", add = 4 }, { stat = "combat", add = -2 }], scar = "The Screw on a String", turns = 0, appeal = { culture = 6, loyalty = 4 } },
+  { name = "Turn it into light", result = "It takes ten years and it hums. Nobody can say where the ash should go.", gold = 400, effects = [{ kind = "gain_science", amount = 700 }], modifiers = [{ stat = "production", pct = 12 }], scar = "It Hums", turns = 0, appeal = { science = 7, gold = 2 } },
+]
+
+[[crisis]]
+id = "the_counterfeiter"
+name = "The Better Coin"
+desc = "She has been forging your money for six years. The assayer is embarrassed to report that hers has more silver in it. The market of {city} now asks for them by name."
+icon = "currency"
+weight = 20
+test = "rich"
+amount = 400
+scene = "court"
+silence = 1
+choice = [
+  { name = "Make her master of the mint", result = "She asks for a window and a cat. In a year the coin of the realm is taken at face value everywhere there is a coast.", modifiers = [{ stat = "gold", pct = 10 }, { stat = "trade_yield", pct = 15 }, { stat = "loyalty", add = -1 }], scar = "The Mistress of the Mint", turns = 0, gold = 160, appeal = { gold = 6, science = 3 } },
+  { name = "Boil her in her own silver, as the law says", result = "The law had not been used for a century. Now everybody remembers what it says.", grim = true, effects = [{ kind = "gain_gold", amount = 260 }], modifiers = [{ stat = "loyalty", add = 3 }, { stat = "happiness", add = -2 }], turns = 35, appeal = { aggression = 5, military = 3 } },
 ]

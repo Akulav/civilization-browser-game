@@ -101,6 +101,13 @@ function Minor({ g, p, war }: { g: Live; p: PlayerV; war: boolean }) {
 
 // ---------- espionage ----------
 interface Mission { id: string; blocked?: string; odds?: { success: number; detect: number; capture: number; turns: number } }
+/** How safe each of our own cities is: what one foreign agent risks there on every turn of a job. */
+function Guards() {
+  const g = game.value!, own = Object.values(g.view.cities).filter((c) => c.owner === g.seat && c.guard !== undefined).sort((a, b) => (b.guard ?? 0) - (a.guard ?? 0)), M = g.rs.src.espionage.mission, alert = Object.entries((g.view.players[g.seat].alert ?? {}) as Record<string, number>).filter(([, t]) => t > g.view.turn).map(([m]) => M.find((x) => x.id === m)?.name ?? m);
+  if (!own.length) return null;
+  return <div style={{ marginTop: "1.4rem" }}><h3>Counter-intelligence</h3><p class="mute small">The chance that a foreign agent at work in the city is caught on any one turn. Agents on the guard mission add up. Watch houses and cities that stand watch do not catch anyone, but make the job itself fail more often.{alert.length > 0 && <b class="good"> After what was done to you, everyone is watching for: {alert.join(", ")}.</b>}</p>
+    <div class="guards">{own.map((c) => <div key={c.id} class="row small"><b class="grow">{c.name}</b><Bar pct={c.guard!} color={c.guard! >= 25 ? "var(--good)" : c.guard! >= 10 ? "var(--gold)" : "var(--bad)"} /><span class="num">{c.guard}%</span></div>)}</div></div>;
+}
 function Spies() {
   const g = game.value!, v = g.view, mine = v.spies.filter((s) => s.owner === g.seat), held = v.spies.filter((s) => s.captured_by === g.seat), [id, pick] = useState<number | null>(mine[0]?.id ?? null), s = mine.find((x) => x.id === id), [ms, set] = useState<Mission[]>([]);
   const idle = s && s.captured_by === null && !s.travelling && !s.mission;
@@ -113,7 +120,7 @@ function Spies() {
         {s.captured_by !== null && <Btn style={{ alignSelf: "start" }} icon="gold" onClick={() => order({ type: "spy_ransom", spy: s.id }, "coin")}>Pay {60 * s.level} Gold ransom</Btn>}
         {idle && <><label class="field" style={{ maxWidth: "22rem" }}>Send to<select value="" onChange={(e) => { if (e.currentTarget.value) void order({ type: "spy_move", spy: s.id, city: +e.currentTarget.value }, "spy"); }}><option value="">Choose a city</option>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}, {pname(g, c.owner)}</option>)}</select></label>
           <h3>Missions in {where(s.city)}</h3><ul class="list">{ms.map((m) => { const d = M.find((x) => x.id === m.id)!; return <li key={m.id} style={{ opacity: m.blocked ? 0.62 : 1 }}><div class="grow"><b>{d.name}</b><div class="mute small">{m.blocked ? human(m.blocked) : d.desc}</div></div>{!!m.odds?.turns && <div class="small num" style={{ width: "13rem" }}><div class="row"><Bar pct={m.odds.success} color="var(--good)" /><b>{m.odds.success}%</b></div><span class="mute">Exposed {m.odds.detect}%, caught if it fails {m.odds.capture}%</span></div>}<Btn small kind="main" disabled={!!m.blocked} onClick={() => order({ type: "spy_mission", spy: s.id, mission: m.id }, "spy")}>{m.odds?.turns ? `${m.odds.turns} turns` : "Begin"}</Btn></li>; })}</ul></>}</div>}</div>}
-    {held.length > 0 && <div><h3 style={{ marginTop: "1rem" }}>Prisoners</h3>{held.map((x) => <div key={x.id}>{x.name}, sent by {pname(g, x.owner)}</div>)}</div>}</Sheet>;
+    <Guards />{held.length > 0 && <div><h3 style={{ marginTop: "1rem" }}>Prisoners</h3>{held.map((x) => <div key={x.id}>{x.name}, sent by {pname(g, x.owner)}</div>)}</div>}</Sheet>;
 }
 
 // ---------- religion and ideology ----------
@@ -163,7 +170,7 @@ function Empire() {
   return <Sheet wide title={civ.name} icon="city" onClose={close}><p><b>{civ.trait_name}.</b> {civ.trait_desc}</p>
     <div class="figures num" style={{ margin: "1rem 0" }}>{YIELDS.map((y, i) => <div key={y}><b class={`y-${y}`}>{signed(me.income?.[i] ?? 0)}</b>{human(y)}</div>)}<div><b class="bad">−{num(me.upkeep ?? 0)}</b>Upkeep</div><div><b>{me.trade_used}/{me.trade_capacity}</b>Trade routes</div>{(me.weariness ?? 0) > 0 && <div><b class="bad">{me.weariness}</b>War weariness</div>}<div><b>{num(me.great_points ?? 0)}/{num(me.great_cost ?? 0)}</b>Next great person</div></div>
     <Reputation g={g} id={g.seat} />
-    <table class="grid"><thead><tr><th>City</th><th>Citizens</th><th>Each turn</th><th>Building</th><th>Mood</th><th>Loyalty</th></tr></thead><tbody>{cities.map((c) => <tr key={c.id}><td><Btn small kind="ghost" onClick={() => { close(); openCity(c.id); }}>{c.name}</Btn></td><td class="num">{c.pop}</td><td><YieldRow y={c.yields ?? []} /></td><td>{c.current ? k.item(c.current.item).name : <span class="bad">Nothing</span>}</td><td>{human(c.mood ?? "")}</td><td class={`num ${c.loyalty < 40 ? "bad" : ""}`}>{c.loyalty}</td></tr>)}</tbody></table>
+    <table class="grid"><thead><tr><th>City</th><th>Citizens</th><th>Each turn</th><th>Building</th><th>Mood</th><th>Loyalty</th></tr></thead><tbody>{cities.map((c) => <tr key={c.id}><td><Btn small kind="ghost" onClick={() => { close(); openCity(c.id); }}>{c.name}</Btn></td><td class="num">{c.pop}</td><td><YieldRow y={c.yields ?? []} /></td><td>{c.current ? k.item(c.current.item).name : c.purpose ? <span class="mute">{(g.rs.src.rules.purpose ?? []).find((x) => x.id === c.purpose)?.name}</span> : <span class="bad">Nothing</span>}</td><td>{human(c.mood ?? "")}</td><td class={`num ${c.loyalty < 40 ? "bad" : ""}`}>{c.loyalty}</td></tr>)}</tbody></table>
     <h3 style={{ margin: "1.2rem 0 .4rem" }}>{units.length} {units.length === 1 ? "unit" : "units"}</h3><div class="row wrap">{[...new Set(units.map((u) => u.kind))].map((kind) => <span class="chip" key={kind}><Icon id={k.unitIcon(kind)} size={14} />{k.units.get(kind)?.name} <b class="num">{units.filter((u) => u.kind === kind).length}</b></span>)}</div></Sheet>;
 }
 

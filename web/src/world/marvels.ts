@@ -241,7 +241,9 @@ export function saltPan(b: Builder, r: Rand, g: Ground) {
 }
 /** One dark pool of a marsh, edged with mud. */
 export function mire(b: Builder, r: Rand, x: number, z: number, g: Ground) {
-  const R = 0.13 + r() * 0.12, s = Math.floor(r() * 900);
+  const R = 0.13 + r() * 0.12, s = Math.floor(r() * 900), y = g(x, z);
+  // Water finds its level: no pools on a slope or over the edge of a bank.
+  for (let k = 0; k < 8; k++) if (Math.abs(g(x + Math.cos(k * 0.785) * R * 1.4, z + Math.sin(k * 0.785) * R * 1.4) - y) > 0.035) return;
   patch(b, 8, 36, rough(R * 1.35, s, 0.22), (X, Z, _d, _a, u) => [g(X, Z) + 0.006 - smooth(0.7, 1, u) * 0.025, lerp(rgb(0x3d3a26), rgb(0x5f6b35), u)], x, z);
   pond(b, x, z, R, (X, Z) => Math.max(g(X, Z), g(x, z)) + 0.01, run([0, 0x5d6a48], [0.2, 0x4a6c62], [1, 0x24433f]), s, 0.24);
   for (let i = 0; i < 4; i++) { const a = r() * TAU, d = R * r() * 0.75, w = 0.012 + r() * 0.012; b.put("cyl", mix(0x5f8f3f, 0x86b050, r()), { x: x + Math.cos(a) * d, y: g(x, z) + 0.012, z: z + Math.sin(a) * d, sx: w * 2, sy: 0.003, sz: w * 1.7, ry: r() * 6, ao: 1 }); }

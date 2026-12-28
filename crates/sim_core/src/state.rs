@@ -213,6 +213,9 @@ pub struct City {
     pub struck: bool,
     pub rushed: bool,
     pub blockaded: bool,
+    /// What the city does by itself when it has nothing to build.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub purpose: Option<Id>,
     /// Cached yields (hundredths) from the last recomputation.
     pub yields: Yields,
 }
@@ -370,6 +373,18 @@ pub struct Player {
     pub openings: Vec<Opening>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub offered: BTreeSet<Id>,
+    /// Technologies (by base id) whose groundwork has been laid. Never forgotten.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub practised: BTreeSet<Id>,
+    /// Tricks of foreign agents the people is on its guard against, and until when.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub alert: BTreeMap<Id, u32>,
+    /// When each crisis was last faced.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub faced_at: BTreeMap<Id, u32>,
+    /// The last disaster on this people's land: which, where, when.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub struck: Option<(Id, Option<CityId>, u32)>,
 }
 
 /// A place where a mega project makes sense.
@@ -421,6 +436,11 @@ impl Work {
 pub struct Crisis {
     pub id: Id,
     pub until: u32,
+    /// The city and the rival it is about.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub city: Option<CityId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub foe: Option<PlayerId>,
 }
 /// A promise made while settling a crisis.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

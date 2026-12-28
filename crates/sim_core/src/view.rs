@@ -156,6 +156,8 @@ impl Game {
             "sky": sky,
             "works": works,
             "omen": self.s.omen,
+            "hardship": self.hardship().map(|h| &h.id),
+            "forecast": self.forecast().map(|(h, n)| json!([h.id, n])),
             "religions": self.s.religions_founded,
             "religion_slots": self.religion_slots(),
             "outcome": self.s.outcome,
@@ -267,6 +269,10 @@ impl Game {
                 ("border_need", json!(self.border_cost(c) * SCALE)),
                 ("pressure", json!(c.pressure)),
                 ("can_strike", json!(self.city_can_strike(c))),
+                ("purpose", json!(c.purpose)),
+                ("room", json!([self.lots_taken(c).len(), self.city_room(c)])),
+                ("harvest", json!(self.harvest_pct(c))),
+                ("guard", json!(self.catch_chance(c, 1))),
                 ("rushed", json!(c.rushed)),
                 ("yields", json!(c.yields.array())),
             ] {
@@ -327,8 +333,20 @@ impl Game {
             let crisis = p.crisis.as_ref().and_then(|c| {
                 let d = self.rs.crisis(&c.id)?;
                 let blocked: Vec<Option<String>> = d.choice.iter().map(|h| self.choice_blocked(p.id, h)).collect();
-                Some(json!({"id": c.id, "until": c.until, "blocked": blocked}))
+                let (city, foe) = self.crisis_names(p.id, c);
+                let price: Vec<[i64; 2]> = d.choice.iter().map(|h| [self.crisis_scale(p.id, h.gold), self.crisis_scale(p.id, h.influence)]).collect();
+                Some(json!({"id": c.id, "until": c.until, "blocked": blocked, "city": city, "at": c.city.and_then(|x| self.s.cities.get(&x)).map(|x| x.tile), "foe": foe, "price": price, "scale": self.crisis_scale(p.id, 100)}))
             });
+            // Groundwork still missing: how much of it there is, by technology.
+            let practice: Map<String, Value> = if self.rs.rules().pacing.unpractised_pct == 0 {
+                Map::new()
+            } else {
+                let (have, tree) = (self.tally(p.id), self.rs.tree(&p.civ, TreeKind::Tech));
+                self.rs.src.techs.practice.iter().filter(|x| !p.practised.contains(&x.node)).filter_map(|x| {
+                    let n = tree.by_base(&x.node).filter(|n| !p.research[0].known.contains(&n.id))?;
+                    Some((n.id.clone(), json!([x.count.iter().filter_map(|k| have.get(k)).sum::<i64>().min(x.amount), x.amount, x.text])))
+                }).collect()
+            };
             let vows: Vec<Value> = p
                 .vows
                 .iter()
@@ -345,6 +363,7 @@ impl Game {
                 "resources": luxuries, "great_points": p.great_points, "great_cost": self.great_cost(p.id) * SCALE,
                 "trade_capacity": self.trade_capacity(p.id), "trade_used": self.trade_used(p.id), "spy_capacity": self.spy_capacity(p.id),
                 "infamy": p.infamy, "laws": p.laws, "law_after": p.law_after, "charters": charters, "crisis": crisis, "vows": vows,
+                "practice": practice, "alert": p.alert,
                 "openings": p.openings, "work_share": self.work_share(p.id), "work_power": self.s.cities_of(p.id).filter(|c| c.occupied == 0).map(|c| c.yields.production).sum::<i64>(),
                 "timed": p.timed, "stats": p.stats, "space_steps": p.space_steps, "victory": self.victory_progress(p.id), "spy_offences": p.spy_offences,
             });
@@ -380,7 +399,7 @@ impl Game {
             .collect();
         let work: Vec<(TileId, [i64; 6])> = c.tiles.iter().map(|&t| (t, self.tile_yields(p, t).array())).collect();
         let pressure: Vec<(PlayerId, i64)> = self.pressure_at(c.tile).into_iter().filter(|(o, _)| *o == p || self.s.player(p).met.contains(o)).collect();
-        Ok(json!({"city": id, "options": options, "tiles": tiles, "yields": work, "pressure": pressure, "next_tile": self.next_border_tile(c)}))
+        Ok(json!({"city": id, "options": options, "tiles": tiles, "yields": work, "pressure": pressure, "next_tile": self.next_border_tile(c), "no_room": self.waiting_for_room(c)}))
     }
 
     /// What a tile is worth to `p`, going by what they have seen of it: yields, the cost of entering

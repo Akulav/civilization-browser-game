@@ -1,10 +1,11 @@
 // Everything that stands on a tile: vegetation, resources, improvements, roads and cities.
 // Models are chosen by content id with sensible fallbacks, so new data still shows up.
 import { SKERRY } from "./wild.ts";
-import { city, cityReach } from "./cities.ts";
+import { city, straight } from "./cities.ts";
+import type { Town } from "./site.ts";
 import type { CityV, Ruleset, TileRow } from "../types";
 import { SITE } from "../types";
-import { Builder, hexColor, mix } from "./kit.ts";
+import { Builder, hexColor, mix, PLANT } from "./kit.ts";
 import { colossus, type Mega } from "./colossi.ts";
 import { FIXED } from "./crowd.ts";
 import { BLADE, CORAL, FIR, LEAF, PALM, ROCK, tint } from "./models.ts";
@@ -189,9 +190,12 @@ function ruins(b: Builder, r: Rand, g: Ground) {
 }
 
 // ---------- one tile ----------
-export interface TileInfo { t: number; /** Mega projects on this tile. */ mega: Mega[]; /** Near the poles, where the sea is too cold for coral. */ polar: boolean; /** Ways that cross a river which the neighbour knows about. */ over: number; /** Where the tile is, and how wide the world. */ at: [number, number, number]; row: TileRow; /** Whether bridges are stone yet. */ stone: boolean; /** What the ground shader knows about it, and the use of its six neighbours. */ work: [number, number, number, number]; near: number[]; /** Neighbours with a town in them, and whose colour flies there. */ towns: number[]; flag: number; city: { c: CityV; style: string; roof: number; color: number; wonders: number } | null }
+export interface TileInfo { t: number; /** Mega projects on this tile. */ mega: Mega[]; /** Near the poles, where the sea is too cold for coral. */ polar: boolean; /** Ways that cross a river which the neighbour knows about. */ over: number; /** Where the tile is, and how wide the world. */ at: [number, number, number]; row: TileRow; /** Whether bridges are stone yet. */ stone: boolean; /** What the ground shader knows about it, and the use of its six neighbours. */ work: [number, number, number, number]; near: number[]; /** Neighbours with a town in them, and whose colour flies there. */ towns: number[]; flag: number; city: { c: CityV; style: string; roof: number; color: number; wonders: number; site: Town } | null }
 
-export function tileProps(b: Builder, rs: Ruleset, i: TileInfo, g: Ground, density: number, grass: number) {
+const HERD = /^(sheep|bison|ivory|cattle|deer|horses|furs)$/;
+let after: (() => void) | null = null;
+export function tileProps(b: Builder, rs: Ruleset, i: TileInfo, g: Ground, density: number, grass: number) { after = null; dressTile(b, rs, i, g, density, grass); (after as (() => void) | null)?.(); }
+function dressTile(b: Builder, rs: Ruleset, i: TileInfo, g: Ground, density: number, grass: number) {
   const te = rs.src.terrain, [ter, elev, feat, res, imp, flags] = i.row;
   const r = stream(i.t * 7919 + 13), T = te.terrain[ter].id, water = te.terrain[ter].water;
   const cold = T === "tundra" || T === "snow", dry = T === "plains" || T === "desert";
@@ -211,6 +215,8 @@ export function tileProps(b: Builder, rs: Ruleset, i: TileInfo, g: Ground, densi
   // Crops, orchards and pits stand in for the wild plants and outcrops that were there.
   if (res >= 0 && !(plan.use === 1 || plan.use === 2 || plan.use === 5) || (res >= 0 && plan.ruined)) resource(b, te.resource[res].id, r, g);
   FIXED.set(i.t, []);
+  // Animals walk round what grows and lies here as well.
+  if (HERD.test(te.resource[res]?.id ?? "")) { const [ox, oz] = b.origin, from = new Map([...b.plants].map(([k, l]) => [k, l.length])); after = () => { for (const [name, l] of b.plants) if (/^(oak|palm|fir|cypress|bush|rock|cactus)/.test(name)) for (let q = from.get(name) ?? 0; q < l.length; q += PLANT) FIXED.get(i.t)!.push([l[q] - ox, l[q + 2] - oz, /bush|rock/.test(name) ? l[q + 4] * 0.42 : 0.03 + l[q + 4] * 0.05]); }; }
   if (imp >= 0) furnish(b, te.improvement[imp].id, te.resource[res]?.id ?? "", r, g, plan, water, density, (x, y, z, s) => broadleaf(b, r, x, y, z, s), (x, z, q) => FIXED.get(i.t)!.push([x, z, q]));
   if (flags & SITE) ruins(b, r, g);
   if (water) {
@@ -262,5 +268,5 @@ export function tileProps(b: Builder, rs: Ruleset, i: TileInfo, g: Ground, densi
     else if (k < 0.8) b.plant("flowers", x, y, z, r() * 6, 0.16, tint(0xffffff, [0xf4f0e0, 0xf0d060, 0xd880b0, 0x9a8ae0][Math.floor(r() * 4)]));
   });
 }
-export { cityReach };
+export { straight };
 export const civColor = (rs: Ruleset, civ: string) => hexColor(rs.src.civs[civ]?.color ?? "#9a9284");

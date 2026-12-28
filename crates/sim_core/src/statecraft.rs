@@ -39,31 +39,90 @@ impl Game {
 
     // ---------- crises ----------
 
-    fn crisis_ready(&self, p: PlayerId, c: &CrisisDef) -> bool {
+    /// Whether a crisis can come now, and if so which city and which rival it is about.
+    fn crisis_ready(&self, p: PlayerId, c: &CrisisDef) -> Option<(Option<CityId>, Option<PlayerId>)> {
         let pl = self.s.player(p);
-        if self.s.turn < c.from_turn || self.era(p) < c.era[0] || self.era(p) > c.era[1] || (c.once && pl.faced.contains(&c.id)) {
-            return false;
+        let seen = pl.faced.contains(&c.id);
+        if self.s.turn < c.from_turn || self.era(p) < c.era[0] || self.era(p) > c.era[1] || (c.once && seen) {
+            return None;
+        }
+        if seen && self.rs.src.decisions.fresh_only && (c.again == 0 || pl.faced_at.get(&c.id).is_none_or(|&t| self.s.turn < t + c.again)) {
+            return None;
         }
         if c.after_law.as_ref().is_some_and(|l| !pl.laws.values().any(|x| x == l)) {
-            return false;
+            return None;
         }
         let n = c.amount as i64;
         let cities = || self.s.cities_of(p);
-        match c.test {
+        let of = |id: &Id| c.of.is_empty() || c.of.contains(id);
+        let near = |x: &City, r: i32| self.s.units.values().any(|u| self.s.at_war(p, u.owner) && self.is_military(u) && self.s.grid.distance(u.tile, x.tile) <= r);
+        // The worst case first, then the oldest city, so that the same state always tells the same story.
+        let worst = |ok: &dyn Fn(&City) -> bool, by: &dyn Fn(&City) -> i64| cities().filter(|x| ok(x)).min_by_key(|x| (by(x), x.founded, x.id)).map(|x| x.id);
+        let foe = self.s.majors().filter(|o| self.s.at_war(p, o.id)).max_by_key(|o| (o.might, std::cmp::Reverse(o.id))).map(|o| o.id);
+        let mut city = None;
+        let ok = match c.test {
+            CrisisTest::Cold => {
+                city = worst(&|_| true, &|x| x.happiness as i64);
+                self.hardship().is_some_and(|h| -h.happiness >= c.amount)
+            }
+            CrisisTest::Besieged => {
+                city = worst(&|x| near(x, 2), &|x| x.hp as i64);
+                city.is_some()
+            }
+            CrisisTest::Invaded => {
+                city = worst(&|x| x.tiles.iter().any(|&t| self.s.units_at(t).any(|u| self.s.at_war(p, u.owner) && self.is_military(u))), &|x| x.pop as i64);
+                city.is_some()
+            }
+            CrisisTest::Losing => foe.is_some_and(|f| self.s.player(f).might * 100 >= pl.might.max(1) * n.max(100)),
+            CrisisTest::Weather => {
+                city = worst(&|x| self.weather_at(x.tile).is_some_and(|w| of(&w.id)), &|x| -(x.pop as i64));
+                city.is_some()
+            }
+            CrisisTest::Struck => pl.struck.as_ref().is_some_and(|(d, town, t)| {
+                city = *town;
+                town.is_some() && of(d) && self.s.turn <= t + 2
+            }),
+            CrisisTest::Omen => self.s.omen.as_ref().is_some_and(|o| of(&o.0)),
+            CrisisTest::Crowded => {
+                city = worst(&|x| x.pop as i64 >= n, &|x| -(x.pop as i64));
+                city.is_some()
+            }
+            CrisisTest::BigArmy => self.s.units_of(p).filter(|u| self.is_military(u)).count() as i64 >= n + cities().count() as i64 * 2,
+            CrisisTest::Behind => {
+                let mine = self.tech_count(p, TreeKind::Tech) as i64;
+                self.s.majors().any(|o| pl.met.contains(&o.id) && self.tech_count(o.id, TreeKind::Tech) as i64 >= mine + n)
+            }
+            CrisisTest::Wounded => {
+                let (mut hp, mut k) = (0, 0);
+                self.s.units_of(p).filter(|u| self.is_military(u)).for_each(|u| (hp, k) = (hp + u.hp as i64, k + 1));
+                k >= 3 && hp / k < n
+            }
+            CrisisTest::Fallen => pl.stats.losses >= n && foe.is_some(),
+            CrisisTest::Works => self.active_works(p).any(|w| w.effort as i64 >= n),
+            CrisisTest::Starving => {
+                city = worst(&|x| x.pop >= 3 && self.food_surplus(x) < 0, &|x| self.food_surplus(x));
+                city.is_some()
+            }
             CrisisTest::Any => true,
-            CrisisTest::Unhappy => cities().any(|x| x.happiness <= -(c.amount)),
-            CrisisTest::Starving => cities().any(|x| x.pop >= 3 && self.food_surplus(x) < 0),
+            CrisisTest::Unhappy => {
+                city = worst(&|x| x.happiness <= -(c.amount), &|x| x.happiness as i64);
+                city.is_some()
+            }
             CrisisTest::Weary => pl.weariness as i64 >= n,
             CrisisTest::AtWar => self.s.majors().any(|o| self.s.relation(p, o.id).and_then(|r| r.war.as_ref()).is_some_and(|w| self.s.turn >= w.since + c.amount as u32)),
             CrisisTest::Poor => pl.gold < n * SCALE,
             CrisisTest::Rich => pl.gold >= n * SCALE,
             CrisisTest::Winter => self.season().id == "winter",
             CrisisTest::LostCity => cities().count() > 0 && self.s.cities.values().any(|x| x.founder == p && x.owner != p),
-            CrisisTest::Occupier => cities().any(|x| x.founder != p),
+            CrisisTest::Occupier => {
+                city = worst(&|x| x.founder != p, &|x| x.loyalty as i64);
+                city.is_some()
+            }
             CrisisTest::Cities => cities().count() as i64 >= n,
             CrisisTest::Infamous => pl.infamy as i64 >= n,
             CrisisTest::Faithful => pl.religion.is_some(),
-        }
+        };
+        ok.then_some((city.or(pl.capital), foe))
     }
 
     /// Runs once a turn: opens a crisis when it is time, answers for whoever stayed silent,
@@ -86,10 +145,12 @@ impl Game {
         let due = self.s.player(p).looming.iter().position(|x| x.1 <= turn);
         let next = match due {
             Some(i) => Some(self.s.player_mut(p).looming.remove(i).0),
-            None if turn >= self.s.player(p).crisis_after.max(d.crisis_from) => {
+            None if turn >= d.crisis_from.max(if d.urgent_gap > 0 { self.s.player(p).crisis_after.saturating_sub(d.crisis_gap.saturating_sub(d.urgent_gap)) } else { self.s.player(p).crisis_after }) => {
                 // Something new as long as there is anything new. An old trouble returns only after that.
                 let faced = &self.s.player(p).faced;
-                let ready: Vec<&CrisisDef> = d.crisis.iter().filter(|c| c.weight > 0 && self.crisis_ready(p, c)).collect();
+                let ready: Vec<&CrisisDef> = d.crisis.iter().filter(|c| c.weight > 0 && (c.urgent || turn >= self.s.player(p).crisis_after) && self.crisis_ready(p, c).is_some()).collect();
+                // What the world has called up is heard before what could happen on any day.
+                let ready: Vec<&CrisisDef> = if ready.iter().any(|c| c.urgent) { ready.into_iter().filter(|c| c.urgent).collect() } else { ready };
                 let fresh = ready.iter().any(|c| !faced.contains(&c.id));
                 let open: Vec<(Id, i32)> = ready.iter().filter(|c| !fresh || !faced.contains(&c.id)).map(|c| (c.id.clone(), c.weight)).collect();
                 let mut at = self.s.rng.below(open.iter().map(|x| x.1).sum::<i32>().max(1) as u32) as i32;
@@ -101,20 +162,43 @@ impl Game {
             None => None,
         };
         let Some(c) = next.and_then(|id| self.rs.crisis(&id).cloned()) else { return };
+        let (city, foe) = self.crisis_ready(p, &CrisisDef { again: 1, once: false, ..c.clone() }).unwrap_or((self.s.player(p).capital, None));
         let pl = self.s.player_mut(p);
-        pl.crisis = Some(Crisis { id: c.id.clone(), until: turn + 1 + d.crisis_turns });
+        let now = Crisis { id: c.id.clone(), until: turn + 1 + d.crisis_turns, city, foe };
+        pl.crisis = Some(now.clone());
         pl.faced.insert(c.id.clone());
-        self.emit(Ev::new("crisis", format!("{}: {}", c.name, c.desc)).by(p).private().with("crisis", c.id.as_str()));
+        pl.faced_at.insert(c.id.clone(), turn);
+        let text = self.crisis_text(p, &now, &format!("{}: {}", c.name, c.desc));
+        self.emit(Ev::new("crisis", text).by(p).private().with("crisis", c.id.as_str()));
+    }
+
+    /// Names the city and the rival a crisis is about.
+    pub fn crisis_text(&self, p: PlayerId, c: &Crisis, text: &str) -> String {
+        if !text.contains('{') {
+            return text.to_string();
+        }
+        let (city, foe) = self.crisis_names(p, c);
+        text.replace("{city}", &city).replace("{foe}", &foe)
+    }
+    pub fn crisis_names(&self, p: PlayerId, c: &Crisis) -> (String, String) {
+        let city = c.city.or(self.s.player(p).capital).and_then(|c| self.s.cities.get(&c)).map_or("the capital".to_string(), |c| c.name.clone());
+        let foe = c.foe.filter(|f| self.s.player(p).met.contains(f)).map_or("the enemy".to_string(), |f| self.pname(f));
+        (city, foe)
+    }
+    /// Prices and gains keep pace with the ages.
+    pub fn crisis_scale(&self, p: PlayerId, n: i64) -> i64 {
+        n * (100 + self.rs.src.decisions.era_pct * self.era(p) as i64) / 100
     }
 
     /// Why a choice cannot be made right now, if it cannot.
     pub fn choice_blocked(&self, p: PlayerId, c: &ChoiceDef) -> Option<String> {
         let pl = self.s.player(p);
-        if c.gold > 0 && self.spendable(p) < c.gold {
-            return Some(format!("costs {} Gold", c.gold));
+        let (gold, influence) = (self.crisis_scale(p, c.gold), self.crisis_scale(p, c.influence));
+        if gold > 0 && self.spendable(p) < gold {
+            return Some(format!("costs {gold} Gold"));
         }
-        if c.influence > 0 && pl.influence < c.influence * SCALE {
-            return Some(format!("costs {} Influence", c.influence));
+        if influence > 0 && pl.influence < influence * SCALE {
+            return Some(format!("costs {influence} Influence"));
         }
         None
     }
@@ -132,12 +216,17 @@ impl Game {
         }
         let d = &self.rs.src.decisions;
         let (gap, turn) = (d.crisis_gap + self.s.rng.below(d.crisis_gap / 2 + 1), self.s.turn);
+        let (gold, influence) = (self.crisis_scale(p, ch.gold), self.crisis_scale(p, ch.influence));
+        let mut effects = ch.effects.clone();
+        for e in effects.iter_mut().filter(|e| e.kind.starts_with("gain_")) {
+            e.amount = self.crisis_scale(p, e.amount);
+        }
         let pl = self.s.player_mut(p);
         pl.crisis = None;
         pl.crisis_after = turn + gap;
         // Silence cannot be used to dodge a bill, but it never puts anyone into debt either.
-        pl.gold -= (ch.gold * SCALE).min((pl.gold - pl.reserved_gold).max(0));
-        pl.influence -= (ch.influence * SCALE).min(pl.influence.max(0));
+        pl.gold -= (gold * SCALE).min((pl.gold - pl.reserved_gold).max(0));
+        pl.influence -= (influence * SCALE).min(pl.influence.max(0));
         pl.weariness = (pl.weariness + ch.weariness).max(0);
         if !ch.modifiers.is_empty() {
             let until = if ch.turns == 0 { u32::MAX } else { turn + ch.turns };
@@ -151,8 +240,10 @@ impl Game {
             self.s.player_mut(p).vows.push(Vow { crisis: c.id.clone(), choice: choice as u8, base, until: turn + v.turns });
         }
         let said = if silent { "Nobody answered, so it was decided without you" } else { "It is decided" };
-        self.emit(Ev::new("decided", format!("{said}: {}. {}", ch.name, ch.result)).by(p).private().with("crisis", c.id.as_str()).with("choice", choice as u64));
-        self.run_effects(&ch.effects, p, None, None);
+        self.emit(Ev::new("decided", self.crisis_text(p, &c, &format!("{said}: {}. {}", ch.name, ch.result))).by(p).private().with("crisis", c.id.as_str()).with("choice", choice as u64));
+        // City effects fall on the city it is about, everything else on the realm.
+        let place = c.city.filter(|x| self.s.cities.get(x).is_some_and(|x| x.owner == p));
+        self.run_effects(&effects, p, place, None);
         self.recompute_player(p);
         Ok(())
     }

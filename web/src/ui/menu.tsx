@@ -6,9 +6,9 @@ import { api } from "../net";
 import { attempt, booting, errorText, friends, go, lobby, me, prefs, refreshFriends, route, ruleset, signIn, signOut, toast, unreachable } from "../state";
 import type { Achievement, CivDef, Ruleset } from "../types";
 import { World } from "../world/world";
-import { ago, Bar, Btn, Empty, Flag, Icon, Sheet, Tabs, Toggle, useLoad } from "./bits";
+import { ago, Bar, Btn, Empty, Flag, flagUrl, Icon, Sheet, Tabs, Toggle, useLoad } from "./bits";
 import { diorama } from "./diorama";
-import { human } from "./words";
+import { book, human } from "./words";
 
 /** Repeating trim in a civilization's own pattern. */
 const MOTIFS: Record<string, string> = {
@@ -28,7 +28,7 @@ export function Crest({ civ, rs, color }: { civ?: CivDef | null; rs?: Ruleset | 
 }
 export const useRules = () => { const [rs, set] = useState<Ruleset | null>(null); useEffect(() => { ruleset().then(set, (e) => toast(errorText(e), "error")); }, []); return rs; };
 
-/** The living backdrop of the sign-in page. */
+/** The living world behind every page in front of a match. */
 export function Diorama({ rs, children }: { rs: Ruleset | null; children?: ComponentChildren }) {
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -41,22 +41,19 @@ export function Diorama({ rs, children }: { rs: Ruleset | null; children?: Compo
     const t = setInterval(() => { if (!w.reduced) w.focusXZ((x += 0.012), 17); }, 33);
     return () => { clearInterval(t); w.dispose(); };
   }, [rs]);
-  return <div class="auth-art"><div class="map" ref={el} />{children}</div>;
+  return <div class="backdrop"><div class="map" ref={el} />{children}</div>;
 }
 
 function Auth() {
   const [kind, setKind] = useState<"login" | "register">("login"), [name, setName] = useState(""), [pw, setPw] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
-  const rs = useRules();
   const submit = async (e: Event) => {
     e.preventDefault(); wake(); setBusy(true); setErr("");
     try { await signIn(kind, name.trim(), pw); play("select"); } catch (x) { setErr(errorText(x)); play("error"); }
     setBusy(false);
   };
   return (
-    <div class="auth">
-      <Diorama rs={rs}><h1>Build something worth remembering.</h1></Diorama>
+    <div class="title"><div class="title-in"><Wordmark />
       <form class="auth-form" onSubmit={submit}>
-        <span class="brand"><img src="/icon.svg" width="38" height="38" alt="" />Tesserae</span>
         <Tabs tabs={[["login", "Sign in"], ["register", "Create account"]]} value={kind} onChange={(k) => { setKind(k); setErr(""); }} />
         <label class="field">Name<input autocomplete="username" value={name} onInput={(e) => setName(e.currentTarget.value)} required minLength={3} maxLength={20} /></label>
         <label class="field">Password<input type="password" autocomplete={kind === "login" ? "current-password" : "new-password"} value={pw} onInput={(e) => setPw(e.currentTarget.value)} required minLength={kind === "register" ? 8 : 1} /></label>
@@ -64,22 +61,14 @@ function Auth() {
         {err && <p class="bad" role="alert">{err}</p>}
         <Btn kind="main" type="submit" disabled={busy}>{kind === "login" ? "Sign in" : "Create account"}</Btn>
       </form>
-    </div>
+    </div></div>
   );
 }
 
+const Wordmark = () => <h1 class="wordmark"><img src="/icon.svg" width="64" height="64" alt="" /><span>Tesserae</span></h1>;
+/** A page laid over the living world: friends, profile. */
 function Shell({ children }: { children: ComponentChildren }) {
-  const page = route.value.page, asks = friends.value.incoming.length, [set, open] = useState(false);
-  const link = (p: string, label: string, icon: string, pip = 0) => <Btn kind="ghost" icon={icon} class={page === p ? "on" : ""} onClick={() => go(p)}>{label}{pip > 0 && <span class="chip">{pip}</span>}</Btn>;
-  return (
-    <div class="front"><div class="front-in">
-      <nav class="nav"><a class="brand" href="#/"><img src="/icon.svg" width="34" height="34" alt="" />Tesserae</a>
-        {link("friends", "Friends", "people", asks)}{link("profile", me.value!.name, "laurel")}
-        <span class="grow" /><Btn kind="ghost" icon="gear" aria-label="Settings" onClick={() => open(true)} /><Btn kind="ghost" onClick={() => attempt(signOut)}>Sign out</Btn></nav>
-      {children}
-      {set && <Settings onClose={() => open(false)} />}
-    </div></div>
-  );
+  return <div class="front"><div class="front-in"><nav class="nav"><Btn kind="ghost" icon="back" onClick={() => go("")}>Main menu</Btn></nav><div class="solid leaf">{children}</div></div></div>;
 }
 
 const statusOf = (m: any) => (m.status === "finished" ? "Finished" : `Turn ${m.turn}`);
@@ -95,27 +84,26 @@ function Home() {
     <Btn small icon="play" onClick={() => go(`replay/${m.id}`)}>Replay</Btn>
     {m.status !== "finished" && <Btn small kind="main" onClick={() => go(`match/${m.id}`)}>Resume</Btn>}
   </li>;
-  return <Shell>
-    <div class="hero"><Diorama rs={rs}><div class="hero-text"><h1>{live[0] ? "Your people are waiting" : `Welcome, ${me.value?.name}`}</h1>{live[0] && <Btn kind="main" icon="play" onClick={() => go(`match/${live[0].id}`)}>Continue {live[0].name}, {statusOf(live[0]).toLowerCase()}</Btn>}</div></Diorama></div>
-    <div class="start">
-      <button type="button" onClick={() => { play("select"); void host({ name: "", public: false, map_size: "small" }, 3, 4); }}><Icon id="crown" size={26} /><b>Play solo</b><span class="small">You against the bots, at the level you like.</span></button>
-      <button type="button" onClick={() => { play("select"); void host({ name: "", public: true, map_size: "small" }, 2, 4, true); }}><Icon id="people" size={26} /><b>Together against the bots</b><span class="small">You and your friends share one side, one sight and one victory.</span></button>
-      <button type="button" onClick={() => { play("select"); void host({ name: "", public: true, map_size: "small" }, 0, 2); }}><Icon id="sword" size={26} /><b>Friend against friend</b><span class="small">Every player for themselves. Fill empty seats with bots if you like.</span></button>
-    </div>
-    <div class="home">
-      <section><h2>Your matches</h2>
-        {matches.error && <p class="bad">{matches.error}</p>}
-        {matches.data && !matches.data.length && <Empty>Nothing yet. Play solo to learn the ropes; bots do not mind losing.</Empty>}
-        <ul class="list">{live.map(row)}</ul>
-        {past.length > 0 && <><h3 style={{ marginTop: "1.4rem" }}>Finished</h3><ul class="list">{past.map(row)}</ul></>}
-      </section>
-      <section><h2>Join a friend</h2>
-        <form class="row" style={{ marginBottom: "1rem" }} onSubmit={(e) => { e.preventDefault(); if (code.trim()) go(`lobby/${code.trim().toUpperCase()}`); }}><input aria-label="Table code" placeholder="Table code" maxLength={8} value={code} style={{ textTransform: "uppercase", letterSpacing: ".12em" }} onInput={(e) => setCode(e.currentTarget.value)} /><Btn type="submit" disabled={!code.trim()}>Join</Btn></form>
-        {lobbies.data && !lobbies.data.length && <Empty>No friend is waiting at a table right now. Tables your friends open show up here by themselves.</Empty>}
-        <ul class="list">{lobbies.data?.map((l) => <li key={l.id}><div class="grow"><b>{l.name}</b><div class="mute small">{l.host}, {human(l.map)} map, {l.open} of {l.slots} seats open{l.invited ? ", you are invited" : ""}</div></div><Btn small kind={l.invited || l.mine ? "main" : "plain"} onClick={() => go(`lobby/${l.id}`)}>{l.mine ? "Return" : "Join"}</Btn></li>)}</ul>
-      </section>
-    </div>
-  </Shell>;
+  const [set, open] = useState(false), [side, show] = useState<"matches" | "tables" | null>(null), asks = friends.value.incoming.length, tables = lobbies.data ?? [], calls = tables.filter((l) => l.invited).length;
+  const tab = side ?? (tables.some((l) => l.invited || l.mine) || !matches.data?.length ? "tables" : "matches");
+  const item = (label: string, note: string, run: () => void, cls = "", pip = 0) => <li><button type="button" class={cls} onPointerEnter={() => play("select", 0.25)} onClick={() => { play("select"); run(); }}><b>{label}{pip > 0 && <span class="chip">{pip}</span>}</b><small>{note}</small></button></li>;
+  return <div class="title"><div class="title-in"><Wordmark />
+    <nav aria-label="Main menu"><ul class="bigmenu">
+      {live[0] && item("Continue", `${live[0].name}, ${statusOf(live[0]).toLowerCase()}`, () => go(`match/${live[0].id}`), "gold")}
+      {item("Play solo", "You against the bots, at the level you like", () => void host({ name: "", public: false, map_size: "small" }, 3, 4), live[0] ? "" : "gold")}
+      {item("Together", "You and your friends on one side, the bots on the other", () => void host({ name: "", public: true, map_size: "small" }, 2, 4, true))}
+      {item("Against each other", "Every player for themselves, or in teams", () => void host({ name: "", public: true, map_size: "small" }, 0, 2))}
+      {item("Friends", asks ? `${asks} asking to join you` : friends.value.friends.length ? `${friends.value.friends.filter((f) => f.status !== "offline").length} online` : "Find someone by name", () => go("friends"), "lesser", asks)}
+      {item(me.value!.name, "Your matches, wins and achievements", () => go("profile"), "lesser")}
+      {item("Settings", "Sound, graphics and help", () => open(true), "lesser")}
+      {item("Sign out", "See you soon", () => void attempt(signOut), "lesser")}
+    </ul></nav></div>
+    <aside class="solid shelf"><Tabs tabs={[["matches", "Your matches"], ["tables", calls ? `Open tables (${calls})` : "Open tables"]]} value={tab} onChange={show} />
+      {tab === "matches" ? <>{matches.error && <p class="bad">{matches.error}</p>}{matches.data && !matches.data.length && <Empty>Nothing yet. Play solo to learn the ropes; bots do not mind losing.</Empty>}<ul class="list">{live.map(row)}</ul>{past.length > 0 && <><h3>Finished</h3><ul class="list">{past.map(row)}</ul></>}</>
+        : <><form class="row" onSubmit={(e) => { e.preventDefault(); if (code.trim()) go(`lobby/${code.trim().toUpperCase()}`); }}><input aria-label="Table code" placeholder="Table code from a friend" maxLength={8} value={code} style={{ textTransform: code ? "uppercase" : "none", letterSpacing: code ? ".12em" : "" }} onInput={(e) => setCode(e.currentTarget.value)} /><Btn type="submit" disabled={!code.trim()}>Join</Btn></form>
+          {lobbies.data && !tables.length && <Empty>No friend is waiting right now. Tables your friends open show up here by themselves.</Empty>}
+          <ul class="list">{tables.map((l) => <li key={l.id}><div class="grow"><b>{l.name}</b><div class="mute small">{l.host}, {human(l.map)} map, {l.open} of {l.slots} seats open{l.invited ? ", you are invited" : ""}</div></div><Btn small kind={l.invited || l.mine ? "main" : "plain"} onClick={() => go(`lobby/${l.id}`)}>{l.mine ? "Return" : "Join"}</Btn></li>)}</ul></>}</aside>
+    {set && <Settings onClose={() => open(false)} />}</div>;
 }
 
 export function Chat({ lines, onSend }: { lines: { from: string; text: string; system?: boolean }[]; onSend: (t: string) => void }) {
@@ -126,7 +114,7 @@ export function Chat({ lines, onSend }: { lines: { from: string; text: string; s
 }
 
 function Lobby() {
-  const id = route.value.id, rs = useRules(), l = lobby.value, [who, setWho] = useState("");
+  const id = route.value.id, rs = useRules(), l = lobby.value, [who, setWho] = useState(""), [peek, look] = useState<string | null>(null);
   const act = (a: object) => attempt(async () => { const r = await api(`/lobbies/${id}`, a); if (r?.lobby !== undefined) lobby.value = r.lobby; return r; });
   useEffect(() => {
     void attempt(async () => {
@@ -135,7 +123,7 @@ function Lobby() {
       try { lobby.value = (await api(`/lobbies/${id}`, { type: "join" })).lobby; } catch (e) { toast(errorText(e), "error"); go(""); }
     });
   }, [id]);
-  if (!l || !rs) return <Shell><div class="loading"><Icon id="wheel" size={40} />Finding your seat</div></Shell>;
+  if (!l || !rs) return <div class="loading"><Icon id="wheel" size={40} />Finding your seat</div>;
   const s = l.settings, R = rs.src.rules, mine = l.slots.findIndex((x: any) => x.user === me.value!.id), host = l.host === me.value!.id, my = l.slots[mine], civs = Object.values(rs.src.civs);
   const set = (p: object) => act({ type: "settings", settings: { ...s, ...p } }), people = l.slots.filter((x: any) => x.kind === "human").length, coop = l.slots.some((x: any) => x.kind === "bot") && l.slots.every((x: any) => x.team === (x.kind === "bot" ? 2 : 1)), teams = l.slots.some((x: any) => x.team);
   // Seats that change while everyone plays together keep to their side.
@@ -143,52 +131,49 @@ function Lobby() {
   const type = R.map_type.find((m: any) => m.id === s.map_type);
   const waiting = l.slots.filter((x: any) => x.kind === "human" && !x.ready && x.user !== l.host).length, open = l.slots.filter((x: any) => x.kind === "open").length;
   const pick = (k: string, label: string, opts: [any, string][]) => <label class="field">{label}<select disabled={!host} value={s[k]} onChange={(e) => { const v = e.currentTarget.value; void set({ [k]: typeof opts[0][0] === "number" ? Number(v) : v }); }}>{opts.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>;
-  return <Shell>
-    <div class="row wrap" style={{ marginBottom: "1rem" }}><div class="grow"><h1>{s.name}</h1><button type="button" class="code" title="Copy the code" onClick={() => { play("click"); navigator.clipboard?.writeText(l.id).then(() => toast("Code copied. Send it to your friend.", "good"), () => {}); }}>Table code <b>{l.id}</b></button></div>
-      <Btn onClick={() => act({ type: "leave" }).then(() => { lobby.value = null; go(""); })}>Leave</Btn>
-      {host ? <Btn kind="main" icon="play" disabled={waiting > 0 || l.slots.length - open < 2} onClick={() => act({ type: "start" })}>{l.slots.length - open < 2 ? "You need a rival" : waiting ? `Waiting for ${waiting}` : open ? `Start with ${l.slots.length - open} players` : "Start the game"}</Btn>
-        : <Btn kind="main" icon={my?.ready ? "check" : undefined} onClick={() => act({ type: "ready", ready: !my?.ready })}>{my?.ready ? "Ready" : "I am ready"}</Btn>}
-    </div>
-    <div class="lobby">
-      <section><div class="sides" role="group" aria-label="Who fights whom">
-          <button type="button" aria-pressed={coop} disabled={!host} onClick={() => { play("select"); void act({ type: "coop", on: true }); }}><Icon id="people" size={22} /><span><b>Together against the bots</b><small>People on one side: shared sight, shared wars, shared victory.</small></span></button>
-          <button type="button" aria-pressed={!teams} disabled={!host} onClick={() => { play("select"); void act({ type: "coop", on: false }); }}><Icon id="sword" size={22} /><span><b>Everyone for themselves</b><small>Or set your own teams on the seats below.</small></span></button></div>
-        <h2>Seats</h2>
-        {l.slots.map((x: any, i: number) => <div class={`slot${x.team ? ` t${x.team}` : ""}`} key={i}>
-          <Crest civ={rs.src.civs[x.civ]} />
-          <div><b>{x.kind === "open" ? "Open seat" : x.name || "Bot"}</b><div class="mute small">{x.kind === "human" ? (x.user === l.host ? "Host" : x.ready ? "Ready" : "Choosing") : x.kind === "bot" ? "Ready" : "Waiting for someone"}</div></div>
-          <select aria-label={`Civilization for seat ${i + 1}`} value={x.civ} disabled={x.kind === "open" || !(i === mine || (host && x.kind === "bot"))} onChange={(e) => act({ type: "civ", civ: e.currentTarget.value, slot: i })}><option value="random">Surprise me</option>{civs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-          <select aria-label={`Team for seat ${i + 1}`} value={x.team ?? 0} disabled={!(host || i === mine)} onChange={(e) => act({ type: "team", slot: i, team: +e.currentTarget.value || null })}><option value={0}>No team</option>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>Team {n}</option>)}</select>
-          {x.kind === "bot" ? <select aria-label="Difficulty" value={x.difficulty} disabled={!host} onChange={(e) => act({ type: "slot", slot: i, kind: "bot", difficulty: e.currentTarget.value })}>{R.ai.difficulty.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
-            : x.kind === "open" && host ? <Btn small onClick={() => seat({ type: "slot", slot: i, kind: "bot" })}>Add bot</Btn> : <span />}
-          {host && x.kind !== "open" && i !== mine ? <Btn kind="ghost" small icon="close" aria-label="Clear seat" onClick={() => seat(x.kind === "human" ? { type: "kick", slot: i } : { type: "slot", slot: i, kind: "open" })} /> : <span />}
-        </div>)}
-        {host && <div class="row" style={{ marginTop: ".8rem" }}><Btn small disabled={l.slots.length <= 2} onClick={() => seat({ type: "resize", slots: l.slots.length - 1 })}>Remove a seat</Btn><Btn small disabled={l.slots.length >= R.map_size.find((m: any) => m.id === s.map_size).max_players} onClick={() => seat({ type: "resize", slots: l.slots.length + 1 })}>Add a seat</Btn></div>}
-        <h2 style={{ margin: "1.6rem 0 .6rem" }}>Your civilization</h2>
-        <div class="civs">{civs.map((c) => <button type="button" class="civ-card" key={c.id} aria-pressed={my?.civ === c.id} style={civStyle(c)} onClick={() => { play("select"); void act({ type: "civ", civ: c.id }); }}>
-          <header class="motif row" style={{ background: c.color, color: luminance(c.color) > 150 ? "#17201f" : "#fff" }}><Flag civ={c} /><span><h3>{c.name}</h3><small>{c.leader}</small></span></header>
-          <div><b>{c.trait_name}</b><p class="mute">{c.trait_desc}</p>{c.temper && <p class="temper">{c.temper}</p>}<ul class="own">{[...c.unit, ...c.building].map((u) => <li key={u.id}><b>{u.name}</b><small>{rs.src.techs.era[u.era]?.name}</small></li>)}</ul></div></button>)}</div>
-      </section>
-      <section class="col"><h2>Table rules</h2>
-        {pick("map_type", "World", [["random", "Surprise me"], ...R.map_type.map((m: any) => [m.id, m.name])])}
-        <p class="mute small" style={{ marginTop: "-.4rem" }}>{type?.desc ?? "A different kind of world every time. You find out by exploring."}</p>
-        {pick("map_size", "Size", R.map_size.map((m: any) => [m.id, `${m.name}, up to ${m.max_players} players`]))}
-        {pick("speed", "Pace", R.speed.map((m: any) => [m.id, `${m.name}, ${m.turn_limit} turns`]))}
-        {pick("turn_seconds", "Turn timer", [[0, "No timer"], [60, "1 minute"], [120, "2 minutes"], [180, "3 minutes"], [300, "5 minutes"], ...([0, 60, 120, 180, 300].includes(s.turn_seconds) ? [] : [[s.turn_seconds, `${s.turn_seconds} seconds`] as [number, string]])])}
-        {pick("on_disconnect", "If someone drops out", [["steward", "A steward plays it safe"], ["pause", "Pause the game"], ["wait", "Just wait"]])}
-        <Toggle on={s.public} onChange={(v) => host && set({ public: v })}>Friends may sit down without an invitation</Toggle>
-        <Toggle on={s.minors} onChange={(v) => host && set({ minors: v })}>City-states</Toggle>
+  const face = peek ? rs.src.civs[peek] : rs.src.civs[my?.civ], k = book(rs), locked = !host;
+  const chips = (key: string, label: string, opts: [any, string][]) => <div class="field"><span>{label}</span><div class="segs" role="group" aria-label={label}>{opts.map(([v, n]) => <button type="button" key={v} disabled={locked} aria-pressed={s[key] === v} onClick={() => { play("click"); void set({ [key]: v }); }}>{n}</button>)}</div></div>;
+  const size = R.map_size.find((m: any) => m.id === s.map_size), pace = R.speed.find((m: any) => m.id === s.speed);
+  return <div class="table-room" style={civStyle(face)}>
+    <header class="room-top"><Btn kind="ghost" icon="back" onClick={() => act({ type: "leave" }).then(() => { lobby.value = null; go(""); })}>Leave</Btn><h1 class="grow">{s.name}</h1>
+      <button type="button" class="code" title="Copy the code" onClick={() => { play("click"); navigator.clipboard?.writeText(l.id).then(() => toast("Code copied. Send it to your friend.", "good"), () => {}); }}>Table code <b>{l.id}</b></button></header>
+    <section class="roster"><h2>Players</h2>
+      <div class="segs wide" role="group" aria-label="Who fights whom"><button type="button" aria-pressed={coop} disabled={!host} title="People on one side: shared sight, shared wars, shared victory" onClick={() => { play("select"); void act({ type: "coop", on: true }); }}>People against bots</button><button type="button" aria-pressed={!teams} disabled={!host} title="Or set your own teams on the seats below" onClick={() => { play("select"); void act({ type: "coop", on: false }); }}>Everyone alone</button></div>
+      {l.slots.map((x: any, i: number) => { const c = rs.src.civs[x.civ], url = flagUrl(c), can = i === mine || (host && x.kind === "bot"); return <div class={`seat${x.team ? ` t${x.team}` : ""}${x.kind === "open" ? " vacant" : ""}${i === mine ? " me" : ""}`} key={i} style={{ "--c": c?.color ?? "#3a4c59", "--flag": url ? `url("${url}")` : "none" }}>
+        <div class="seat-in"><div class="grow"><b>{x.kind === "open" ? "Open seat" : x.name || "Bot"}</b><small>{x.kind === "human" ? (x.user === l.host ? "Host" : x.ready ? "Ready" : "Choosing") : x.kind === "bot" ? c?.leader ?? "Nobody knows who yet" : "Waiting for someone"}</small></div>
+          {x.kind === "human" && (x.ready || x.user === l.host) && <Icon id="check" size={20} color="var(--good)" />}
+          {x.kind === "bot" && <select aria-label="Difficulty" value={x.difficulty} disabled={!host} onChange={(e) => act({ type: "slot", slot: i, kind: "bot", difficulty: e.currentTarget.value })}>{R.ai.difficulty.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}
+          {x.kind === "open" && host && <Btn small onClick={() => seat({ type: "slot", slot: i, kind: "bot" })}>Add bot</Btn>}
+          {host && x.kind !== "open" && i !== mine && <Btn kind="ghost" small icon="close" aria-label="Clear seat" title="Clear the seat" onClick={() => seat(x.kind === "human" ? { type: "kick", slot: i } : { type: "slot", slot: i, kind: "open" })} />}</div>
+        {x.kind !== "open" && <div class="seat-in"><select class="grow" aria-label={`Civilization for seat ${i + 1}`} value={x.civ} disabled={!can} onChange={(e) => act({ type: "civ", civ: e.currentTarget.value, slot: i })}><option value="random">Surprise me</option>{civs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          {!coop && <select aria-label={`Team for seat ${i + 1}`} value={x.team ?? 0} disabled={!(host || i === mine)} onChange={(e) => act({ type: "team", slot: i, team: +e.currentTarget.value || null })}><option value={0}>No team</option>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>Team {n}</option>)}</select>}</div>}</div>; })}
+      {host && <div class="row"><Btn small kind="ghost" disabled={l.slots.length <= 2} onClick={() => seat({ type: "resize", slots: l.slots.length - 1 })}>Remove a seat</Btn><Btn small kind="ghost" disabled={l.slots.length >= size.max_players} onClick={() => seat({ type: "resize", slots: l.slots.length + 1 })}>Add a seat</Btn></div>}
+      <form class="row" onSubmit={(e) => { e.preventDefault(); void act({ type: "invite", name: who }).then((r) => { if (r) { toast(`Invitation sent to ${who}.`, "good"); setWho(""); } }); }}><input list="friend-names" aria-label="Player name" placeholder="Invite someone by name" value={who} onInput={(e) => setWho(e.currentTarget.value)} /><datalist id="friend-names">{friends.value.friends.map((f) => <option key={f.id} value={f.name} />)}</datalist><Btn type="submit" disabled={!who}>Invite</Btn></form>
+      {(people > 1 || l.chat.length > 0) && <Chat lines={l.chat.map(([from, text]: [string, string]) => ({ from, text }))} onSend={(text) => act({ type: "chat", text })} />}
+    </section>
+    <section class="stand" aria-label="Your civilization">
+      <div class="stand-face" key={face?.id ?? "random"}>{face ? <Flag civ={face} big /> : <span class="anyone"><Icon id="question" size={90} /></span>}
+        <div class="stand-say"><small>{face ? face.leader : "Fate decides"}</small><h2>{face?.name ?? "Surprise me"}</h2>
+          {face ? <><p class="trait"><b>{face.trait_name}</b> {face.trait_desc}</p>{face.temper && <p class="temper">{face.temper}</p>}</> : <p class="trait">You will learn who you are when the first morning breaks.</p>}
+          {face && <ul class="uniques">{[...face.unit.map((u) => [u, k.unitIcon(u.id)] as const), ...face.building.map((b) => [b, k.buildingIcon(b)] as const)].map(([u, pic]) => <li key={u.id} title={u.desc}><Icon id={pic} size={40} /><span><b>{u.name}</b><small>{rs.src.techs.era[u.era]?.name}</small></span></li>)}</ul>}</div></div>
+      <div class="flags" onPointerLeave={() => look(null)}>{civs.map((c) => <button type="button" key={c.id} aria-pressed={my?.civ === c.id} aria-label={c.name} title={c.name} onPointerEnter={() => look(c.id)} onClick={() => { play("select"); void act({ type: "civ", civ: c.id }); }}><Flag civ={c} /></button>)}<button type="button" aria-pressed={my?.civ === "random"} aria-label="Surprise me" title="Surprise me" onPointerEnter={() => look("random")} onClick={() => { play("select"); void act({ type: "civ", civ: "random" }); }}><Icon id="question" size={28} /></button></div>
+    </section>
+    <section class="terms"><h2>The world</h2>
+      {pick("map_type", "Shape", [["random", "Surprise me"], ...R.map_type.map((m: any) => [m.id, m.name])])}
+      <p class="mute small">{type?.desc ?? "A different kind of world every time. You find out by exploring."}</p>
+      {chips("map_size", `Size, up to ${size.max_players} players`, R.map_size.map((m: any) => [m.id, m.name]))}
+      {chips("speed", `Pace, ${pace?.turn_limit} turns`, R.speed.map((m: any) => [m.id, m.name]))}
+      {pick("turn_seconds", "Turn timer", [[0, "No timer"], [60, "1 minute"], [120, "2 minutes"], [180, "3 minutes"], [300, "5 minutes"], ...([0, 60, 120, 180, 300].includes(s.turn_seconds) ? [] : [[s.turn_seconds, `${s.turn_seconds} seconds`] as [number, string]])])}
+      <details><summary>More rules</summary><div class="col">
+        <Toggle on={s.minors} onChange={(v) => host && set({ minors: v })}>City-states</Toggle><Toggle on={s.religions} onChange={(v) => host && set({ religions: v })}>Religions</Toggle><Toggle on={s.disasters} onChange={(v) => host && set({ disasters: v })}>Natural disasters</Toggle><Toggle on={s.public} onChange={(v) => host && set({ public: v })}>Friends may sit down uninvited</Toggle>
         {pick("stronghold", "Uncharted places", [["", "Perhaps something strange"], ["always", "Certainly something strange"], ["never", "Nothing unexplained"]])}
-        <Toggle on={s.religions} onChange={(v) => host && set({ religions: v })}>Religions</Toggle>
-        <Toggle on={s.disasters} onChange={(v) => host && set({ disasters: v })}>Natural disasters</Toggle>
-        <details><summary>Ways to win</summary>{rs.src.victory.condition.filter((v) => v.enabled).map((v) => <Toggle key={v.id} on={!s.disabled_victories.includes(v.id)} onChange={(on) => host && set({ disabled_victories: on ? s.disabled_victories.filter((x: string) => x !== v.id) : [...s.disabled_victories, v.id] })}>{v.name}</Toggle>)}</details>
-        {people < 2 && <label class="field">Map seed (solo only)<input inputMode="numeric" placeholder="Random" value={s.seed ?? ""} disabled={!host} onChange={(e) => { const v = e.currentTarget.value.trim(); void set({ seed: v && Number.isFinite(+v) ? Math.abs(Math.floor(+v)) % 4294967296 : null }); }} /></label>}
-        <h2 style={{ marginTop: ".8rem" }}>Invite</h2>
-        <form class="row" onSubmit={(e) => { e.preventDefault(); void act({ type: "invite", name: who }).then((r) => { if (r) { toast(`Invitation sent to ${who}.`, "good"); setWho(""); } }); }}><input list="friend-names" aria-label="Player name" placeholder="Player name" value={who} onInput={(e) => setWho(e.currentTarget.value)} /><datalist id="friend-names">{friends.value.friends.map((f) => <option key={f.id} value={f.name} />)}</datalist><Btn type="submit" disabled={!who}>Invite</Btn></form>
-        <h2 style={{ marginTop: ".8rem" }}>Chat</h2><Chat lines={l.chat.map(([from, text]: [string, string]) => ({ from, text }))} onSend={(text) => act({ type: "chat", text })} />
-      </section>
-    </div>
-  </Shell>;
+        {pick("on_disconnect", "If someone drops out", [["steward", "A steward plays it safe"], ["pause", "Pause the game"], ["wait", "Just wait"]])}
+        {people < 2 && <label class="field">Map seed (solo only)<input inputMode="numeric" placeholder="Random" value={s.seed ?? ""} disabled={!host} onChange={(e) => { const v = e.currentTarget.value.trim(); void set({ seed: v && Number.isFinite(+v) ? Math.abs(Math.floor(+v)) % 4294967296 : null }); }} /></label>}</div></details>
+      <details><summary>Ways to win</summary><div class="col">{rs.src.victory.condition.filter((v) => v.enabled).map((v) => <Toggle key={v.id} on={!s.disabled_victories.includes(v.id)} onChange={(on) => host && set({ disabled_victories: on ? s.disabled_victories.filter((x: string) => x !== v.id) : [...s.disabled_victories, v.id] })}>{v.name}</Toggle>)}</div></details>
+      <div class="go">{host ? <Btn kind="main" class="endturn" disabled={waiting > 0 || l.slots.length - open < 2} onClick={() => act({ type: "start" })}><span class="btn-in">{l.slots.length - open < 2 ? "You need a rival" : waiting ? `Waiting for ${waiting}` : "Begin"}{l.slots.length - open > 1 && !waiting && <small>{l.slots.length - open} players{open ? `, ${open} ${open === 1 ? "seat" : "seats"} left empty` : ""}</small>}</span></Btn>
+        : <Btn kind="main" class="endturn" icon={my?.ready ? "check" : undefined} onClick={() => act({ type: "ready", ready: !my?.ready })}>{my?.ready ? "Ready" : "I am ready"}</Btn>}</div>
+    </section>
+  </div>;
 }
 
 function Friends() {
@@ -235,8 +220,10 @@ export function SettingsBody() {
 }
 const Settings = ({ onClose }: { onClose: () => void }) => <Sheet title="Settings" icon="gear" onClose={onClose}><SettingsBody /></Sheet>;
 
+/** One world keeps turning behind the menu, the table and the profile, so that moving between them never cuts. */
 export function Front() {
+  const rs = useRules();
   if (booting.value) return <div class="loading"><Icon id="wheel" size={40} />{unreachable.value && "The server is not answering. Trying again."}</div>;
-  if (!me.value) return <Auth />;
-  switch (route.value.page) { case "lobby": return <Lobby />; case "friends": return <Friends />; case "profile": return <Profile />; default: return <Home />; }
+  const page = route.value.page, body = !me.value ? <Auth /> : page === "lobby" ? <Lobby /> : page === "friends" ? <Friends /> : page === "profile" ? <Profile /> : <Home />;
+  return <div class={`frontal ${me.value ? page || "home" : "home"}`}><Diorama rs={rs} />{body}</div>;
 }

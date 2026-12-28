@@ -135,6 +135,10 @@ vec3 rippleAt(vec2 p){ // slopes of the small wind waves, two sheets sliding ove
   vec3 a = texture2D(uRipple, p*.36 + uTime*vec2(.012,.007)).xyz, b = texture2D(uRipple, p.yx*.83 - uTime*vec2(.011,.016)).xyz;
   return vec3((a.xy - .5)*2. + (b.yx - .5)*1.5, (a.z + b.z)*.5);
 }
+/** Broken ice. x: how far inside its floe, y: a number for the floe. */
+vec2 floeAt(vec2 p){ vec2 i = floor(p), f = p - i; float a = 9., b = 9., id = 0.;
+  for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) { vec2 c = vec2(x,y), k = i + c, o = c + .5 + (vec2(h21(k), h21(k + 17.3)) - .5)*.82 - f; float d = dot(o,o); if (d < a) { b = a; a = d; id = h21(k + 5.1); } else if (d < b) b = d; }
+  return vec2(sqrt(b) - sqrt(a), id); }
 float causticAt(vec2 p){ return min(texture2D(uFroth, p*.42 + uTime*vec2(.017,.011)).b, texture2D(uFroth, p*.47*mat2(.8,.6,-.6,.8) - uTime*vec2(.013,.018)).b); }
 `;
 export const SEA_VERT = /* glsl */ `
@@ -191,6 +195,13 @@ export const SEA_LIGHT = /* glsl */ `
     // A frozen river: clear blue ice, white cracks and a dusting of snow, so that it still reads as a river.
     float glass = ice*river; if (glass > .01) { vec2 iq = P*2.6 + (vec2(vn(P*3.), vn(P*3. + 7.)) - .5)*.8; float crack = smoothstep(.035,.0,abs(vn(iq) - .5)) + .6*smoothstep(.03,.0,abs(vn(iq*2.6 + 9.) - .5)), dust = smoothstep(.50,.72, vn(P*1.9 + 4.)*.7 + fb.g*.3);
       vec3 icy = lit*mix(mix(vec3(.10,.30,.46), vec3(.22,.50,.66), vn(P*1.3)), vec3(.80,.88,.94), clamp(crack*.7 + dust*.55, 0., 1.)) + sky*fr*.5 + gl*shade*.4; c = mix(c, icy, glass*.92); al = mix(al, 1., glass*.92); }
+    // A hard winter closes the coast: pack ice that breaks into floes further out.
+    if (uFrost > .02 && uSnow > .4) { float reach = 1.75*uFrost*smoothstep(.4,1.,uSnow), out_ = shr.x + (vn(P*.8) - .5)*.55 + (vn(P*2.7) - .5)*.16, pack = 1. - smoothstep(reach - .10, reach + .05, out_);
+      if (pack > .01) { vec2 dr2 = P + vec2(sin(uTime*.11 + P.y), cos(uTime*.09 + P.x))*.018*smoothstep(.1,1.,out_); vec2 big = floeAt(dr2*1.9 + (vn(P*4.) - .5)*.25), small = floeAt(dr2*5.3 + 3.); float loose = smoothstep(.05, 1., out_/max(reach,.1)), gap = mix(.03,.30,loose);
+        float plate = smoothstep(gap, gap + .07, big.x), brash = smoothstep(gap*.9, gap*.9 + .12, small.x)*step(.25 + .5*loose, small.y)*.8, cov = max(plate*step(loose*.55, big.y + .1), brash)*pack*(1. - river);
+        float rim = smoothstep(gap + .22, gap + .07, big.x)*plate, snowy = smoothstep(.30,.62, vn(P*mat2(.8,.6,-.6,.8)*2.3 + vec2(vn(P*5.), vn(P*5. + 9.))*.9 + big.y*9.)*.45 + fb.g*.25 + texture2D(uFroth, P*1.7 + big.y).r*.35);
+        vec3 slab = lit*mix(vec3(.42,.64,.78), vec3(.90,.94,.99), clamp(snowy*.85 + rim*.5, 0., 1.))*(.88 + .16*big.y) + sky*fr*.25 + gl*shade*.12*(1. - snowy);
+        c = mix(c*mix(1., .55, pack), slab, cov*.97); al = mix(al, 1., max(cov, pack*.35)*.97); } }
     float thinly = smoothstep(.0005,.005,dp); c *= thinly; al *= thinly;
     vec4 dr = drapes(); c = c*dr.a + dr.rgb; al = 1. - (1. - al)*dr.a;
     c = air(c); al = clamp(al + skyAt(P).w*.5, 0., 1.); c = veil(c); al = 1. - (1. - al)*gKnown;

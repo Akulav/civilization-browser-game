@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import type { RulesetSrc, TileRow, View } from "../types";
 import type { Cut } from "./colossi.ts";
+import type { Site } from "./site.ts";
 import { Grid, SQ3 } from "./hex.ts";
 import { hash, vnoise } from "./noise.ts";
 
@@ -15,12 +16,14 @@ export class Terrain {
   readonly nj: number;
   readonly s: number;
   readonly dx: number;
+  /** The finished ground, and the land as nature left it. */
   height: Float32Array;
+  private wild: Float32Array;
   private rgb: Float32Array;
   private mat: Float32Array;
   private kind: number[][];
-  /** Paved ground: how far each city reaches from the centre of its tile. */
-  towns = new Map<number, number>();
+  /** What people did to the ground, by tile. */
+  sites = new Map<number, Site>();
   /** Ground that mega projects dig away, by tile. */
   cuts = new Map<number, Cut[]>();
   private water: boolean[];
@@ -38,10 +41,10 @@ export class Terrain {
     this.dx = (SQ3 / 2) * this.s;
     this.nk = 2 * detail * grid.w;
     this.nj = Math.round((1.5 * (grid.h - 1) + 2) * detail) + 2;
-    this.height = new Float32Array(this.nk * this.nj);
+    this.height = new Float32Array(this.nk * this.nj); this.wild = new Float32Array(this.nk * this.nj);
     this.rgb = new Float32Array(this.nk * this.nj * 3);
     this.mat = new Float32Array(this.nk * this.nj * 4);
-    // Dry grass, sand, paving, lasting snow.
+    // Dry grass, sand, (unused), lasting snow.
     const KIND: Record<string, number[]> = { plains: [0.8, 0, 0, 0], desert: [1, 1, 0, 0], tundra: [0.85, 0, 0, 0.12], snow: [0.5, 0, 0, 1] };
     this.kind = src.terrain.terrain.map((t) => KIND[t.id] ?? [0, 0, 0, 0]);
     this.water = src.terrain.terrain.map((t) => t.water);
@@ -62,11 +65,14 @@ export class Terrain {
   private id = (k: number, j: number) => (((k % this.nk) + this.nk) % this.nk) * this.nj + Math.min(this.nj - 1, Math.max(0, j));
 
   /** Terrain height at a world position. */
-  at(x: number, z: number): number {
+  at = (x: number, z: number) => this.look(this.height, x, z);
+  /** The same, before anybody built there. */
+  natural = (x: number, z: number) => this.look(this.wild, x, z);
+  private look(of: Float32Array, x: number, z: number): number {
     const fk = x / this.dx, k = Math.floor(fk), u = fk - k;
     const col = (kk: number) => {
       const f = (z + 1) / this.s - (kk & 1) * 0.5, j = Math.floor(f), v = f - j;
-      return this.height[this.id(kk, j)] * (1 - v) + this.height[this.id(kk, j + 1)] * v;
+      return of[this.id(kk, j)] * (1 - v) + of[this.id(kk, j + 1)] * v;
     };
     return col(k) * (1 - u) + col(k + 1) * u;
   }
@@ -87,6 +93,19 @@ export class Terrain {
         for (let j = Math.max(0, Math.floor((cz - r + 1) / this.s)); j <= Math.min(this.nj - 1, (cz + r + 1) / this.s); j++) {
           const id = this.id(k, j);
           if (!done.has(id)) { done.add(id); this.node(v, ((k % this.nk) + this.nk) % this.nk, j); }
+        }
+    }
+  }
+
+  /** Digs, fills and levels what the sites on these tiles ask for, always starting from the untouched land. */
+  grade(tiles: Iterable<number>) {
+    const g = this.grid;
+    for (const t of tiles) {
+      const cx = g.x(t), cz = g.z(t), site = this.sites.get(t);
+      for (let k = Math.floor((cx - 0.9) / this.dx); k <= (cx + 0.9) / this.dx; k++)
+        for (let j = Math.max(0, Math.floor((cz - 0.1) / this.s)); j <= Math.min(this.nj - 1, (cz + 2.1) / this.s); j++) {
+          const x = this.x(k), z = this.z(k, j), id = this.id(k, j); if (g.pick(x, z) !== t) continue;
+          this.height[id] = site ? site.grade(x - cx, z - cz, this.wild[id]) : this.wild[id];
         }
     }
   }
@@ -138,7 +157,7 @@ export class Terrain {
     if (own >= 0 && !v.tiles[own]) {
       let dark = true;
       for (let d = 0; d < 6 && dark; d++) { const u = g.neighbor(own, d); if (u >= 0 && v.tiles[u]) dark = false; }
-      if (dark) { this.height[id] = -0.12; return; }
+      if (dark) { this.height[id] = this.wild[id] = -0.12; return; }
     }
     let h = 0, W = 0, peak = 0, dune = 0, drift = 0, r = 0, gr = 0, b = 0, C = 0, m0 = 0, m1 = 0, m3 = 0;
     const n1 = this.noise(x, z, 1.7, 3), n2 = this.noise(x, z, 3.4, 4);
@@ -184,21 +203,13 @@ export class Terrain {
     };
     if (own >= 0) { take(own); for (let d = 0; d < 6; d++) take(g.neighbor(own, d)); }
     h = (W > 0 ? h / W : -0.12) + peak;
-    // A town levels the ground it stands on.
-    const reach = own >= 0 ? this.towns.get(own) : undefined;
-    let pave = 0;
-    if (reach !== undefined) {
-      const d = Math.hypot(g.dx(g.x(own), x), z - g.z(own)), e = (d - reach) / 0.22 + (n2 - 0.5) * 0.9, k2 = Math.max(0, Math.min(1, 1 - e));
-      pave = k2 * k2 * (3 - 2 * k2);
-      h += ((v.tiles[own]![1] === 1 ? 0.46 : 0.24) - h) * pave * 0.85;
-    }
     // Mountains are carved by water: buttresses between gullies, finer toward the crest.
     if (peak > 0.04) {
       const k = Math.min(1, peak * 1.7), ux = wx + (n1 - 0.5) * 0.5, uz = wz + (n2 - 0.5) * 0.4;
       h += k * ((this.crest(ux, uz, 1.9, 10) - 0.55) * 0.34 + (this.crest(ux + h * 0.3, uz, 3.9, 6) - 0.5) * 0.22 + (this.crest(x, z, 7.7, 7) - 0.5) * 0.12 + (this.noise(x, z, 15, 17) - 0.5) * 0.05);
     }
-    if (W > 0 && h > 0.12 && pave < 0.5) {
-      const flat = (1 - Math.min(1, peak * 4)) * Math.min(1, (h - 0.12) / 0.1) * (1 - pave * 2);
+    if (W > 0 && h > 0.12) {
+      const flat = (1 - Math.min(1, peak * 4)) * Math.min(1, (h - 0.12) / 0.1);
       // Dunes march across the wind; snow lies in long low drifts.
       if (dune > 0) { const u = x * 0.86 + z * 0.5, w2 = z * 0.86 - x * 0.5, q = this.crest(u * 1.0 + (n1 - 0.5) * 0.9, w2 * 0.45, 1.5, 12); h += (dune / W) * flat * (q * 0.13 + this.crest(u, w2 * 0.5, 3.3, 13) * 0.03 - 0.03); }
       if (drift > 0) h += (drift / W) * flat * ((this.noise(x, z, 0.8, 21) - 0.3) * 0.22 + this.crest(x * 0.8 + z * 0.35, z * 0.6 - x * 0.2, 1.5, 14) * 0.095 + this.crest(x, z, 5.2, 15) * 0.022);
@@ -213,12 +224,12 @@ export class Terrain {
       if (away < 0.42) { const q = Math.max(0, away - 0.05) / 0.37, e = q * q * (3 - 2 * q); h = Math.min(h, -0.17 + (Math.max(h, 0.1) + 0.17) * e); }
     }
     if (own >= 0 && this.cuts.size) for (const c of this.cuts.get(own) ?? []) { const p = g.dx(c.x, x), q = z - c.z; h = c.f(p * c.nx + q * c.nz, q * c.nx - p * c.nz, h); }
-    this.height[id] = h;
+    this.height[id] = this.wild[id] = h;
     const o = id * 3, sand = 0.42;
     if (C > 0) { this.rgb[o] = r / C; this.rgb[o + 1] = gr / C; this.rgb[o + 2] = b / C; }
     else { this.rgb[o] = sand; this.rgb[o + 1] = sand * 0.86; this.rgb[o + 2] = sand * 0.56; }
     const w4 = id * 4;
-    this.mat[w4] = C > 0 ? m0 / C : 0; this.mat[w4 + 1] = C > 0 ? m1 / C : 1; this.mat[w4 + 2] = pave; this.mat[w4 + 3] = C > 0 ? m3 / C : 0;
+    this.mat[w4] = C > 0 ? m0 / C : 0; this.mat[w4 + 1] = C > 0 ? m1 / C : 1; this.mat[w4 + 2] = 0; this.mat[w4 + 3] = C > 0 ? m3 / C : 0;
     const j2 = 0.94 + 0.12 * hash(k, j, 9);
     this.rgb[o] *= j2; this.rgb[o + 1] *= j2; this.rgb[o + 2] *= j2;
   }

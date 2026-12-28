@@ -12,8 +12,35 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default)]
 pub struct HeuristicPolicy;
 
+/// What a people is after in the second half of a match: the kind of victory that suits its character
+/// and that it is nearest to. Every player reads the same figures in the leaders panel.
+fn ambition(g: &Game, me: PlayerId) -> Option<&'static str> {
+    if g.s.turn * 100 < g.speed().turn_limit * 45 {
+        return None;
+    }
+    let w = &g.civ(me)?.personality;
+    let near = |id: &str| g.victory_percent(me, id).map(|v| v as i32 / 5 * 5);
+    let mut all = vec![];
+    if near("science").is_some() {
+        all.push((w.science + near("science")?, "science"));
+    }
+    if let Some(v) = near("culture") {
+        all.push((w.culture + v - 58, "culture"));
+    }
+    if let Some(v) = near("economic") {
+        all.push((w.gold + v - 58, "gold"));
+    }
+    all.into_iter().max().map(|x| x.1)
+}
 fn persona(g: &Game, me: PlayerId) -> Personality {
-    g.civ(me).map(|c| c.personality.clone()).expect("majors have a civ")
+    let mut w = g.civ(me).map(|c| c.personality.clone()).expect("majors have a civ");
+    match ambition(g, me) {
+        Some("science") => w.science += 40,
+        Some("culture") => w.culture += 40,
+        Some("gold") => w.gold += 40,
+        _ => {}
+    }
+    w
 }
 
 /// Military weight of a player, from the figure every player can read in the leaders panel.
@@ -23,6 +50,10 @@ fn power(g: &Game, p: PlayerId) -> i64 {
 /// How far ahead this bot thinks. The only thing difficulty buys, besides fewer slips.
 fn foresight(g: &Game, me: PlayerId) -> u32 {
     g.difficulty(me).foresight
+}
+/// Plans as a whole instead of step by step, see `shrewd` in rules.toml.
+fn shrewd(g: &Game, me: PlayerId) -> bool {
+    g.difficulty(me).shrewd
 }
 /// Wars of a team with a person on it are that person's to start and to end.
 fn led_by_human(g: &Game, me: PlayerId) -> bool {
@@ -150,6 +181,8 @@ fn research(c: &mut BotCtx) {
         // tech. The further a bot can see, the longer the paths it weighs.
         let known = &g.s.player(me).research[k as usize].known;
         let mut opts: Vec<(i64, Id)> = vec![];
+        // Whoever wants to leave the cradle studies for it, however long the road.
+        let stars: BTreeSet<&Id> = if ambition(g, me) == Some("science") { g.rs.buildings.values().filter(|b| b.tags.iter().any(|t| t == "space_step")).flat_map(|b| &b.requires).collect() } else { Default::default() };
         for goal in tree.nodes.values().filter(|n| !known.contains(&n.id)) {
             let mut need: BTreeSet<&Id> = [&goal.id].into();
             let mut stack = vec![&goal.id];
@@ -160,13 +193,14 @@ fn research(c: &mut BotCtx) {
                     }
                 }
             }
-            if need.len() as u32 > 1 + foresight(g, me) {
+            let dream = goal.grants.iter().any(|c| stars.contains(c));
+            if need.len() as u32 > 1 + foresight(g, me) && !dream {
                 continue;
             }
             let Some(first) = need.iter().filter(|n| g.can_research(me, k, n)).min_by_key(|n| (g.research_cost(me, k, n), **n)) else { continue };
             let cost: i64 = need.iter().map(|n| g.research_cost(me, k, n)).sum();
             let value: i64 = need.iter().map(|n| worth(&tree.nodes[*n])).sum();
-            opts.push((value * 1000 / cost.max(1), (*first).clone()));
+            opts.push((value * if dream { 4000 } else { 1000 } / cost.max(1), (*first).clone()));
         }
         opts.sort_by_key(|x| (Reverse(x.0), x.1.clone()));
         let slip = c.rng.percent(c.game.difficulty(me).mistake_pct) && !opts.is_empty();
@@ -559,6 +593,10 @@ fn military_need(c: &BotCtx) -> i64 {
     let war = g.s.majors().any(|o| g.s.at_war(c.me, o.id));
     let have = g.s.units_of(c.me).filter(|u| g.is_military(u) && g.uclass(u).id != "recon").count() as i64;
     let mut want = 1 + cities + cities * w.military as i64 / 90;
+    if shrewd(g, c.me) {
+        // It fights with fewer soldiers, better used, and lives off what they would have cost.
+        want = want * 30 / 100;
+    }
     if war {
         want = want * 7 / 4 + 1;
     }
@@ -577,16 +615,80 @@ fn cities(c: &mut BotCtx) {
             }
         }
         let city = &c.game.s.cities[&id];
-        let focus = if city.pop < 4 { Focus::Food } else if city.happiness < -1 { Focus::Gold } else { Focus::Balanced };
+        let mut focus = if city.pop < 4 { Focus::Food } else if city.happiness < -1 { Focus::Gold } else { Focus::Balanced };
+        if shrewd(c.game, me) && city.occupied == 0 {
+            // Try every way of living and keep the best one, once in a while.
+            if (c.game.s.turn + id) % 4 != 0 {
+                focus = city.focus;
+            } else {
+                let w = persona(c.game, me);
+                let eats = city.pop as i64 * c.game.rs.rules().city.food_per_pop * SCALE;
+                let hungry = city.happiness >= -1;
+                focus = [Focus::Balanced, Focus::Food, Focus::Production, Focus::Gold, Focus::Science, Focus::Culture]
+                    .into_iter()
+                    .max_by_key(|&f| {
+                        let y = c.game.try_focus(id, f).unwrap_or_default();
+                        let spare = y.food - eats;
+                        spare.min(900) * if hungry { 9 } else { 2 } + spare.min(0) * 30 + y.production * 14 + y.gold * (5 + w.gold as i64 / 25) + y.science * (11 + w.science as i64 / 20) + y.culture * (8 + w.culture as i64 / 20)
+                    })
+                    .unwrap();
+            }
+        }
         if city.focus != focus {
             c.act(Command::Focus { city: id, focus }, "tuning citizens");
         }
         if c.game.s.cities[&id].queue.is_empty() {
-            if let Some((v, item)) = best_item(c, id) {
-                c.act(Command::Queue { city: id, items: vec![item] }, format!("utility {v}"));
+            match best_item(c, id) {
+                Some((v, item)) => {
+                    c.act(Command::Queue { city: id, items: vec![item] }, format!("utility {v}"));
+                }
+                None => purpose(c, id),
             }
         }
     }
+}
+
+/// Nothing worth building: give the city something to live for.
+fn purpose(c: &mut BotCtx, id: CityId) {
+    let me = c.me;
+    let g = &c.game;
+    let w = persona(g, me);
+    let city = &g.s.cities[&id];
+    let working = g.active_works(me).any(|x| !x.halted);
+    let lean = g.food_surplus(city) < 0;
+    let sad = city.happiness < 0;
+    let best = g
+        .rs
+        .rules()
+        .purpose
+        .iter()
+        .filter(|p| p.requires.as_ref().is_none_or(|x| g.has_cap(me, x)))
+        .max_by_key(|p| {
+            let y = &p.give;
+            let mut v = suits(&w, &p.appeal);
+            v += if p.works && working { 500 } else { 0 };
+            v += y.food * if lean { 12 } else { 0 };
+            v += y.gold * if g.s.player(me).income.gold < 0 { 14 } else { 1 };
+            v += p.modifiers.iter().filter(|m| m.stat == sim_core::modifiers::Stat::Happiness).map(|m| m.add as i64).sum::<i64>() * if sad { 300 } else { 0 };
+            v += p.modifiers.iter().filter(|m| m.stat == sim_core::modifiers::Stat::Loyalty).map(|m| m.add as i64).sum::<i64>() * if city.loyalty < 50 { 150 } else { 0 };
+            (v, Reverse(&p.id))
+        })
+        .map(|p| p.id.clone());
+    if best.is_some() && best != city.purpose {
+        c.act(Command::Purpose { city: id, purpose: best }, "a city with nothing left to build");
+    }
+}
+
+/// How well a class of soldier does against the soldiers this bot can see its enemies field.
+fn answers(g: &Game, me: PlayerId, class: &str) -> i64 {
+    let foes: Vec<&str> = g.s.units.values().filter(|u| g.s.at_war(me, u.owner) && g.is_military(u) && g.unit_visible_to(me, u)).map(|u| g.udef(u).class.as_str()).collect();
+    if foes.is_empty() {
+        return 0;
+    }
+    let against = |a: &str, b: &str| -> i64 {
+        g.rs.classes[a].modifiers.iter().filter(|m| m.when.iter().any(|w| matches!(w, sim_core::modifiers::Cond::Vs(v) if v == b))).map(|m| m.add as i64).sum()
+    };
+    foes.iter().map(|f| against(class, f) - against(f, class)).sum::<i64>() * 10 / foes.len() as i64
 }
 
 fn best_item(c: &mut BotCtx, id: CityId) -> Option<(i64, Item)> {
@@ -605,24 +707,26 @@ fn best_item(c: &mut BotCtx, id: CityId) -> Option<(i64, Item)> {
     let threatened = c.maps().threat.contains_key(&city.tile);
     let prod = (city.yields.production / SCALE).max(1);
     let income = g.s.player(me).income.gold / SCALE;
-    let room = settle_site(g, me, city.tile, 9).is_some();
+    let open = settle_site(g, me, city.tile, 9).is_some();
     let late = g.s.turn * 100 / g.speed().turn_limit;
     let sight = foresight(g, me) as i64;
     let mut scored: Vec<(i64, Item)> = vec![];
+    let room = (g.city_room(city) as i64, g.lots_taken(city).len() as i64);
     for item in g.build_options(city) {
         let cost = g.item_cost(city, &item);
-        let v: i64 = match &item {
+        let value = || Some(match &item {
             Item::Unit(u) => {
                 let d = g.rs.unit(u);
                 let cl = g.rs.class_of(u);
                 match d.class.as_str() {
                     "settler" => {
+                        let room = open;
                         // Empty land is worth taking for as long as there is any.
-                        let max = 2 + w.expansion as i64 / 14 + sight * 2 + late as i64 / 16;
+                        let max = 2 + w.expansion as i64 / 14 + sight.min(3) * 2 + late as i64 / 16;
                         if !room || n_cities + class_count("settler") >= max || threatened || class_count("settler") >= 1 + sight.min(2) || city.happiness < 0 { 0 } else { 380 + w.expansion as i64 * 3 }
                     }
-                    "builder" => if class_count("builder") * (4 - sight / 3) < n_cities * 2 + 1 { 240 } else { 0 },
-                    "trader" => 200 + w.gold as i64 * 2,
+                    "builder" => if class_count("builder") * (4 - sight.min(3) / 3) < n_cities * 2 + 1 { if shrewd(g, me) { 500 } else { 240 } } else { 0 },
+                    "trader" => (if shrewd(g, me) { 500 } else { 200 }) + w.gold as i64 * 2,
                     "spy" => 60 + w.espionage as i64 * 2,
                     "envoy" => if class_count("envoy") < 1 { 60 } else { 0 },
                     "commander" => if class_count("commander") < 1 && need < 2 && n_cities > 3 { 110 } else { 0 },
@@ -639,8 +743,9 @@ fn best_item(c: &mut BotCtx, id: CityId) -> Option<(i64, Item)> {
                             // Quality per cost, with variety so one counter cannot beat the army.
                             let q = d.strength.max(d.ranged) as i64;
                             let dup = class_count(&d.class) * 12;
-                            let urgency = if threatened { 300 } else if need > 0 { 90 - sight * 17 + need * 35 } else { 8 };
-                            (urgency + w.military as i64 + w.army.get(&d.class).map_or(0, |x| *x as i64)) * q / 50 - dup
+                            let urgency = if threatened { 300 } else if need > 0 { (90 - sight * 17).max(20) + need * 35 } else if g.rs.rules().purpose.is_empty() { 8 } else { return None };
+                            let keen = if g.difficulty(me).shrewd { answers(g, me, &d.class) } else { 0 };
+                            (urgency + keen + w.military as i64 + w.army.get(&d.class).map_or(0, |x| *x as i64)) * q / 50 - dup
                         }
                     }
                 }
@@ -648,7 +753,8 @@ fn best_item(c: &mut BotCtx, id: CityId) -> Option<(i64, Item)> {
             Item::Building(b) => {
                 let d = g.rs.building(b);
                 let y = &d.yields;
-                let mut v = y.food * 26 + y.production * 34 + y.gold * (12 + w.gold as i64 / 8) + y.science * (16 + w.science as i64 / 5) + y.culture * (14 + w.culture as i64 / 5) + y.influence * 22;
+                let grow = if shrewd(g, me) { 250 } else { 100 };
+                let mut v = y.food * 26 * grow / 100 + y.production * 34 + y.gold * (12 + w.gold as i64 / 8) + y.science * (16 + w.science as i64 / 5) + y.culture * (14 + w.culture as i64 / 5) + y.influence * 22;
                 for m in d.modifiers.iter().chain(&d.empire) {
                     let pct = m.pct as i64;
                     let base = |i: usize| city.yields.array()[i] / SCALE;
@@ -673,9 +779,14 @@ fn best_item(c: &mut BotCtx, id: CityId) -> Option<(i64, Item)> {
                 if d.kind == BuildingKind::Project {
                     v = if d.tags.iter().any(|t| t == "space_step") { 5000 } else { 25 + late as i64 / 5 };
                 }
+                // The last lots go to what is worth most here, not to what is quickest.
+                if room.0 > 0 && room.0 - room.1 <= 2 && g.lot(b).is_some_and(|l| !g.lots_taken(city).contains(l)) {
+                    v = v * 3 / 4 - 20;
+                }
                 v
             }
-        };
+        });
+        let v: i64 = value().unwrap_or(0);
         if v > 0 {
             // Prefer quick wins: value over time, softened so big things still happen.
             let turns = (cost / prod).max(1);
@@ -718,7 +829,7 @@ fn spend(c: &mut BotCtx) {
         }
         let price = c.game.rush_price(city, &item);
         let settler = matches!(&item, Item::Unit(u) if c.game.rs.unit(u).class == "settler");
-        let keep = if danger { 0 } else if settler { 30 } else { [420, 220, 120, 60][foresight(c.game, me).min(3) as usize] };
+        let keep = if danger { 0 } else if settler { 30 } else if let Some(k) = c.game.difficulty(me).keep_gold { k } else { [420, 220, 120, 60][foresight(c.game, me).min(3) as usize] };
         if gold > price + keep {
             c.act(Command::Rush { city: id, item }, if danger { "under threat" } else { "surplus gold" });
         } else if gold > 260 {
@@ -776,8 +887,71 @@ fn settle_site(g: &Game, me: PlayerId, from: u32, radius: i32) -> Option<u32> {
         .map(|x| x.1 .0)
 }
 
+/// Every shot that is already in reach, weighed together: targets that fall if all who can strike them
+/// do come first, and nobody spends an attack on a wall while a wounded soldier stands beside it.
+fn volley(c: &mut BotCtx) {
+    let me = c.me;
+    if c.game.s.enemies_of(me).next().is_none() {
+        return;
+    }
+    let mine: Vec<UnitId> = c.game.s.units_of(me).filter(|u| c.game.is_military(u)).map(|u| u.id).collect();
+    for id in &mine {
+        let g = &c.game;
+        let u = &g.s.units[id];
+        if u.moves > 0 && !u.embarked && g.unit_has(u, "setup") && !g.unit_has(u, "no_setup") && !u.setup && u.attacks == 0 {
+            let reach = g.unit_range(u);
+            if g.s.grid.range(u.tile, reach).into_iter().any(|t| g.target_at(u, t).is_some()) {
+                c.act(Command::Setup { unit: *id }, "deploying");
+            }
+        }
+    }
+    for _ in 0..40 {
+        let g = &c.game;
+        let mut shots: Vec<(UnitId, u32, i32, i32, i32, bool)> = vec![];
+        let mut sum: BTreeMap<u32, i32> = BTreeMap::new();
+        for id in &mine {
+            let Some(u) = g.s.units.get(id).filter(|u| u.moves > 0 && !u.embarked) else { continue };
+            for t in g.s.grid.range(u.tile, g.unit_range(u)) {
+                if g.can_attack(u, t).is_err() {
+                    continue;
+                }
+                let Ok(p) = g.preview_attack(me, *id, t) else { continue };
+                let mut v = p.deals.avg - p.takes.avg * 9 / 10 + p.kill_chance / 2 - p.death_chance;
+                if p.vs_city {
+                    v += if p.captures && p.kill_chance > 0 { 200 } else { p.wall_damage / 3 };
+                }
+                if !p.ranged && g.s.city_at(u.tile).is_some() {
+                    v -= 14;
+                }
+                *sum.entry(t).or_default() += p.deals.avg;
+                shots.push((*id, t, v, p.deals.avg, p.takes.avg, p.ranged));
+            }
+        }
+        let left = |t: u32| g.s.units_at(t).filter(|u| g.s.at_war(me, u.owner)).map(|u| u.hp).max().or_else(|| g.s.city_at(t).map(|x| x.hp + x.walls)).unwrap_or(100);
+        let best = shots
+            .into_iter()
+            .map(|(id, t, v, deals, takes, ranged)| {
+                let falls = sum[&t] >= left(t);
+                // The free shots go first, the charge finishes what they began.
+                (v + if falls { 40 } else { 0 } + if ranged { 12 } else { -takes / 4 } + if deals >= left(t) { 25 } else { 0 }, Reverse(id), t)
+            })
+            .max();
+        match best {
+            Some((v, Reverse(id), t)) if v > 0 => {
+                if !c.act(Command::Attack { unit: id, target: t }, format!("a concerted blow ({v})")) {
+                    return;
+                }
+            }
+            _ => return,
+        }
+    }
+}
+
 fn units(c: &mut BotCtx) {
     let me = c.me;
+    if shrewd(c.game, me) && c.stance == Stance::Full {
+        volley(c);
+    }
     let mut ids: Vec<(i32, UnitId)> = c
         .game
         .s
@@ -1032,7 +1206,7 @@ fn fighter(c: &mut BotCtx, id: UnitId) {
     }
     let threat_here = c.maps().threat.get(&u.tile).copied().unwrap_or(0);
     // Pull badly hurt units back to the nearest city.
-    if u.hp < 45 && threat_here > 0 {
+    if u.hp < if shrewd(g, me) { 60 } else { 45 } && threat_here > 0 {
         let t = g.s.cities_of(me).min_by_key(|x| (g.s.grid.distance(x.tile, u.tile), x.id)).map(|x| x.tile);
         if t.is_some_and(|t| go(c, id, t, "falling back to heal")) {
             return;

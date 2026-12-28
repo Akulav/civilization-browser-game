@@ -168,6 +168,11 @@ impl Game {
         self.active_victories().map(|v| (v.id.clone(), registry()[v.kind.as_str()].progress(self, p, v))).collect()
     }
 
+    /// How near `p` is to one kind of victory, if it can be won in this match.
+    pub fn victory_percent(&self, p: PlayerId, id: &str) -> Option<i64> {
+        self.active_victories().find(|v| v.id == id).map(|v| registry()[v.kind.as_str()].progress(self, p, v).percent)
+    }
+
     pub fn check_victory(&mut self) {
         let ids: Vec<PlayerId> = self.s.majors().map(|p| p.id).collect();
         for &p in &ids {

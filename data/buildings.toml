@@ -17,10 +17,11 @@ desc = "Food against lean years."
 kind = "building"
 era = 0
 cost = 45
+upkeep = 1
 requires = ["stores_grain"]
 yields = { food = 2 }
 modifiers = [{ stat = "growth", pct = 10 }]
-tags = ["famine_relief"]
+tags = ["stores", "famine_relief"]
 
 [[building]]
 id = "barracks"
@@ -53,6 +54,7 @@ desc = "Lets the city strike at range."
 kind = "building"
 era = 0
 cost = 65
+upkeep = 1
 requires = ["builds_walls"]
 modifiers = [{ stat = "city_strength", add = 4 }]
 walls = 80
@@ -64,6 +66,7 @@ desc = "Adds a trade route."
 kind = "district"
 era = 1
 cost = 90
+upkeep = 1
 requires = ["builds_markets"]
 yields = { gold = 4 }
 modifiers = [{ stat = "gold", pct = 8 }]
@@ -142,6 +145,7 @@ desc = "Tools beget tools."
 kind = "district"
 era = 2
 cost = 140
+tags = ["warm"]
 upkeep = 1
 requires = ["builds_workshops"]
 yields = { production = 3 }
@@ -194,6 +198,7 @@ desc = "Compound interest."
 kind = "building"
 era = 3
 cost = 240
+upkeep = 2
 requires = ["builds_banks"]
 requires_building = "market"
 yields = { gold = 5 }
@@ -261,7 +266,7 @@ upkeep = 3
 requires = ["builds_hospitals"]
 yields = { food = 4 }
 modifiers = [{ stat = "growth", pct = 15 }]
-tags = ["sanitation"]
+tags = ["warm", "sanitation"]
 
 [[building]]
 id = "stock_exchange"
@@ -270,6 +275,7 @@ desc = "Everything has a price."
 kind = "building"
 era = 4
 cost = 400
+upkeep = 3
 requires = ["builds_exchanges"]
 requires_building = "bank"
 yields = { gold = 7 }
@@ -295,6 +301,7 @@ desc = "The grid hums."
 kind = "building"
 era = 5
 cost = 560
+tags = ["warm"]
 upkeep = 4
 requires = ["builds_power_plants"]
 requires_building = "factory"
@@ -371,6 +378,7 @@ desc = "Green above the dust."
 kind = "wonder"
 era = 1
 cost = 200
+tags = ["stores"]
 requires = ["stores_grain"]
 needs = ["fresh_water"]
 yields = { food = 4, culture = 1 }
@@ -469,6 +477,7 @@ desc = "A kettle, but make it frightening."
 kind = "building"
 era = 6
 cost = 620
+tags = ["warm"]
 upkeep = 6
 requires = ["reveals_uranium"]
 requires_building = "factory"
@@ -512,40 +521,6 @@ tags = ["space_step"]
 on_complete = [{ kind = "victory_step", target = "space", amount = 1 }]
 
 [[building]]
-id = "festival"
-name = "Grand Festival"
-desc = "Culture and loyalty for a season of labour."
-kind = "project"
-era = 0
-cost = 60
-requires = ["builds_palace_works"]
-tags = ["repeatable"]
-on_complete = [{ kind = "gain_culture", amount = 25 }, { kind = "loyalty", amount = 8 }]
-
-[[building]]
-id = "public_loans"
-name = "Public Works Loan"
-desc = "Turn labour into coin."
-kind = "project"
-era = 1
-cost = 80
-requires = ["builds_markets"]
-tags = ["repeatable"]
-on_complete = [{ kind = "gain_gold", amount = 80 }]
-
-[[building]]
-id = "research_grant"
-name = "Research Grant"
-desc = "Turn labour into insight."
-kind = "project"
-era = 2
-cost = 140
-requires = ["builds_universities"]
-tags = ["repeatable"]
-on_complete = [{ kind = "gain_science", amount = 90 }]
-
-# Stands in the unknown fortress and nowhere else. Whoever holds the city holds this.
-[[building]]
 id = "sleeping_engine"
 name = "The Sleeping Engine"
 desc = "It hums a note just below hearing. Nobody has found the part that moves."
@@ -565,6 +540,7 @@ desc = "Turns all night. You stop hearing it after a week."
 kind = "building"
 era = 1
 cost = 80
+upkeep = 1
 requires = ["builds_watermills"]
 needs = ["river"]
 yields = { food = 1, production = 1 }
@@ -576,6 +552,7 @@ desc = "Gossip, steam and politics."
 kind = "building"
 era = 1
 cost = 95
+tags = ["warm"]
 upkeep = 1
 requires = ["builds_baths"]
 modifiers = [{ stat = "happiness", add = 1 }, { stat = "growth", pct = 5 }]
@@ -587,6 +564,7 @@ desc = "Somebody carries oil up two hundred steps, every evening, for strangers.
 kind = "building"
 era = 1
 cost = 85
+upkeep = 1
 requires = ["builds_lighthouses"]
 needs = ["coast"]
 yields = { food = 1, gold = 1 }
@@ -700,6 +678,7 @@ desc = "The whole town wakes when it does."
 kind = "building"
 era = 4
 cost = 340
+tags = ["warm"]
 upkeep = 2
 requires = ["builds_textile_mills"]
 yields = { gold = 4, production = 2 }
@@ -750,6 +729,7 @@ desc = "January, in a box, all year."
 kind = "building"
 era = 5
 cost = 470
+tags = ["stores"]
 upkeep = 3
 requires = ["builds_cold_stores"]
 yields = { food = 4, gold = 1 }

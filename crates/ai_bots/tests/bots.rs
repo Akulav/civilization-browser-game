@@ -214,6 +214,17 @@ fn balance() {
                     let e = works.entry(&w.kind).or_default();
                     if w.done.is_some() { e.0 += 1 } else { e.1 += 1 }
                 }
+                // How near the best of them came to each kind of victory.
+                let mut best = std::collections::BTreeMap::<String, (i64, String)>::new();
+                for p in 0..5u8 {
+                    for (id, v) in g.victory_progress(p) {
+                        let e = best.entry(id).or_default();
+                        if v.percent >= e.0 { *e = (v.percent, v.detail) }
+                    }
+                }
+                let near: Vec<String> = best.iter().map(|(k, v)| format!("{k}={}% ({})", v.0, v.1)).collect();
+                let techs = (0..5u8).map(|p| g.s.player(p).research[0].known.len()).max().unwrap_or(0);
+                println!("near {k}: techs={techs} {}", near.join(" | "));
                 println!("game {k}: {} {:?}, {roads} road tiles, {bridges} bridges, works {works:?}", table.join(" "), won.as_ref().map(|w| (table[w.0 as usize], &w.1, w.2)));
                 for p in 0..5usize {
                     rows.lock().unwrap().push((table[p].to_string(), won.as_ref().is_some_and(|w| w.0 as usize == p), score[p] / mean, g.s.cities_of(p as u8).count()));
@@ -310,7 +321,7 @@ fn bots_get_no_favours() {
         g.city_ids(0).into_iter().map(|c| { g.recompute_city(c); g.s.cities[&c].yields.array() }).collect::<Vec<_>>()
     };
     let as_bot = earn(&mut g);
-    for d in ["settler", "prince", "emperor"] {
+    for d in ["novice", "settler", "prince", "emperor", "immortal"] {
         g.s.player_mut(0).difficulty = d.into();
         assert_eq!(earn(&mut g), as_bot);
     }
@@ -326,6 +337,10 @@ fn skill() {
     if std::env::var("SKILL").is_err() {
         return;
     }
+    // `SKILL=prince,emperor` picks the pair: the weaker first.
+    let pair = std::env::var("SKILL").unwrap();
+    let (low, high) = pair.split_once(',').unwrap_or(("settler", "emperor"));
+    let (low, high): (&'static str, &'static str) = (low.to_string().leak(), high.to_string().leak());
     // Every map is played twice with the roles swapped, so civs and starts cancel out.
     let runs: Vec<_> = (0..12u64)
         .map(|seed| {
@@ -334,13 +349,13 @@ fn skill() {
                 for swap in 0..2 {
                     let mut g = new_game(300 + seed, 4, "small");
                     for p in 0..4u8 {
-                        g.s.player_mut(p).difficulty = if p as u64 % 2 == swap { "emperor" } else { "settler" }.into();
+                        g.s.player_mut(p).difficulty = if p as u64 % 2 == swap { high } else { low }.into();
                     }
                     while g.s.outcome.is_none() && g.s.turn < 150 {
                         play_one(&mut g, 4);
                     }
                     for p in g.s.players.iter().take(4) {
-                        *if p.difficulty == "emperor" { &mut sums.0 } else { &mut sums.1 } += p.score;
+                        *if p.difficulty == high { &mut sums.0 } else { &mut sums.1 } += p.score;
                     }
                 }
                 sums
@@ -348,7 +363,7 @@ fn skill() {
         })
         .collect();
     let scores: Vec<_> = runs.into_iter().map(|r| r.join().unwrap()).collect();
-    println!("ruthless vs relaxed: {scores:?}");
+    println!("{high} vs {low}: {scores:?} total {:?}", scores.iter().fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1)));
     assert!(scores.iter().filter(|(a, b)| a > b).count() >= 9, "{scores:?}");
 }
 
