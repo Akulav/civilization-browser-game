@@ -774,7 +774,8 @@ export class World {
   /** Before the first picture: once the land in view stands, all shaders are built side by side while the page stays alive. */
   private prime() {
     const age = performance.now() - this.born;
-    if (this.primed || ((!this.standing() || !this.lit) && age < 4000)) return;
+    // Without the light of the sky every shader would be built a second time once it arrives, and the page would freeze for that.
+    if (this.primed || (!this.lit && age < 15000) || (!this.standing() && age < 4000)) return;
     this.primed = 1;
     const go = () => { this.primed = 2; }, r = this.renderer;
     (this.post ? this.post.view.prime(r) : r.compileAsync(this.scene, this.cam)).then(go, go); setTimeout(go, 25000);

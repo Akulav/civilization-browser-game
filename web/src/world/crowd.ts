@@ -28,6 +28,8 @@ export function space(a: Body, b: Body): [gap: number, nx: number, nz: number] {
   return [best - room, vx / l, vz / l];
 }
 /** What stands on worked land (barns, tents, boats), by tile: middle and half width. Filled in while the land is furnished. */
+/** Fishing boats round a tile: angle from its middle, distance, size. */
+export const berths = (crabs: boolean): [q: number, d: number, s: number][] => (crabs ? [[1.3, 0.8, 1], [3.4, 0.74, 0.85], [5.15, 0.8, 0.75]] : [[0.5, 0.74, 1], [2.5, 0.74, 0.85], [4.4, 0.73, 0.75]]);
 export const FIXED = new Map<number, [x: number, z: number, r: number][]>();
 /** Whether the way from one place to another runs through something solid. */
 export const barred = (list: [number, number, number][] | undefined, ax: number, az: number, bx: number, bz: number, m = 0.06) => !!list?.some(([x, z, r]) => Math.hypot(...(near(x, z, ax, az, bx, bz) as [number, number])) < r + m);

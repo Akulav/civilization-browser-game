@@ -150,7 +150,7 @@ The balance probe lets bots play 30 full games in changing company and prints ho
 $env:BALANCE='1'; cargo test --release -p ai_bots --test bots balance -- --nocapture
 ```
 
-Three more probes work the same way: `PACE=1` with `pace` shows how fast the eras go by, `SPEED=1` with `speed` times the server's turns and prints a fingerprint of the final world, and `SKILL=1` with `skill` compares bot difficulties.
+Three more probes work the same way: `PACE=1` with `pace` shows how fast the eras go by, `SPEED=1` with `speed` times the server's turns and prints a fingerprint of the final world, and `SKILL=1` with `skill` compares bot difficulties. Add `SKILL=prince,emperor` to pick the pair, `SKILL_TURNS=400` for whole matches and `SKILL_SEEDS=24` for a surer answer.
 
 ### Where things are
 

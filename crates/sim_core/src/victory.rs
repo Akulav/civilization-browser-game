@@ -68,10 +68,11 @@ impl VictoryCondition for Capitals {
         let all: Vec<&City> = g.s.cities.values().filter(|c| c.original_capital_of.is_some()).collect();
         let mine = all.iter().filter(|c| ours(c.owner)).count() as i64;
         let total = all.len() as i64;
-        let need = (total * d.params["pct"] + 99) / 100;
+        // `least`: a share alone would make a table of three a matter of one siege. Older rulesets have none.
+        let need = ((total * d.params["pct"] + 99) / 100).max(d.params.get("least").copied().unwrap_or(0).min(total));
         // Needs at least one conquest, so a lone starting capital never counts.
         let conquered = all.iter().any(|c| ours(c.owner) && !c.original_capital_of.is_some_and(ours));
-        let mut r = Progress::ratio(mine, need, format!("{mine}/{total} original capitals"));
+        let mut r = Progress::ratio(mine, need, format!("{mine}/{need} original capitals, {total} in the world"));
         r.met &= conquered && g.s.config.slots.len() > 1;
         r
     }
@@ -126,8 +127,32 @@ impl VictoryCondition for Creed {
             0
         };
         let share = faith.max(ideo) * 100 / total.max(1);
-        let mut r = Progress::ratio(share, d.params["pct"], format!("{share}% of citizens (need {}%)", d.params["pct"]));
-        r.met &= g.s.turn as i64 >= d.params["min_turn"] && g.s.config.slots.len() > 1;
+        // Rulesets before these two lacked them: how far into the match it can happen, and whether a faith must win over every empire.
+        let from = d.params.get("from_pct").map_or(d.params["min_turn"], |v| g.speed().turn_limit as i64 * v / 100);
+        let doubters = if d.params.get("everywhere").is_some_and(|v| *v > 0) && faith >= ideo {
+            g.s.majors()
+                .filter(|o| o.id != p && o.alive)
+                .filter(|o| {
+                    let (mut all, mut ours) = (0, 0);
+                    for c in g.s.cities_of(o.id) {
+                        all += c.pop as i64;
+                        ours += if c.doctrine == pl.religion { c.pop as i64 } else { 0 };
+                    }
+                    all > 0 && ours * 2 <= all
+                })
+                .count()
+        } else {
+            0
+        };
+        let mut r = Progress::ratio(share, d.params["pct"], match (doubters, (g.s.turn as i64) < from) {
+            (_, true) => format!("{share}% of citizens (need {}%), and not before turn {from}", d.params["pct"]),
+            (0, _) => format!("{share}% of citizens (need {}%)", d.params["pct"]),
+            (n, _) => format!("{share}% of citizens (need {}%), {n} {} not won over", d.params["pct"], if n == 1 { "empire" } else { "empires" }),
+        });
+        if share >= d.params["pct"] && (doubters > 0 || (g.s.turn as i64) < from) {
+            r.percent = r.percent.min(95);
+        }
+        r.met &= g.s.turn as i64 >= from && doubters == 0 && g.s.config.slots.len() > 1;
         r
     }
 }

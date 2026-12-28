@@ -38,6 +38,8 @@ export const uniforms = {
   uLamps: { value: 0 },
   uDay: { value: new THREE.Color(1, 1, 1) }, // daylight compared with a clear morning
   uGale: { value: 0 },
+  uHull: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, // boats near the camera: middle, cosine and sine of the heading
+  uBeam: { value: Array.from({ length: 24 }, () => new THREE.Vector2(1, 1)) }, // half length and half width at the waterline
   uFrost: { value: 0 }, // how cruel the winter is, 0 to 1
   uTrail: { value: null as THREE.Texture | null }, // dent, raised rim, scorching, foam round the camera
   uTrailAt: { value: new THREE.Vector4(0, 0, 1, 0) }, // centre, side, whether it is on
@@ -194,25 +196,31 @@ vec4 drapes(){
   vec4 c = vec4(0.,0.,0.,1.);
   vec2 lc; ivec2 h = hexAt(vW.xz, lc);
   vec4 own = cell(uOwn, h), mk = cell(uMark, h);
-  float edge = 9., rim = 9., inner = 9.;
+  float edge = 9., rim = 9., inner = 9., gate = 9.; bool mine = abs(own.a*255. - uMe) < .5;
   int code = int(mk.r*255.+.5);
   for (int i=0;i<6;i++){
     float d = .8660254 - dot(lc, DIR[i]);
     edge = min(edge, d);
-    if (own.a > 0. && abs(cell(uOwn, nb(h,i)).a - own.a) > .001) rim = min(rim, d);
+    float next = cell(uOwn, nb(h,i)).a;
+    if (own.a > 0. && abs(next - own.a) > .001) rim = min(rim, d);
+    if (!mine && abs(next*255. - uMe) < .5) gate = min(gate, d);
     if (code > 0 && int(cell(uMark, nb(h,i)).r*255.+.5) != code) inner = min(inner, d);
   }
   c *= 1. - .45*(1.-smoothstep(.0,.028,edge))*uLines;
   if (own.a > 0.) {
-    float w = mix(.085, .16, uFar);
-    float line = smoothstep(.012,.03,rim) * (1.-smoothstep(w, w+.03, rim));
-    float glow = (1.-smoothstep(.0,.62,rim));
-    c = mix(c, vec4(own.rgb,0.), glow*glow*.38 + uFar*.16);
-    c = mix(c, vec4(own.rgb*1.25 + .04,0.), line*.92);
-    // Your own border carries a bright thread, everyone else's a dark one, so sides show at a glance.
-    bool mine = abs(own.a*255. - uMe) < .5; float at = mine ? .5 : .16, thread = 1. - smoothstep(w*.10, w*.10 + .010 + .02*uFar, abs(rim - w*at - .01));
-    c = mix(c, vec4(mine ? vec3(1.,.97,.84) : own.rgb*.18,0.), thread*(mine ? .95 : .7));
+    // Your own border is a broad band with a bright edge, everyone else's a thin line: yours is found at a glance.
+    float w = (mine ? 1.75 : .72)*mix(.085, .16, uFar);
+    float line = smoothstep(.006,.022,rim) * (1.-smoothstep(w, w+.025, rim)), glow = 1.-smoothstep(.0, mine ? .80 : .42, rim);
+    c = mix(c, vec4(own.rgb,0.), glow*glow*(mine ? .46 : .24) + uFar*(mine ? .20 : .13));
+    c = mix(c, vec4(own.rgb*(mine ? 1.25 : 1.05) + .04,0.), line*(mine ? .96 : .85));
+    if (mine) {
+      float bright = smoothstep(.004,.016,rim)*(1. - smoothstep(w*.36, w*.36 + .014 + .02*uFar, rim)), seam = 1. - smoothstep(.0, .012 + .02*uFar, abs(rim - w - .008));
+      c = mix(c, vec4(own.rgb*.12,0.), seam*.75);
+      c = mix(c, vec4(mix(vec3(1.,.97,.86)*1.12, vec3(1.,.66,.16), smoothstep(.25,.45, min(own.r, min(own.g, own.b)))),0.), bright*.97); // gold where the colour itself is white
+    } else c = mix(c, vec4(own.rgb*.16,0.), (1. - smoothstep(w*.12, w*.12 + .010 + .02*uFar, abs(rim - w*.2 - .01)))*.7);
   }
+  // Beyond your border the ground falls into shade, so the line stands off from snow and sand alike.
+  if (gate < 1.) { c *= 1. - .42*(1. - smoothstep(.0,.40,gate)); c *= 1. - .70*(1. - smoothstep(.022 + .02*uFar, .045 + .03*uFar, gate)); }
   if (code > 0) {
     vec3 m = code==2 ? vec3(1.,.16,.08) : code==3 ? vec3(1.,.86,.45) : code==4 ? vec3(.55,.95,.4) : code==5 ? vec3(1.,.72,.2) : code==6 ? vec3(.75,.7,.6) : vec3(.55,.85,1.);
     float line = 1.-smoothstep(.035,.07,inner);
@@ -518,7 +526,7 @@ export function waterMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   weave(m, "water", (s) => {
     s.vertexShader = s.vertexShader.replace(VERT_HEAD, `${VERT_HEAD}uniform float uTime;\nattribute float depth; varying float vD;\n${NOISE}${SURF}`).replace("#include <begin_vertex>", SEA_VERT);
-    s.fragmentShader = "varying float vD;\n" + s.fragmentShader.replace("#include <color_fragment>", SEA_COLOR).replace("#include <normal_fragment_maps>", SEA_NORMAL).replace("#include <opaque_fragment>", SEA_LIGHT);
+    s.fragmentShader = "varying float vD; uniform vec4 uHull[24]; uniform vec2 uBeam[24];\n" + s.fragmentShader.replace("#include <color_fragment>", SEA_COLOR).replace("#include <normal_fragment_maps>", SEA_NORMAL).replace("#include <opaque_fragment>", SEA_LIGHT);
   });
   return m;
 }
@@ -675,8 +683,11 @@ vec3 limb(vec3 q, vec3 o, int part, vec4 A, vec4 F, float style, float id){
 
 /** Everyone in a figure: where they are now (x, y, z from the figure, yaw) and what they do (gait phase, pace, strike, fall). */
 export const BODIES = 20;
-export interface Act { uWhere: { value: THREE.Vector4[] }; uDo: { value: THREE.Vector4[] }; uHome: { value: THREE.Vector4[] }; uStyle: { value: number }; uHit: { value: number }; uPivot: { value: number } }
-const UNIT_HEAD = /* glsl */ `attribute vec3 pin; uniform vec4 uWhere[${BODIES}], uDo[${BODIES}], uHome[${BODIES}]; uniform float uStyle, uPivot;\n${MOTION}`;
+export interface Act { uWhere: { value: THREE.Vector4[] }; uDo: { value: THREE.Vector4[] }; uHome: { value: THREE.Vector4[] }; uStyle: { value: number }; uHit: { value: number }; uPivot: { value: number }; /** 1 for whatever floats: it rides the waves. */ uFloat: { value: number }; uSeaGrid: { value: THREE.Vector4 } }
+const UNIT_HEAD = /* glsl */ `attribute vec3 pin; uniform vec4 uWhere[${BODIES}], uDo[${BODIES}], uHome[${BODIES}]; uniform float uStyle, uPivot, uFloat; uniform vec4 uSeaGrid;\n${NOISE}${SURF.replaceAll("uGrid", "uSeaGrid")}
+/** Height of the sea round a boat and how it slopes, the same sums as the sea itself. */
+vec3 rideOn(vec2 p){ const float e = .24; vec4 b; vec3 s = shoreAt(p); float a = levelAt(p + vec2(e,0.), s, b), c = levelAt(p - vec2(.5*e,.866*e), s, b), d = levelAt(p - vec2(.5*e,-.866*e), s, b); return vec3((a + c + d)/3., vec2((a - (c + d)*.5)/(1.5*e), (d - c)/(1.732*e))*.75); }
+${MOTION}`;
 const UNIT_BODY = /* glsl */ `
       {
         int part = int(aux.w*255. + .5); vec4 W = uWhere[bodyNo], A = uDo[bodyNo], H = uHome[bodyNo]; float id = float(bodyNo)*1.7 + H.w;
@@ -703,6 +714,7 @@ const UNIT_BODY = /* glsl */ `
           q.y = max(q.y, .012);
         }
         transformed = vec3(W.x + q.x*bodyC + q.z*bodyS, W.y + q.y, W.z - q.x*bodyS + q.z*bodyC);
+        if (uFloat > .5) { vec3 sea = rideOn(modelMatrix[3].xz); transformed.y += sea.x/length(modelMatrix[1].xyz) + dot(sea.yz, transformed.xz); }
       }`;
 /** Shadows must follow the same motion as the figures. */
 function shadowOf(key: string, head: string, before: string, body: string, u: object) {
@@ -718,7 +730,7 @@ const TURN = "int bodyNo = int(aux.z*255. + .5); float bodyC = cos(uWhere[bodyNo
 /** Figurines: every soldier has a place, a heading and a gait of their own; the graphics card only bends the joints. */
 export function unitMaterial(): { mat: THREE.MeshStandardMaterial; depth: THREE.Material; act: Act } {
   const v4 = () => ({ value: Array.from({ length: BODIES }, () => new THREE.Vector4()) });
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.05 }), act: Act = { uWhere: v4(), uDo: v4(), uHome: v4(), uStyle: { value: 0 }, uHit: { value: 0 }, uPivot: { value: 0 } };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.05 }), act: Act = { uWhere: v4(), uDo: v4(), uHome: v4(), uStyle: { value: 0 }, uHit: { value: 0 }, uPivot: { value: 0 }, uFloat: { value: 0 }, uSeaGrid: uniforms.uGrid };
   weave(m, "unit", (s) => {
     Object.assign((s as unknown as { uniforms: Record<string, unknown> }).uniforms, act);
     s.vertexShader = s.vertexShader.replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\n${TURN}\nobjectNormal = vec3(objectNormal.x*bodyC + objectNormal.z*bodyS, objectNormal.y, -objectNormal.x*bodyS + objectNormal.z*bodyC);`);

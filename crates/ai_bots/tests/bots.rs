@@ -331,7 +331,7 @@ fn bots_get_no_favours() {
 }
 
 /// Harder bots must win by playing better, since they get nothing else.
-/// `SKILL=1 cargo test --release -p ai_bots --test bots skill -- --nocapture`
+/// `SKILL=1 cargo test --release -p ai_bots --test bots skill -- --nocapture`, with `SKILL_TURNS=400` for whole matches and who wins them.
 #[test]
 fn skill() {
     if std::env::var("SKILL").is_err() {
@@ -341,30 +341,45 @@ fn skill() {
     let pair = std::env::var("SKILL").unwrap();
     let (low, high) = pair.split_once(',').unwrap_or(("settler", "emperor"));
     let (low, high): (&'static str, &'static str) = (low.to_string().leak(), high.to_string().leak());
+    let until: u32 = std::env::var("SKILL_TURNS").ok().and_then(|n| n.parse().ok()).unwrap_or(150);
     // Every map is played twice with the roles swapped, so civs and starts cancel out.
-    let runs: Vec<_> = (0..12u64)
+    let seeds: u64 = std::env::var("SKILL_SEEDS").ok().and_then(|n| n.parse().ok()).unwrap_or(12);
+    let runs: Vec<_> = (0..seeds)
         .map(|seed| {
             std::thread::spawn(move || {
-                let mut sums = (0, 0);
+                let (mut sums, mut wins, mut looks) = ((0, 0), (0, 0), [[0usize; 5]; 2]);
                 for swap in 0..2 {
                     let mut g = new_game(300 + seed, 4, "small");
                     for p in 0..4u8 {
                         g.s.player_mut(p).difficulty = if p as u64 % 2 == swap { high } else { low }.into();
                     }
-                    while g.s.outcome.is_none() && g.s.turn < 150 {
+                    while g.s.outcome.is_none() && g.s.turn < until {
                         play_one(&mut g, 4);
+                    }
+                    if let Some(o) = &g.s.outcome {
+                        *if g.s.player(o.winner).difficulty == high { &mut wins.0 } else { &mut wins.1 } += 1;
+                        println!("won by {} {} turn {}", g.s.player(o.winner).difficulty, o.condition, o.turn);
+                    }
+                    for p in 0..4u8 {
+                        let at = usize::from(g.s.player(p).difficulty != high);
+                        let mine = [g.s.cities_of(p).count(), g.s.cities_of(p).map(|c| c.pop as usize).sum(), g.s.player(p).research[0].known.len(), g.s.player(p).research[1].known.len(), g.s.units_of(p).count()];
+                        for (a, b) in looks[at].iter_mut().zip(mine) { *a += b }
                     }
                     for p in g.s.players.iter().take(4) {
                         *if p.difficulty == high { &mut sums.0 } else { &mut sums.1 } += p.score;
                     }
                 }
-                sums
+                (sums, wins, looks)
             })
         })
         .collect();
-    let scores: Vec<_> = runs.into_iter().map(|r| r.join().unwrap()).collect();
+    let runs: Vec<_> = runs.into_iter().map(|r| r.join().unwrap()).collect();
+    let scores: Vec<_> = runs.iter().map(|r| r.0).collect();
+    let wins = runs.iter().fold((0, 0), |a, r| (a.0 + r.1.0, a.1 + r.1.1));
+    let looks = [0, 1].map(|k| [0, 1, 2, 3, 4].map(|i| runs.iter().map(|r| r.2[k][i]).sum::<usize>() as f64 / (seeds * 4) as f64).map(|v| (v * 10.0).round() / 10.0));
+    println!("wins {wins:?}; cities, people, technologies, civics, units: {high} {:?}, {low} {:?}", looks[0], looks[1]);
     println!("{high} vs {low}: {scores:?} total {:?}", scores.iter().fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1)));
-    assert!(scores.iter().filter(|(a, b)| a > b).count() >= 9, "{scores:?}");
+    assert!(scores.iter().filter(|(a, b)| a > b).count() as u64 * 4 >= seeds * 3, "{scores:?}");
 }
 
 fn play_one(g: &mut Game, n: u8) {

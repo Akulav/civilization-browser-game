@@ -19,17 +19,17 @@ params = { steps = 3 }
 id = "culture"
 name = "Cultural Hegemony"
 kind = "culture_dominance"
-desc = "Accumulate enough Culture and out-create every rival by more than half again."
+desc = "Accumulate enough Culture and out-create every rival by nearly half again."
 enabled = true
-params = { minimum = 45000, lead_pct = 155 }
+params = { minimum = 45000, lead_pct = 146 }
 hold_turns = 5
 [[condition]]
 id = "domination"
 name = "Domination"
 kind = "capitals"
-desc = "Hold every original capital."
+desc = "Hold most of the original capitals: three in five, and never fewer than three unless the world has fewer."
 enabled = true
-params = { pct = 100 }
+params = { pct = 60, least = 3 }
 [[condition]]
 id = "economic"
 name = "Economic Primacy"
@@ -49,9 +49,9 @@ params = { points = 36 }
 id = "ideological"
 name = "One Creed"
 kind = "creed"
-desc = "Most of the world's citizens follow your religion or live under your ideology."
+desc = "From two thirds of the way through the match: most of the world's citizens follow your religion, and most of every rival's own people too, or live under your ideology."
 enabled = true
-params = { pct = 75, min_turn = 130 }
+params = { pct = 75, min_turn = 130, from_pct = 66, everywhere = 1 }
 hold_turns = 10
 [[condition]]
 id = "score"

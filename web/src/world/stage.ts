@@ -3,11 +3,12 @@
 // toward a place in the formation, and their stride follows the ground they really cover.
 import * as THREE from "three";
 import { BRIDGE, type GameEvent, type Ruleset, type UnitV, type View } from "../types";
-import { BODIES, propMaterial, unitMaterial, type Act } from "./shade.ts";
+import { BODIES, propMaterial, uniforms, unitMaterial, type Act } from "./shade.ts";
 import { type Actor, Builder, type Level } from "./kit.ts";
 import type { Figures } from "./figures.ts";
 import type { BurstId } from "./fx.ts";
 import type { Grid } from "./hex.ts";
+import { berths } from "./crowd.ts";
 import { hash } from "./noise.ts";
 import type { MarkId, Stamp } from "./trail.ts";
 import type { Terrain } from "./terrain.ts";
@@ -64,7 +65,7 @@ export interface Fig {
 }
 type Missile = "arrow" | "ball" | "rock" | "tracer" | "bomb";
 interface Shot { kind: Missile; a: [number, number, number]; b: [number, number, number]; arc: number; t0: number; t1: number; stick: number; trail: number; land?: () => void }
-interface Caravan { f: Fig; road: Road; key: string; phase: number }
+interface Caravan { f: Fig; road: Road; key: string; /** How far along the road, which way, and how long it still loads. */ s: number; back: boolean; rest: number }
 
 const SLOTS: P[] = [[0, 0], [-0.46, 0.3], [0.46, 0.3], [0, 0.55], [-0.46, -0.34], [0.46, -0.34]];
 
@@ -117,7 +118,7 @@ export class Stage {
     const geo = this.e.figures.geometry(u.kind, c, men, afloat, this.level), cast = geo.userData.actors as Actor[];
     f.mesh.geometry = geo; f.main = geo.userData.main; f.style = geo.userData.style; f.act.uStyle.value = f.style > 3 ? 0 : f.style;
     f.ride = f.air ? "air" : f.sea || afloat ? "ship" : f.main ? "wheel" : cast.some((a) => a.kind === 2) ? "horse" : "foot";
-    f.act.uPivot.value = f.air ? 0.62 : 0;
+    f.act.uPivot.value = f.air ? 0.62 : 0; f.act.uFloat.value = f.ride === "ship" ? 1 : 0;
     if (!f.souls.length) f.form = f.yaw;
     const c0 = Math.cos(f.form), s0 = Math.sin(f.form);
     f.souls = cast.slice(1, BODIES).map((a, i) => {
@@ -330,7 +331,33 @@ export class Stage {
 
   // ---------- each frame ----------
   /** Slow frames are played in several short steps, so steering never overshoots. */
-  tick(dt: number, now: number) { const n = Math.max(1, Math.min(12, Math.ceil(dt / 0.034))); for (let i = 1; i <= n; i++) this.step(dt / n, now - (dt * (n - i)) / n); this.fly(); }
+  tick(dt: number, now: number) { const n = Math.max(1, Math.min(12, Math.ceil(dt / 0.034))); for (let i = 1; i <= n; i++) this.step(dt / n, now - (dt * (n - i)) / n); this.fly(); this.hulls(); }
+  /** How long and wide a boat is where it meets the water, from its model. */
+  private beam(geo: THREE.BufferGeometry): [number, number] {
+    if (geo.userData.beam) return geo.userData.beam;
+    const p = geo.attributes.position, a = geo.attributes.aux; let x = 0, z = 0;
+    for (let i = 0; i < p.count; i++) if (a.getZ(i) < 0.002 && a.getW(i) < 0.002) { const y = p.getY(i); if (y > -0.01 && y < 0.05) { x = Math.max(x, Math.abs(p.getX(i))); z = Math.max(z, Math.abs(p.getZ(i))); } }
+    const beam: [number, number] = [x * 0.97, z * 0.97]; geo.userData.beam = beam; return beam;
+  }
+  /** Tells the sea where the boats are, nearest first, so that it stays out of them. */
+  private hulls() {
+    const e = this.e, eye = e.eye(), reach = eye.d * 1.1 + 3, H = uniforms.uHull.value, B = uniforms.uBeam.value, g = e.grid, all: { d: number; x: number; z: number; yaw: number; a: number; b: number }[] = [];
+    if (eye.d < 40) {
+      const add = (x: number, z: number, yaw: number, a: number, b: number) => { const d = Math.hypot(g.dx(eye.x, x), z - eye.z); if (d < reach) all.push({ d, x, z, yaw, a, b }); };
+      const fig = (f: Fig) => { if (f.ride !== "ship" || !f.mesh.visible) return; const [a, b] = this.beam(f.mesh.geometry), k = f.mesh.scale.x; add(f.x, f.z, f.yaw, a * k, b * k); };
+      for (const f of this.figs.values()) fig(f); for (const c of this.carts.values()) fig(c.f);
+      for (const [x, z, yaw, s] of this.moored) add(x, z, yaw, 0.17 * s, 0.062 * s);
+      all.sort((p, q) => p.d - q.d);
+    }
+    const n = Math.min(H.length, all.length); for (let i = n; i < H.length; i++) H[i].set(0, -999, 1, 0);
+    for (let i = 0; i < n; i++) { const o = all[i]; H[i].set(o.x, o.z, Math.cos(o.yaw), Math.sin(o.yaw)); B[i].set(Math.max(0.01, o.a), Math.max(0.01, o.b)); }
+  }
+  private moored: [number, number, number, number][] = [];
+  /** Fishing boats at work, which lie where works.ts puts them. */
+  private moor(v: View) {
+    const te = this.e.rs.src.terrain, g = this.e.grid, id = te.improvement.findIndex((i) => i.id === "fishing_boats"); this.moored = [];
+    v.tiles.forEach((row, t) => { if (row && row[4] === id) for (const [q, d, s] of berths(te.resource[row[3]]?.id === "crabs")) this.moored.push([g.x(t) + Math.cos(q) * d, g.z(t) + Math.sin(q) * d, Math.atan2(-Math.cos(q), -Math.sin(q)), s]); });
+  }
   private step(dt: number, now: number) {
     this.now = now;
     if (this.cues.length) { const due = this.cues.filter((c) => c.t <= now).sort((a, b) => a.t - b.t); if (due.length) { this.cues = this.cues.filter((c) => c.t > now); due.forEach((c) => c.f()); } }
@@ -398,7 +425,7 @@ export class Stage {
       else { const q = 0.2, h = e.floor; pitch = Math.atan2(h(f.x + c * q, f.z - s * q) - h(f.x - c * q, f.z + s * q), 2 * q); roll = Math.atan2(h(f.x + s * 0.12, f.z + c * 0.12) - h(f.x - s * 0.12, f.z - c * 0.12), 0.24); pitch += Math.sin(f.dist * 31) * 0.012 * Math.min(1, speed); }
       const k = Math.min(1, dt * (ship ? 2.4 : 7)); if (f.dieAt > now) { f.roll += (roll - f.roll) * k; f.pitch += (pitch - f.pitch) * k; }
       if (f.strike && now > f.strike.t0 + f.strike.dur) f.strike = null;
-      W[0].set(0, (f.y + (ship ? Math.sin(now * 1.4 + f.v.id) * 0.014 : f.air ? Math.sin(now * 1.7 + f.v.id) * 0.03 : 0)) / K, 0, f.yaw);
+      W[0].set(0, (f.y + (ship ? Math.sin(now * 1.4 + f.v.id) * 0.004 : f.air ? Math.sin(now * 1.7 + f.v.id) * 0.03 : 0)) / K, 0, f.yaw);
       D[0].set(f.dist * (ship ? 5.5 : 6.6), Math.min(1, speed * 1.2), f.strike && now > f.strike.t0 ? (now - f.strike.t0) / f.strike.dur : 0, 0); H[0].x = f.pitch; H[0].z = f.roll;
     }
     f.mesh.position.set(e.near(f.x), 0, f.z);
@@ -437,7 +464,7 @@ export class Stage {
     // Dust, snow or foam where feet, wheels and keels go.
     if (speed > 0.25 && (f.step -= dt * (0.5 + speed)) < 0) {
       f.step = ship ? 0.09 : 0.16;
-      if (ship) { const back = 0.36; if (Math.random() < 0.5) e.puff("wake", f.x - c * back, f.z + s * back, { n: 1, k: 0.45, y: 0.012 }); for (const q of [-1, 1]) e.puff("splash", f.x + c * 0.40 + s * q * 0.03, f.z - s * 0.40 + c * q * 0.03, { n: 2, k: 0.28 + 0.12 * Math.min(1, speed), y: 0.03, dir: [s * q + c * 0.3, c * q - s * 0.3] }); }
+      if (ship) { const back = 0.36; if (Math.random() < 0.5) e.puff("wake", f.x - c * back, f.z + s * back, { n: 1, k: 0.45, y: 0.012 }); const [L, B] = this.beam(f.mesh.geometry), up = L * f.mesh.scale.x * 0.72, out = B * f.mesh.scale.x * 0.8 + 0.03; for (const q of [-1, 1]) e.puff("splash", f.x + c * up + s * q * out, f.z - s * up + c * q * out, { n: 2, k: 0.24 + 0.12 * Math.min(1, speed), y: 0.02, dir: [s * q + c * 0.3, c * q - s * 0.3] }); }
       else if (!f.air) { const m = walkers ? f.souls[Math.floor(Math.random() * f.souls.length)] : f; e.puff(e.wintry() ? "snowstep" : "dust", m.x, m.z, { k: f.ride === "horse" ? 1.05 : f.ride === "wheel" ? 0.9 : 0.6, n: f.ride === "horse" ? 4 : 2, y: 0.01 }); }
     }
   }
@@ -487,6 +514,7 @@ export class Stage {
 
   // ---------- trade ----------
   syncRoutes(v: View) {
+    this.moor(v);
     const g = this.e.grid, live = new Set<number>();
     for (const r of v.routes) {
       if (r.path.length < 2) continue;
@@ -497,16 +525,19 @@ export class Stage {
       for (const t of r.path) { const a = pts[pts.length - 1]; pts.push([a ? a[0] + g.dx(a[0], g.x(t)) : g.x(t), g.z(t)]); }
       const f = old?.f ?? this.make({ id: 90000 + r.id, owner: r.owner, kind: "trader", tile: r.path[0], hp: 100, formation: 0, embarked: false, fortified: false } as UnitV, r.path[0], this.now);
       this.dress(f);
-      this.carts.set(r.id, { f, road: new Road(pts), key, phase: old?.phase ?? hash(r.id, 7) * 40 });
+      const road = new Road(pts); this.carts.set(r.id, { f, road, key, s: old ? Math.min(old.s, road.len) : hash(r.id, 7) * road.len, back: old?.back ?? hash(r.id, 8) > 0.5, rest: 0 });
     }
     for (const [id, c] of this.carts) if (!live.has(id)) { this.free(c.f); this.carts.delete(id); }
   }
   private caravans(dt: number) {
     for (const c of this.carts.values()) {
-      // Out and back, with a pause at each end to load.
-      const L = c.road.len, v = c.f.ride === "ship" ? 0.62 : 0.5, rest = 2.4, T = L / v + rest, t = (this.now + c.phase) % (2 * T), back = t > T, u = Math.min(L, (t % T) * v), s = back ? L - u : u, x0 = c.f.x, z0 = c.f.z, f = c.f;
-      [f.x, f.z] = c.road.point(s);
-      const moving = u < L, want = c.road.heading(s) + (back ? Math.PI : 0), d = wrap(want - f.yaw), turn = moving ? Math.sign(d) * Math.min(Math.abs(d), dt * 2.4) : 0; f.yaw += turn;
+      // Out and back, with a pause at each end to load. It walks on from where it is: worked out from the clock, a trader
+      // jumped at every shore, because a ship is faster than a cart, and flickered between the two.
+      const L = c.road.len, f = c.f, x0 = f.x, z0 = f.z;
+      if (c.rest > 0) { c.rest -= dt; if (c.rest <= 0) c.back = !c.back; }
+      else { c.s += (f.ride === "ship" ? 0.62 : 0.5) * dt * (c.back ? -1 : 1); if (c.back ? c.s <= 0 : c.s >= L) c.rest = 2.4; }
+      const s = (c.s = Math.max(0, Math.min(L, c.s))), back = c.back; [f.x, f.z] = c.road.point(s);
+      const moving = c.rest <= 0, want = c.road.heading(s) + (back ? Math.PI : 0), d = wrap(want - f.yaw), turn = moving ? Math.sign(d) * Math.min(Math.abs(d), dt * 2.4) : 0; f.yaw += turn;
       const m = Math.hypot(f.x - x0, f.z - z0), speed = m > 1 ? 0 : m / Math.max(dt, 1e-3); f.dist += m > 1 ? 0 : m;
       this.shore(f);
       if (m > 1) this.settle(f);

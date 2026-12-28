@@ -25,9 +25,26 @@ GitHub no-reply address, never a private one. `tools/dev-account.json` and the d
 - The server must run two people and three bots on four cores and 8 GB.
 - Data-driven rules, capability tags instead of tech ids, no hidden information sent to clients.
 
-## State on 2026-12-28, evening (not yet published)
+## State on 2026-12-28, night (published)
 
-The owner's list of 13 points and two more difficulties are in the working tree; they have not judged them yet. Also see `docs/ARCHITECTURE.md`.
+- Boats flickered for two reasons. A trader's place was worked out from the clock times its speed, and a ship is faster than a cart, so at
+  every shore it jumped between the two each frame: `caravans` in `stage.ts` now walks on from where it is. And waves ran through hulls:
+  boats ride the sea (`rideOn` in `shade.ts`), and the sea leaves them out (`uHull`, filled by `hulls()` in `stage.ts`; `inBoat` in `water.ts`).
+- Your own border is a broad band with a bright edge (gold for pale nations) and shade beyond it; everyone else's is a thin line. See `drapes` in `shade.ts`.
+- Found with pictures and fixed: the law screen on phones, long lines on tree cards, the advisor's quill in the corner of its circle.
+- Rounder buttons: `--rb` (pills), `--rt` (cards) and `--r` in `ui/style.css`.
+- `World.prime` waits for the light of the sky. Before, it could build every shader twice and freeze the page on a first visit.
+- The religious victory ended 20 of 48 matches on small maps, some on turn 139, and a match of two had a single faith that won by itself.
+  Now it waits for two thirds of the match (`from_pct`), needs most of every rival's people (`everywhere`), and `min_religions` is 2.
+- Conquest needs three in five original capitals and never fewer than three (`least` in `victory.toml`), and bots press a war that goes well (`pressing`).
+- Bot ladder over whole matches (`SKILL=prince,emperor SKILL_TURNS=400 SKILL_SEEDS=48`, 96 games, chance alone moves it by 5): Standard beats
+  Relaxed 32 to 16 (48 games), Ruthless beats Standard 52 to 44, Merciless beats Standard 53 to 43 but loses to Ruthless 44 to 52, with 10% more people.
+  **Open:** the three upper levels win about equally often. Dials do not help (ten were tried one by one; 24 maps misled twice). It needs a bot that plans
+  for one victory and hinders the leader. What did help: `careful` bots keep at least 75% of the strongest neighbour's might, since weakness invites wars.
+
+## State on 2026-12-28, evening (published as 8643531)
+
+The owner's list of 13 points and two more difficulties are done; they have not judged them yet. Also see `docs/ARCHITECTURE.md`.
 
 - Rules: building lots, tear down, city purposes, groundwork for technologies, guards that add up and catch agents, mild, hard and cruel winters
   (24 turns, foretold), 56 crises that mostly answer to the world, five difficulties. Tests in `crates/sim_core/tests/pressures.rs`.
@@ -35,7 +52,7 @@ The owner's list of 13 points and two more difficulties are in the working tree;
 - `wild.ts`: herds with moods and steering. Measured over 45 seconds for 20 herds: no overlaps, no feet in the water.
 - Bots pick an `ambition` (science, culture or gold) from 45% of the way through a match, so late victories happen.
 - `World.prime` builds all shaders side by side before the first picture (cold start 15 s before, 7.5 s now; 4 s once cached).
-- Not measured since these changes: time per frame late in a game. Merciless scores only about 10% above Ruthless.
+- Time per frame at 2560x1440 on ultra, measured after these changes: 5 to 10 ms.
 - `atmosphere`, `gust` (wind and wolves) and the crisis scenes in `ui/theatre.tsx` were checked in pictures and in code, not by ear.
 
 ## State before that
@@ -65,11 +82,11 @@ Open, or only partly known:
 
 ## Balance
 
-`BALANCE=1 BALANCE_GAMES=108` with the `balance` probe (about 2.5 minutes). Even odds are 6 wins and a share of
-1.00 for each civ; chance alone moves the wins by about 2. Last run, 108 games, with the data as it is now: Abbasids 11, Egypt and Greece 10,
-Japan 9, China and Mongolia 8, England 7, Norse and Venice 6, Inca 5, France, Hungary, Mali, Poland and Rome 4, Armenia and Ottomans 3, Dacia 2.
-Shares run from 0.89 (Ottomans) to 1.10 (Japan). Games end near turn 299: 43 by score, 25 diplomatic, 15 economic, 14 science, 9 cultural,
-2 ideological, none by conquest. The probe also prints a `near` line per game: how close the best player came to each kind of victory.
+`BALANCE=1 BALANCE_GAMES=90` with the `balance` probe (about 2.5 minutes). Even odds are 5 wins and a share of
+1.00 for each civ; chance alone moves the wins by about 2. Last run, 90 games: China 8, Dacia, England, France and Inca 7, Abbasids and
+Venice 6, Egypt, Hungary, Mongolia and Ottomans 5, Armenia, Mali, Poland and Rome 4, Japan 3, Norse 2, Greece 1 (4 and 6 in earlier runs).
+Shares run from 0.86 (Abbasids) to 1.09 (Inca). Games end near turn 298: 29 by score, 23 diplomatic, 17 economic, 15 science, 6 cultural.
+Conquest won 1 of about 340 games over four runs. The probe also prints a `near` line per game: how close the best player came to each kind of victory.
 The economic bar (170,000 earned, 14,000 held) was set with the `FORTUNE=1` probe; at the old 30,000 a player who simply saved could win by
 turn 180. Test a victory with a bot that tries for it.
 

@@ -13,7 +13,7 @@ impl Game {
 
     pub fn religion_slots(&self) -> usize {
         let majors = self.s.config.slots.len();
-        (majors.div_ceil(self.rs.rules().doctrine.max_religions_divisor)).max(1)
+        (majors.div_ceil(self.rs.rules().doctrine.max_religions_divisor)).max(self.rs.rules().doctrine.min_religions).max(1)
     }
 
     pub fn cmd_found_religion(&mut self, p: PlayerId, id: &str, tenets: Vec<Id>) -> Res {

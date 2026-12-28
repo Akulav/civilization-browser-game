@@ -195,3 +195,39 @@ fn no_choice_of_any_crisis_breaks_the_game() {
         }
     }
 }
+
+#[test]
+fn conquest_takes_most_capitals_and_never_fewer_than_three() {
+    for (seats, need) in [(2u8, 2), (3, 3), (4, 3)] {
+        let mut g = arena(seats as usize);
+        let homes: Vec<u32> = (0..seats).map(|p| city(&mut g, p, 3 + 4 * p as i32, if p % 2 == 0 { 6 } else { 14 })).collect();
+        let part = |g: &Game| g.victory_percent(0, "domination").unwrap();
+        for held in 2..=need {
+            assert!(part(&g) < 100, "{seats} players, {} capitals", held - 1);
+            g.transfer_city(homes[held as usize - 1], 0);
+        }
+        assert_eq!(part(&g), 100, "{seats} players, {need} capitals");
+    }
+}
+
+#[test]
+fn a_faith_wins_late_and_only_when_every_rival_believes() {
+    let mut g = arena(3);
+    let homes: Vec<u32> = (0..3).map(|p| city(&mut g, p, 3 + 5 * p as i32, 10)).collect();
+    let faith = Some("sun".to_string());
+    g.s.player_mut(0).religion = faith.clone();
+    for (id, pop) in homes.iter().zip([20, 20, 2]) {
+        g.s.cities.get_mut(id).unwrap().pop = pop;
+    }
+    for id in &homes[..2] {
+        g.s.cities.get_mut(id).unwrap().doctrine = faith.clone();
+    }
+    let part = |g: &Game| g.victory_percent(0, "ideological").unwrap();
+    g.s.turn = 300;
+    assert!(part(&g) < 100, "one small people still doubts");
+    g.s.cities.get_mut(&homes[2]).unwrap().doctrine = faith;
+    assert_eq!(part(&g), 100);
+    g.s.turn = 150;
+    assert!(part(&g) < 100, "far too early");
+    assert!(g.religion_slots() >= 2, "a faith without a rival would win by itself");
+}

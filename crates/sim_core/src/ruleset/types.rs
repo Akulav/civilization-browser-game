@@ -394,7 +394,7 @@ schema! {
     }
     struct CongressRules { cap: Cap, first_after: u32, interval: u32, vote_cost: i64, duration: u32, points_for_winning: i32, points_for_suzerain: i32 }
     struct GreatRules { base_cost: i64, step: i64, unit_pool: Vec<Id> }
-    struct DoctrineRules { found_cost: i64, pressure_radius: i32, pressure_per_turn: i64, holy_city_mult: i64, trade_pressure: i64, convert_threshold: i64, max_religions_divisor: usize }
+    struct DoctrineRules { found_cost: i64, pressure_radius: i32, pressure_per_turn: i64, holy_city_mult: i64, trade_pressure: i64, convert_threshold: i64, max_religions_divisor: usize, /** Even the smallest match has this many. Old rulesets: one. */ #[serde(default)] min_religions: usize }
     struct MapGenRules {
         land_pct: i32,
         hill_pct: i32,

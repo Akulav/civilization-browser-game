@@ -7,7 +7,7 @@ title = "Caliph"
 archetype = "Science / Academy"
 desc = "A round city where a good translation is worth its weight in gold, literally."
 trait_name = "House of Wisdom"
-trait_desc = "+5% Science, +1 Science per library, great people arrive 20% faster."
+trait_desc = "+5% Science, +1 Science per library, great people arrive 15% faster."
 color = "#2f3542"
 color2 = "#e8c25a"
 motif = "orbits"
@@ -15,7 +15,7 @@ style = "cubes"
 roof = "#2f8fa3"
 temper = "Would rather win the argument than the war, but is prepared for both."
 flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#15171c' d='M0 0h30v20H0z'/><path fill='none' stroke='#e2b84a' stroke-width='.6' d='M1.200 1.200h27.600v17.600H1.200z'/><g fill='none' stroke='#e2b84a' stroke-width='.8'><path d='M10.400 5.400h9.200v9.200h-9.200z'/><path transform='rotate(45 15 10)' d='M10.400 5.400h9.200v9.200h-9.200z'/><circle cx='15' cy='10' r='2.900'/></g><circle cx='15' cy='10' r='1.200' fill='#e2b84a'/></svg>"
-modifiers = [{ stat = "science", pct = 5 }, { stat = "science", add = 1, when = ["building:library"] }, { stat = "science", add = 1, when = ["building:bayt_al_hikma"] }, { stat = "great_points", pct = 20 }]
+modifiers = [{ stat = "science", pct = 5 }, { stat = "science", add = 1, when = ["building:library"] }, { stat = "science", add = 1, when = ["building:bayt_al_hikma"] }, { stat = "great_points", pct = 15 }]
 cities = ["Baghdad", "Samarra", "Basra", "Kufa", "Raqqa", "Mosul", "Merv", "Damascus", "Wasit", "Nishapur", "Rayy", "Fustat", "Harran", "Anbar"]
 
 [bias]

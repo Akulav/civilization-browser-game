@@ -7,7 +7,7 @@ title = "Strategos"
 archetype = "Culture / City-states"
 desc = "Argued about the nature of beauty while building it."
 trait_name = "The School of the World"
-trait_desc = "+8% Culture, envoys count for 25% more, great people arrive 15% faster."
+trait_desc = "+6% Culture, envoys count for 25% more, great people arrive 15% faster."
 color = "#6fb7e8"
 color2 = "#fbfaf4"
 motif = "waves"
@@ -15,7 +15,7 @@ style = "hellenic"
 roof = "#c9663e"
 temper = "Will explain, at length, why you are wrong. Will then invite you to dinner."
 flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#2a6fb8' d='M0 0h30v20H0z'/><path fill='#fbfaf4' d='M0 0h30v1.600H0zM0 18.400h30V20H0z'/><path fill='#f2c84a' stroke='#1c4c80' stroke-width='.4' d='M15.00 3.40L15.60 6.96L17.53 3.90L16.72 7.42L19.67 5.33L17.58 8.28L21.10 7.47L18.04 9.40L21.60 10.00L18.04 10.60L21.10 12.53L17.58 11.72L19.67 14.67L16.72 12.58L17.53 16.10L15.60 13.04L15.00 16.60L14.40 13.04L12.47 16.10L13.28 12.58L10.33 14.67L12.42 11.72L8.90 12.53L11.96 10.60L8.40 10.00L11.96 9.40L8.90 7.47L12.42 8.28L10.33 5.33L13.28 7.42L12.47 3.90L14.40 6.96z'/><circle cx='15' cy='10' r='2.300' fill='#f2c84a' stroke='#1c4c80' stroke-width='.4'/></svg>"
-modifiers = [{ stat = "culture", pct = 8 }, { stat = "envoy_influence", pct = 25 }, { stat = "great_points", pct = 15 }]
+modifiers = [{ stat = "culture", pct = 6 }, { stat = "envoy_influence", pct = 25 }, { stat = "great_points", pct = 15 }]
 cities = ["Athens", "Sparta", "Corinth", "Thebes", "Argos", "Delphi", "Olympia", "Rhodes", "Ephesus", "Miletus", "Syracuse", "Knossos", "Mycenae", "Pella"]
 
 [bias]

@@ -7,7 +7,7 @@ title = "Rege"
 archetype = "Highland Defence / Gold"
 desc = "Mountain kings, gold in every river, and a wolf that howls when the wind fills its throat."
 trait_name = "Children of the Wolf"
-trait_desc = "+4 strength on rough ground, city strength +3, +10% Gold, +1 Production in every city."
+trait_desc = "+4 strength on rough ground, city strength +3, +14% Gold, +4% Science, +1 Production in every city."
 color = "#3f7f52"
 color2 = "#e9e2c4"
 motif = "chevrons"
@@ -15,7 +15,7 @@ style = "timber"
 roof = "#6a5a40"
 temper = "Proud and patient. Forgives nothing, retreats uphill, and always comes back down."
 flag = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><path fill='#7d1420' d='M0 0h30v20H0z'/><path fill='#5c0d17' d='M0 0h30v3H0zM0 17h30v3H0z'/><path fill='none' stroke='#e2b33f' stroke-width='2.1' stroke-linecap='round' d='M12.500 9c4-3 6 4 9 1.500S25 6 27 8'/><path fill='#efe7cf' stroke='#2a1410' stroke-width='.4' d='M13.500 5.200l-2-2.200-.4 2.200C8.500 5.400 6.500 7 3.200 9.200l.6 1.500 3.200-.5-3 1.900.6 1.300c3 .4 6-.2 8-1.800 1.600-1.300 2.100-3.900.9-6.400z'/><circle cx='9.600' cy='8' r='.65' fill='#7d1420'/></svg>"
-modifiers = [{ stat = "combat", add = 4, when = ["rough"] }, { stat = "city_strength", add = 3 }, { stat = "gold", pct = 10 }, { stat = "production", add = 1 }]
+modifiers = [{ stat = "combat", add = 4, when = ["rough"] }, { stat = "city_strength", add = 3 }, { stat = "gold", pct = 14 }, { stat = "science", pct = 4 }, { stat = "production", add = 1 }]
 cities = ["Sarmizegetusa", "Apulon", "Napoca", "Buridava", "Porolissum", "Drobeta", "Argedava", "Piroboridava", "Cumidava", "Costesti", "Tibiscum", "Petrodava", "Sucidava", "Ziridava"]
 
 [bias]
@@ -26,8 +26,8 @@ features = { forest = 4 }
 
 [personality]
 expansion = 55
-military = 70
-science = 40
+military = 58
+science = 55
 culture = 50
 gold = 65
 espionage = 30

@@ -15,7 +15,7 @@ pub struct HeuristicPolicy;
 /// What a people is after in the second half of a match: the kind of victory that suits its character
 /// and that it is nearest to. Every player reads the same figures in the leaders panel.
 fn ambition(g: &Game, me: PlayerId) -> Option<&'static str> {
-    if g.s.turn * 100 < g.speed().turn_limit * 45 {
+    if g.s.turn * 100 < g.speed().turn_limit * if shrewd(g, me) { 25 } else { 45 } {
         return None;
     }
     let w = &g.civ(me)?.personality;
@@ -50,6 +50,19 @@ fn power(g: &Game, p: PlayerId) -> i64 {
 /// How far ahead this bot thinks. The only thing difficulty buys, besides fewer slips.
 fn foresight(g: &Game, me: PlayerId) -> u32 {
     g.difficulty(me).foresight
+}
+/// Whether a war goes so well that ending it now would waste it: far stronger, not worn out, and a town of theirs in reach.
+fn pressing(g: &Game, me: PlayerId, them: PlayerId) -> bool {
+    let weary = 25 + g.civ(me).map_or(0, |c| c.personality.aggression) / 3;
+    foresight(g, me) > 0
+        && g.s.at_war(me, them)
+        && power(g, me) * 100 > power(g, them) * if shrewd(g, me) { 140 } else { 175 }
+        && g.s.player(me).weariness < weary
+        && g.s.cities_of(them).any(|x| g.knows_city(me, x) && g.s.cities_of(me).any(|y| g.s.grid.distance(x.tile, y.tile) <= 13))
+}
+/// Weighs how every city lives and how many soldiers are enough: the two hardest kinds of bot.
+fn careful(g: &Game, me: PlayerId) -> bool {
+    foresight(g, me) >= 3
 }
 /// Plans as a whole instead of step by step, see `shrewd` in rules.toml.
 fn shrewd(g: &Game, me: PlayerId) -> bool {
@@ -116,7 +129,7 @@ fn item_value(g: &Game, me: PlayerId, them: PlayerId, i: &DealItem, get: bool) -
             let (mine, theirs) = (power(g, me), power(g, them));
             let edge = (mine - theirs) * 100 / (mine + theirs);
             let tired = g.s.player(me).weariness as i64;
-            let v = 60 - edge * 5 + tired * 3;
+            let v = 60 - edge * 5 + tired * 3 - if pressing(g, me, them) { 400 } else { 0 };
             if get { v } else { -v }
         }
         DealItem::Agreement { id } => {
@@ -390,7 +403,7 @@ fn diplomacy(c: &mut BotCtx) {
             // Sue for peace when tired, losing, or stalemated.
             let since = c.game.s.relation(me, r).and_then(|x| x.war.as_ref()).map_or(turn, |x| x.since);
             let tired = c.game.s.player(me).weariness > 45 + w.aggression / 2;
-            if !follows && turn > since + 8 && (tired || mine * 3 < theirs * 2 || turn > since + 35) && turn % 3 == u32::from(me) % 3 {
+            if !follows && turn > since + 8 && (tired || mine * 3 < theirs * 2 || (turn > since + 35 && !pressing(c.game, me, r))) && turn % 3 == u32::from(me) % 3 {
                 let mut give = vec![DealItem::Peace];
                 let gold = c.game.spendable(me) / 2;
                 if mine * 2 < theirs && gold > 20 {
@@ -593,9 +606,15 @@ fn military_need(c: &BotCtx) -> i64 {
     let war = g.s.majors().any(|o| g.s.at_war(c.me, o.id));
     let have = g.s.units_of(c.me).filter(|u| g.is_military(u) && g.uclass(u).id != "recon").count() as i64;
     let mut want = 1 + cities + cities * w.military as i64 / 90;
-    if shrewd(g, c.me) {
+    if careful(g, c.me) {
         // It fights with fewer soldiers, better used, and lives off what they would have cost.
-        want = want * 30 / 100;
+        want = want * 60 / 100;
+        // But weakness invites war: it keeps up with the strongest neighbour, whose might everybody can read.
+        let near = |o: PlayerId| g.s.cities_of(o).filter(|x| g.knows_city(c.me, x)).any(|x| g.s.cities_of(c.me).any(|y| g.s.grid.distance(x.tile, y.tile) <= 13));
+        let top = g.s.majors().filter(|o| o.id != c.me && !g.s.allied(c.me, o.id) && near(o.id)).map(|o| power(g, o.id)).max().unwrap_or(0);
+        if power(g, c.me) * 100 < top * 75 {
+            want = want.max(have + 2);
+        }
     }
     if war {
         want = want * 7 / 4 + 1;
@@ -616,7 +635,7 @@ fn cities(c: &mut BotCtx) {
         }
         let city = &c.game.s.cities[&id];
         let mut focus = if city.pop < 4 { Focus::Food } else if city.happiness < -1 { Focus::Gold } else { Focus::Balanced };
-        if shrewd(c.game, me) && city.occupied == 0 {
+        if careful(c.game, me) && city.occupied == 0 {
             // Try every way of living and keep the best one, once in a while.
             if (c.game.s.turn + id) % 4 != 0 {
                 focus = city.focus;
@@ -725,8 +744,8 @@ fn best_item(c: &mut BotCtx, id: CityId) -> Option<(i64, Item)> {
                         let max = 2 + w.expansion as i64 / 14 + sight.min(3) * 2 + late as i64 / 16;
                         if !room || n_cities + class_count("settler") >= max || threatened || class_count("settler") >= 1 + sight.min(2) || city.happiness < 0 { 0 } else { 380 + w.expansion as i64 * 3 }
                     }
-                    "builder" => if class_count("builder") * (4 - sight.min(3) / 3) < n_cities * 2 + 1 { if shrewd(g, me) { 500 } else { 240 } } else { 0 },
-                    "trader" => (if shrewd(g, me) { 500 } else { 200 }) + w.gold as i64 * 2,
+                    "builder" => if class_count("builder") * (4 - sight.min(3) / 3) < n_cities * 2 + 1 { if shrewd(g, me) { 400 } else { 240 } } else { 0 },
+                    "trader" => (if shrewd(g, me) { 360 } else { 200 }) + w.gold as i64 * 2,
                     "spy" => 60 + w.espionage as i64 * 2,
                     "envoy" => if class_count("envoy") < 1 { 60 } else { 0 },
                     "commander" => if class_count("commander") < 1 && need < 2 && n_cities > 3 { 110 } else { 0 },
@@ -753,7 +772,7 @@ fn best_item(c: &mut BotCtx, id: CityId) -> Option<(i64, Item)> {
             Item::Building(b) => {
                 let d = g.rs.building(b);
                 let y = &d.yields;
-                let grow = if shrewd(g, me) { 250 } else { 100 };
+                let grow = if shrewd(g, me) { 180 } else { 100 };
                 let mut v = y.food * 26 * grow / 100 + y.production * 34 + y.gold * (12 + w.gold as i64 / 8) + y.science * (16 + w.science as i64 / 5) + y.culture * (14 + w.culture as i64 / 5) + y.influence * 22;
                 for m in d.modifiers.iter().chain(&d.empire) {
                     let pct = m.pct as i64;
@@ -1320,7 +1339,8 @@ fn focus_city(g: &Game, me: PlayerId) -> Option<u32> {
         .filter_map(|x| {
             let near = g.s.cities_of(me).map(|y| g.s.grid.distance(x.tile, y.tile)).min()? as i64;
             let harm = if seen.get(x.tile) { (x.hp + x.walls) as i64 / 40 } else { 5 };
-            Some((near + harm, x.tile))
+            // The seat of an empire is worth a longer march.
+            Some((near + harm - if x.original_capital_of.is_some() { 4 } else { 0 }, x.tile))
         })
         .min()
         .map(|x| x.1)

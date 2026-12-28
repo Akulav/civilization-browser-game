@@ -151,6 +151,10 @@ export const SEA_VERT = /* glsl */ `
 export const SEA_COLOR = /* glsl */ `
   vec2 P = vW.xz; vec3 shr = shoreAt(P); vec4 br; float lvl = levelAt(P, shr, br), dp = lvl + vD;
   if (dp < .0005) discard;
+  // No water inside a boat, however high the wave that passes under it.
+  // (Found once, without a discard inside the loop: that took the Windows compiler twenty seconds.)
+  float inBoat = 9.; for (int i=0;i<24;i++){ vec2 d = P - uHull[i].xy; d.x -= uGrid.z*floor(d.x/uGrid.z + .5); vec2 l = abs(vec2(d.x*uHull[i].z - d.y*uHull[i].w, d.x*uHull[i].w + d.y*uHull[i].z)/uBeam[i]); inBoat = min(inBoat, l.x*l.x*l.x + l.y*l.y); }
+  if (inBoat < 1.) discard;
   diffuseColor = vec4(1.);`;
 export const SEA_NORMAL = /* glsl */ `
   #include <normal_fragment_maps>

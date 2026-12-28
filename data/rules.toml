@@ -250,6 +250,7 @@ holy_city_mult = 3
 trade_pressure = 150
 convert_threshold = 600
 max_religions_divisor = 2
+min_religions = 2
 
 [mapgen]
 land_pct = 42
@@ -294,9 +295,9 @@ max_commands_per_turn = 220
 difficulty = [
   { id = "novice", name = "Gentle", budget_pct = 25, mistake_pct = 75, foresight = 0, war_from = 1000, war_edge = 200, piles_on = false, keep_gold = 700 },
   { id = "settler", name = "Relaxed", budget_pct = 40, mistake_pct = 45, foresight = 0, war_from = 150, war_edge = 80, piles_on = false },
-  { id = "prince", name = "Standard", budget_pct = 100, mistake_pct = 8, foresight = 1, war_from = 90, war_edge = 25, piles_on = false },
-  { id = "emperor", name = "Ruthless", budget_pct = 200, mistake_pct = 0, foresight = 3, war_from = 75, war_edge = 0, piles_on = true },
-  { id = "immortal", name = "Merciless", budget_pct = 400, mistake_pct = 0, foresight = 4, war_from = 55, war_edge = -20, piles_on = true, keep_gold = 25, shrewd = true },
+  { id = "prince", name = "Standard", budget_pct = 100, mistake_pct = 15, foresight = 1, war_from = 90, war_edge = 25, piles_on = false },
+  { id = "emperor", name = "Ruthless", budget_pct = 200, mistake_pct = 5, foresight = 3, war_from = 75, war_edge = 0, piles_on = true },
+  { id = "immortal", name = "Merciless", budget_pct = 400, mistake_pct = 0, foresight = 4, war_from = 60, war_edge = 10, piles_on = true, shrewd = true },
 ]
 
 # What a city lives for when nobody has given it anything to build. Chosen once, and it needs no more
