@@ -45,7 +45,7 @@ $env:CIV_HOST='0.0.0.0'; cargo run --release
 
 `cargo build --release` at the top of the project makes one program, `./target/release/tesserae`. Start it from the project folder, where it finds `data` and `web`. Nothing else has to be installed: the built client is in the repository. It listens on `127.0.0.1` and the port in `PORT`.
 
-Put it behind a reverse proxy that provides HTTPS and passes WebSockets on (`/ws`), and set `CIV_TRUST_PROXY=1` so that player addresses are read correctly. Accounts and matches are in `civ.db`: back it up, and keep it when you update.
+Put it behind a reverse proxy that provides HTTPS and passes WebSockets on (`/ws`), and set `CIV_TRUST_PROXY=1` so that player addresses are read correctly. Accounts and matches are in `civ.db`, in the folder named by `DATA_DIR` if there is one: back it up, and keep it when you update. A `civ.db` that was started beside the program is copied into `DATA_DIR` the first time.
 
 ### Setting up a table
 
@@ -72,7 +72,8 @@ Put it behind a reverse proxy that provides HTTPS and passes WebSockets on (`/ws
 |---|---|---|
 | `PORT` | `8080` | Port to listen on |
 | `CIV_HOST` | `127.0.0.1` | Address to listen on |
-| `CIV_DB` | `civ.db` | SQLite database: accounts, matches, replays |
+| `DATA_DIR` | empty | Folder for what the game must remember. Hosts such as AutoNode set it; the database is then `civ.db` in it |
+| `CIV_DB` | `civ.db` | SQLite database: accounts, matches, replays. Set it to put the database anywhere, `DATA_DIR` or not |
 | `CIV_DATA` | `data` | Folder with the rules and content |
 | `CIV_WEB` | `web/dist` | Folder with the built client |
 | `CIV_ADMINS` | empty | Comma-separated account names that may read the integrity overview |

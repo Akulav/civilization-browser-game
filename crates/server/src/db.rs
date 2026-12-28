@@ -36,6 +36,30 @@ pub struct FrameInfo {
     pub hash: String,
 }
 
+/// Where the database lives: `CIV_DB` if it is set, else `civ.db` in the host's `DATA_DIR`, else beside the program.
+/// The first time a host gives us a data folder, a database that was started in `here` is copied into it; the old one stays.
+pub fn place(civ_db: Option<String>, data_dir: Option<String>, here: &std::path::Path) -> Result<String, String> {
+    let set = |v: Option<String>| v.filter(|v| !v.trim().is_empty());
+    if let Some(p) = set(civ_db) {
+        return Ok(p);
+    }
+    let old = here.join("civ.db");
+    let Some(dir) = set(data_dir) else { return Ok(old.to_string_lossy().into_owned()) };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).map_err(|e| format!("DATA_DIR {}: {e}", dir.display()))?;
+    let new = dir.join("civ.db");
+    if !new.exists() && old.exists() {
+        // Copied by SQLite itself, so that what still sits in the write-ahead log comes along; renamed only once it is whole.
+        let part = dir.join("civ.db.part");
+        let fail = |e: String| format!("could not bring {} over to {}: {e}", old.display(), new.display());
+        let _ = std::fs::remove_file(&part);
+        Connection::open(&old).and_then(|c| c.execute("VACUUM INTO ?1", [part.to_string_lossy()])).map_err(|e| fail(e.to_string()))?;
+        std::fs::rename(&part, &new).map_err(|e| fail(e.to_string()))?;
+        println!("brought {} over to {}", old.display(), new.display());
+    }
+    Ok(new.to_string_lossy().into_owned())
+}
+
 impl Db {
     pub fn open(path: &str) -> Result<Self, String> {
         let c = Connection::open(path).map_err(|e| format!("{path}: {e}"))?;

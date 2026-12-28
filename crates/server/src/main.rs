@@ -6,7 +6,12 @@ fn env(k: &str, default: &str) -> String {
 
 #[tokio::main]
 async fn main() {
-    let cfg = Config { data: env("CIV_DATA", "data").into(), web: env("CIV_WEB", "web/dist").into(), db: env("CIV_DB", "civ.db"), fast_clock: false, trust_proxy: env("CIV_TRUST_PROXY", "0") == "1", admins: env("CIV_ADMINS", "").split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect() };
+    let var = |k: &str| std::env::var(k).ok();
+    let db = server::db::place(var("CIV_DB"), var("DATA_DIR"), std::path::Path::new("")).unwrap_or_else(|e| {
+        eprintln!("cannot start: {e}");
+        std::process::exit(1);
+    });
+    let cfg = Config { data: env("CIV_DATA", "data").into(), web: env("CIV_WEB", "web/dist").into(), db, fast_clock: false, trust_proxy: env("CIV_TRUST_PROXY", "0") == "1", admins: env("CIV_ADMINS", "").split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect() };
     let app = match App::new(cfg) {
         Ok(a) => a,
         Err(e) => {
